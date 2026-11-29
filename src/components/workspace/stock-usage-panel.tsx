@@ -6,6 +6,7 @@ import type { Product } from '@/lib/pantry';
 import {
   MIN_COUNT_DAYS,
   MIN_HISTORY_DAYS,
+  MIN_RECORDED_DAYS,
   unrecordedWording,
   usageStatusWording,
   type ProductUsage,
@@ -296,7 +297,9 @@ export default function StockUsagePanel({
                           ? 'Measured from your counts'
                           : usage.dailyUse
                             ? 'From recorded sales and waste; not yet checked by counts'
-                            : 'Nothing recorded yet'}
+                            : usage.tooSoon
+                              ? `Shown after ${MIN_RECORDED_DAYS} days of recorded use (${usage.historyDays} so far)`
+                              : 'Nothing recorded yet'}
                       </small>
                     </dd>
                   </div>
@@ -304,12 +307,14 @@ export default function StockUsagePanel({
                     <dt>Not recorded</dt>
                     <dd>
                       {unrecordedWording(usage.unrecordedPercent)}
-                      {usage.measuredPerDay && usage.recordedPerDay && (
-                        <small>
-                          Really used {rough(formatEveryday(usage.measuredPerDay, system))} a day;
-                          recorded {rough(formatEveryday(usage.recordedPerDay, system))} a day
-                        </small>
-                      )}
+                      {usage.dailyUse?.source === 'counts' &&
+                        usage.measuredPerDay &&
+                        usage.recordedPerDay && (
+                          <small>
+                            Really used {rough(formatEveryday(usage.measuredPerDay, system))} a day;
+                            recorded {rough(formatEveryday(usage.recordedPerDay, system))} a day
+                          </small>
+                        )}
                     </dd>
                   </div>
                   <div>

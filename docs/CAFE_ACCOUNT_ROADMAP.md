@@ -1,8 +1,8 @@
 # Café account and PINs — roadmap
 
 The choices are in
-[decision 0013](decisions/0013-cafe-account-and-pins.md), which is proposed
-and needs the owner's approval. No step has started.
+[decision 0013](decisions/0013-cafe-account-and-pins.md), accepted by the
+owner on 2026-11-29. No step has started; the small fixes below come first.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and
@@ -18,5 +18,9 @@ automatic purchasing stay off.
 | S6   | **Switch over.** New cafés get one account; invitations are hidden; existing cafés set PINs at next sign-in                       | No                      | Existing test cafés move with no data lost; it can be switched back                                                                                                                                          |
 
 S4 and S5 can overlap once S3 is done. The other fixes from the 2026-11-28
-review (everyday use, page addresses, removing products, security headers)
-are separate small changes and don't wait for this.
+review are separate small changes and come first:
+
+- [x] everyday use ([evidence](EVERYDAY_USE_MINIMUM_LOCAL_EVIDENCE_20261129.md), local);
+- [ ] security headers;
+- [ ] page addresses;
+- [ ] removing products.

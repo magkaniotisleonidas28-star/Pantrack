@@ -9,6 +9,8 @@ export const USAGE_WINDOW_DAYS = 56;
 export const RECENT_USE_DAYS = 28;
 export const MIN_COUNT_DAYS = 7;
 export const MIN_HISTORY_DAYS = 14;
+/** Less recorded use than this is too short to say how much is used a day: it covers one whole week. */
+export const MIN_RECORDED_DAYS = 7;
 export const RECENT_COUNTS_SHOWN = 5;
 
 const DAY_MS = 86_400_000;
@@ -61,14 +63,16 @@ export type ProductUsage = Readonly<{
   status: UsageStatus;
   countedDays: number;
   historyDays: number;
-  /** Real use per day between counts in the last USAGE_WINDOW_DAYS. */
+  /** Real use per day between counts in the last USAGE_WINDOW_DAYS. Shown from MIN_COUNT_DAYS on. */
   measuredPerDay: ExactQuantity | null;
   /** Recorded use per day over the same count periods. */
   recordedPerDay: ExactQuantity | null;
   /** How much more was really used than recorded, as a percentage of real use. */
   unrecordedPercent: number | null;
-  /** Recorded use per day in the last RECENT_USE_DAYS, when counts are too few. */
+  /** Recorded use per day in the last RECENT_USE_DAYS, from MIN_RECORDED_DAYS on. */
   recentRecordedPerDay: ExactQuantity | null;
+  /** Use is recorded, but for too short a time to say how much a day. */
+  tooSoon: boolean;
   dailyUse: Readonly<{ source: 'counts' | 'recorded'; perDay: ExactQuantity }> | null;
   /** Count periods left out because a count found more than deliveries explain. */
   unexplainedIncreases: number;
@@ -134,12 +138,15 @@ export function productUsage(input: ProductUsageInput, now: Date): ProductUsage 
     ? Math.max(0, nowMs - time(input.firstRecordedUseAt))
     : 0;
   const recentMs = Math.min(RECENT_USE_DAYS * DAY_MS, historyMs);
+  // A short time is never stretched into a day: one sale a minute ago is not 1,440 a day.
+  const enoughCounts = countedMs >= MIN_COUNT_DAYS * DAY_MS,
+    enoughRecorded = historyMs >= MIN_RECORDED_DAYS * DAY_MS,
+    recentRecorded = -big(input.recentRecordedChangeMinor);
   const measuredPerDay = perDay(dimension, measured, countedMs),
     recordedPerDay = perDay(dimension, recorded, countedMs),
-    recentRecordedPerDay = perDay(dimension, -big(input.recentRecordedChangeMinor), recentMs);
+    recentRecordedPerDay = enoughRecorded ? perDay(dimension, recentRecorded, recentMs) : null;
   const countedDays = days(countedMs),
     historyDays = days(historyMs);
-  const enoughCounts = countedMs >= MIN_COUNT_DAYS * DAY_MS;
   const status: UsageStatus = !enoughCounts
     ? 'needs_counts'
     : historyMs < MIN_HISTORY_DAYS * DAY_MS
@@ -176,6 +183,7 @@ export function productUsage(input: ProductUsageInput, now: Date): ProductUsage 
         ? Number(roundDiv((measured - recorded) * HUNDRED, measured))
         : null,
     recentRecordedPerDay,
+    tooSoon: !enoughCounts && !enoughRecorded && recentRecorded > ZERO,
     dailyUse:
       enoughCounts && measuredPerDay
         ? { source: 'counts', perDay: measuredPerDay }

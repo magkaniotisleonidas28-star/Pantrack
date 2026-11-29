@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-11-28 for the Clover busy-period re-test.
+Updated: 2026-11-29 for the everyday-use fix.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -16,9 +16,13 @@ preview, and it is built in four steps:
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
 
-**Café account and PINs (proposed 2026-11-29).** One account per café, with
-PINs for managers and the owner, in place of inviting each person. It is
-written up for your approval
+**Everyday use (2026-11-29).** After a single latte, Pantrack claimed 21 lb of
+espresso a day. It now waits for a week of records before giving a daily
+figure, and says how many days it has so far
+([record](EVERYDAY_USE_MINIMUM_LOCAL_EVIDENCE_20261129.md)).
+
+**Café account and PINs (approved 2026-11-29).** One account per café, with
+PINs for managers and the owner, in place of inviting each person
 ([decision](decisions/0013-cafe-account-and-pins.md),
 [steps](CAFE_ACCOUNT_ROADMAP.md)). Nothing is built yet.
 
