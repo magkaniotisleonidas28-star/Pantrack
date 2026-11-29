@@ -1,0 +1,22 @@
+# Café account and PINs — roadmap
+
+The choices are in
+[decision 0013](decisions/0013-cafe-account-and-pins.md), which is proposed
+and needs the owner's approval. No step has started.
+
+Each step is one reviewable outcome, with tests and an evidence record. All
+of it is local until the owner approves a release. Supplier submission and
+automatic purchasing stay off.
+
+| Step | Outcome                                                                                                                           | Schema?                 | Done when                                                                                                                                                                                                    |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| S1   | **Levels on the server.** A session has a level (Staff, Manager or Owner) that limits the role everywhere one is read             | No                      | Every route is listed and tested at each level, anonymous and wrong company included; code that reads memberships directly is found and limited too; current accounts work as before                         |
+| S2   | **PINs and devices.** Set, change and check PINs; wrong-PIN pauses; device sessions that can be disconnected; idle lock           | Yes                     | Wrong-PIN limits hold when tries run at once and across devices; a disconnected or long-unused device is refused; a password change ends every session; no PIN or token is stored or logged in readable form |
+| S3   | **Sign-in screens.** Choose café tablet or own device; first-time PIN setup; the PIN pad; a Lock button; owner PIN reset by email | Checked during the step | Browser checks on tablet, phone and laptop; someone who knows only the password can't change the owner PIN or the account                                                                                    |
+| S4   | **Staff screens,** for a tablet first: Waste, Ran out, Count, Deliveries, Recipes; tap your name                                  | Yes (names)             | Each task works with one hand on a tablet; no prices are sent to Staff, not only hidden; names can be turned off                                                                                             |
+| S5   | **Counting without approval.** Staff counts, "Are you sure?", flags on Home, and undo                                             | Checked during the step | Counts stay exact and recorded once; undo adds a correction and keeps the history; a sale at the same moment is counted once                                                                                 |
+| S6   | **Switch over.** New cafés get one account; invitations are hidden; existing cafés set PINs at next sign-in                       | No                      | Existing test cafés move with no data lost; it can be switched back                                                                                                                                          |
+
+S4 and S5 can overlap once S3 is done. The other fixes from the 2026-11-28
+review (everyday use, page addresses, removing products, security headers)
+are separate small changes and don't wait for this.
