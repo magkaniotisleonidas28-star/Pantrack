@@ -108,9 +108,54 @@ with a new version, `580a20e6`:
 Home returned 200, and an unauthenticated webhook returned 404, as expected
 with sync off.
 
+## Busy-period re-tests — 2026-11-28
+
+Each release, and each time sync was turned on, had the owner's go-ahead.
+This is sandbox evidence, with made-up sales, like the session above.
+
+**First re-test (00:05 to 00:21 UTC): stalled.** With #89 to #91 released,
+the per-run budget worked. The sync then stopped at the end of a full page of
+100 orders, with 98 of the 210 gift-card sales received. The details and the
+fix (PR #93) are in the
+[paging evidence](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md).
+
+**Second re-test (04:53 to 05:51 UTC): passed.** No new sales were made. The
+112 sales left in the sandbox were the test.
+
+| Time (UTC)  | What happened                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 04:53:32    | Released `c21a536` (#93) as version `2c560b43`, with sync off and no migration. A database export, checked by restoring it, and a Time Travel bookmark were taken first. Home returned 200; the unauthenticated webhook returned 404. |
+| 04:54:10    | Sync turned on (version `fa570749`). The unauthenticated webhook returned 401.                                                                                                                                                        |
+| 05:00–05:01 | The 10-minute check received 20 sales. It finished the 24-hour window that had stalled, then started the next one. The stored error was cleared.                                                                                      |
+| 05:10–05:40 | Four checks received 20 sales each, with no error.                                                                                                                                                                                    |
+| 05:50:46    | The sixth check received the last 12 and the checkpoint reached the present.                                                                                                                                                          |
+| 05:51:31    | Sync turned off (version `dc8e0297`, which keeps the current secrets). Home returned 200; the unauthenticated webhook returned 404. Don't redeploy older versions: secrets belong to each version.                                    |
+
+Compared with a read-only list of the sandbox's own orders:
+
+- all 212 orders changed since 2026-11-26 20:00 had been received, none
+  missing;
+- the 210 gift-card sales have one revision each. Only `4H2AW0KE5DR9G` and
+  `V5KEY91QRXAAY`, the refunded orders above, have two;
+- nothing new was paused, and nothing more came off stock: gift cards are Not
+  tracked.
+
+Both windows held more than 100 orders (107 and 105), so the sync went past
+the end of a full page, where it had stalled.
+
+**What this doesn't show:**
+
+- **A crowded second.** At most two sandbox orders shared a second. More than
+  a page of orders in one second is covered by local tests only.
+- **Stock use in a burst.** Every burst sale was a Not tracked gift card. The
+  18 sales that came off stock were not part of a burst.
+- **Speed.** A check took about 13 to 75 seconds for 20 sales. With no Clover
+  notices, the check alone handles at most 120 sales an hour on the current
+  limits.
+- **Live Clover.**
+
 ## Still to do for P5
 
-- **Release #89 to #91 to the development site and repeat the busy-period
-  test** with sync on. This needs the owner's go-ahead for both the release
-  and turning sync on.
+- The busy-period test is done.
 - Findings 4 to 6 go into the P6 setup guide.
+- The speed and burst-stock limits above are to be looked at before P7.

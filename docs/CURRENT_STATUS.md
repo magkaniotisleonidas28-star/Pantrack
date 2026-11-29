@@ -68,8 +68,15 @@ repeated with sync on.
 - The sync now pages through a busy second with Clover's offset instead, and
   checks each page against the last order read.
 
-This is tested locally only, with no migration. Releasing it and repeating
-the test need the owner's go-ahead.
+There is no migration.
+
+**Second re-test: passed.** With the owner's go-ahead, `c21a536` was released
+to the development site (version `2c560b43`) and sync was on from 04:54 to
+05:51 UTC. All 112 waiting sandbox sales were received in six checks, each
+once, with no error
+([record](CLOVER_P5_SANDBOX_SESSION_20261126.md#busy-period-re-tests--2026-11-28)).
+Sync is off (version `dc8e0297`). A crowded second, and stock use in a burst,
+are still shown by local tests only.
 
 ## Clover P5: sandbox session record — 2026-11-27
 
@@ -82,8 +89,8 @@ merchant.
 - **Fixed:** three findings, in PRs #89 to #91.
 - **Not testable in the sandbox web dashboard:** voided payment, exchange,
   sizes and items sold by weight.
-- **Next:** release the fixes to the development site and repeat the
-  busy-period test, with the owner's go-ahead.
+- **Busy-period test:** repeated on 2026-11-28 and passed, above.
+- **Next:** the P6 setup guide.
 
 ## Clover name lookups wait for a sales check — 2026-11-27
 
