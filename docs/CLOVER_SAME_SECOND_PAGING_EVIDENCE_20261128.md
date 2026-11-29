@@ -127,8 +127,9 @@ its four existing unused-name warnings, the same as on `main`.
 
 ## Not covered
 
-- **The hosted re-run with this fix.** Releasing it to the development site
-  and turning sync on again need the owner's go-ahead. The 112 waiting test
-  orders are then the busy-period test.
+- **The hosted re-run with this fix.** It was done later the same day and
+  passed ([record](CLOVER_P5_SANDBOX_SESSION_20261126.md#busy-period-re-tests--2026-11-28)).
+  The sandbox orders had at most two in one second, so a crowded second is
+  still shown by local tests only.
 - **Live Clover.** Whether live Clover also gives times to the second is not
   known. The fix works either way.

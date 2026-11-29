@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-11-28 for the Clover busy-second fix.
+Updated: 2026-11-28 for the Clover busy-period re-test.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -22,15 +22,17 @@ development site.
 - **What went wrong:** after 52 more test sales, Pantrack stopped reading,
   because Clover groups orders by the second and answered one kind of request
   wrongly. Nothing was counted twice, and sync is off again.
-- **The fix:** it is built and tested here
-  ([record](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md)). The re-test
-  can be repeated when you give the go-ahead.
+- **The fix:** it is on the development site
+  ([record](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md)).
+- **Second re-test: passed.** All 112 waiting test sales came in, each once,
+  in six checks. Sync is off again
+  ([record](CLOVER_P5_SANDBOX_SESSION_20261126.md#busy-period-re-tests--2026-11-28)).
 
 **Clover sandbox test written up (2026-11-27).** The
 [record](CLOVER_P5_SANDBOX_SESSION_20261126.md) lists each sale you tried
 in Clover's test café, what Pantrack should have done and what it did. Most
 cases worked first time. The three problems found are fixed. The busy-period
-test is to be repeated on the development site when you give the go-ahead.
+test was repeated on 2026-11-28 and passed, above.
 
 **Clover item names (2026-11-27).** In the sandbox test, **Sort them out**
 once showed codes instead of item names, because Pantrack was busy checking

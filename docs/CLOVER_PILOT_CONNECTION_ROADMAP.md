@@ -31,9 +31,8 @@ P5 sandbox session held on 2026-11-25/26 on the development site
 were fixed locally in PRs #89 to #91. These were released on 2026-11-28 and
 the busy-period test repeated: the budget fix worked, but paging through a
 busy second stopped the sync
-([evidence](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md)). That is fixed
-locally. Still to do: release it and repeat the test, with the owner's
-go-ahead.
+([evidence](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md)). That was fixed
+in PR #93, released the same day, and the repeated test passed. Next: P6.
 
 | Step | Outcome | Schema? | Done when |
 | --- | --- | --- | --- |
