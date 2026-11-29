@@ -16,6 +16,12 @@ preview, and it is built in four steps:
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
 
+**Café account and PINs (proposed 2026-11-29).** One account per café, with
+PINs for managers and the owner, in place of inviting each person. It is
+written up for your approval
+([decision](decisions/0013-cafe-account-and-pins.md),
+[steps](CAFE_ACCOUNT_ROADMAP.md)). Nothing is built yet.
+
 **Clover busy-period re-test (2026-11-28).** The earlier fixes are on the
 development site.
 - **What worked:** the Cloudflare limit problem is gone.

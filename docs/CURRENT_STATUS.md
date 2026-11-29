@@ -11,6 +11,13 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Café account and PINs: proposed — 2026-11-29
+
+[Decision 0013](decisions/0013-cafe-account-and-pins.md) proposes one account
+per café, with Staff, Manager and Owner levels opened by PIN. It is written
+from the owner's answers and needs approval. Nothing is built
+([roadmap](CAFE_ACCOUNT_ROADMAP.md)).
+
 ## New look, step 1 of 4: Mercury style and menu — 2026-11-23
 
 The owner reviewed a design preview based on research of comparable apps on
