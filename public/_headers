@@ -1,0 +1,12 @@
+# Files served without the Worker. Pages and API answers get theirs in src/lib/security-headers.ts.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'
+
+# Content-hashed files never change. vinext writes this rule only when there is no _headers file.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
