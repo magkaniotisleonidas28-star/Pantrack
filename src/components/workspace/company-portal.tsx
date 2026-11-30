@@ -105,6 +105,12 @@ export default function CompanyPortal({ email }: { email: string }) {
     try {
       localStorage.setItem(preference, id);
     } catch {}
+    // An address that names a café follows the choice, so refreshing keeps it.
+    const url = new URL(location.href);
+    if (url.searchParams.has('company')) {
+      url.searchParams.set('company', id);
+      history.replaceState(null, '', url.pathname + url.search);
+    }
   }
   function openCreate() {
     createId.current = crypto.randomUUID();

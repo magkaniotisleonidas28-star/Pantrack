@@ -14,6 +14,11 @@ export const supplierSections = [
   { id: 'activity', label: 'Suggested orders', soon: true },
   { id: 'schedule', label: 'Schedule', soon: true },
 ] as const;
+export const wasteSections = [
+  { id: 'record', label: 'Record waste' },
+  { id: 'setup', label: 'Item setup' },
+  { id: 'review', label: 'Needs review' },
+] as const;
 export const salesSections = [
   { id: 'record', label: 'Record sales' },
   { id: 'history', label: 'Sales history' },

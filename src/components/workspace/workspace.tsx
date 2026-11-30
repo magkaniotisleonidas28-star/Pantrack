@@ -19,8 +19,9 @@ import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/com
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {useRequestScope} from '@/hooks/use-request-scope';
 import {Package,ShoppingBag,BookOpen,History,Truck,Search,ArrowRight,Download,Check,Leaf,AlertCircle} from 'lucide-react';
-import {legacyInventorySections,exactInventorySections,supplierSections,salesSections,type InventorySection,type SupplierSection,type SalesSection,type InventoryMode} from './workspace-navigation';
+import {legacyInventorySections,exactInventorySections,supplierSections,salesSections,wasteSections,type InventorySection,type SupplierSection,type SalesSection,type InventoryMode} from './workspace-navigation';
 import SalesPanel from './sales-panel';
+import {openingPlace,workspaceHref,workspacePath,workspacePlace} from '@/lib/workspace-address';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -32,9 +33,6 @@ import {RunOutButton} from './run-out';
 import {orderCategories} from './order-product-groups';
 const fresh=():Product=>({id:crypto.randomUUID(),name:'',supplier:'',sku:'',pack:'',unit:'case',price:0,category:'Other',url:'',sample:false});
 async function request(companyId:string,body?:Record<string,unknown>){const r=await fetch('/api/workspace?companyId='+encodeURIComponent(companyId),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,companyId})}:undefined);const d=await r.json() as {error?:string;products:Product[];orders:Order[];order:Order;removedId?:string};if(!r.ok)throw new Error(d.error||'Unable to complete request.');return d;}
-const subscribeInitialLocation=()=>()=>{};
-const serverTab=()=>'home';
-function locationTab(){const params=new URLSearchParams(location.search);return params.has('clover')?'setup':params.has('payment_setup')?'payments':'home';}
 export default function Workspace({email,companyId,companyName,companyMenu,role,onDirtyChange}:{email:string;companyId:string;companyName:string;companyMenu?:ReactNode;role:string;onDirtyChange:(dirty:boolean)=>void}){
 // The practice notice is shown until dismissed in this browser.
 const practiceKey='pantrack-practice-notice-dismissed';
@@ -42,24 +40,29 @@ const storedPracticeDismissal=useSyncExternalStore(listen=>{window.addEventListe
 const [practiceDismissedNow,setPracticeDismissedNow]=useState(false),practiceDismissed=storedPracticeDismissal||practiceDismissedNow;
 function dismissPractice(){setPracticeDismissedNow(true);try{localStorage.setItem(practiceKey,'1');}catch{}}
 const [wasteHeld,setWasteHeld]=useState(0);
-const initialTab=useSyncExternalStore(subscribeInitialLocation,locationTab,serverTab);
-const [selectedTab,setTab]=useState<string|null>(null);
-const tab=selectedTab??initialTab;
+// The workspace renders only in the browser, once the company list has loaded.
+const [opening]=useState(()=>openingPlace(location.pathname,location.search));
+const openingSection=<T extends string>(page:string,choices:readonly {id:T}[],first:T)=>opening.page===page?choices.find(item=>item.id===opening.section)?.id??first:first;
+const [selectedTab,setTab]=useState(opening.page);
 const [products,setProducts]=useState<Product[]>([]),[orders,setOrders]=useState<Order[]>([]),[qty,setQty]=useState<Record<string,number>>({}),[search,setSearch]=useState(''),[category,setCategory]=useState('All products'),[inOrderOnly,setInOrderOnly]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState(false),[editing,setEditing]=useState<Product|null>(null),[detail,setDetail]=useState<Order|null>(null),[notice,setNotice]=useState('');
 const key=useRef(''),lock=useRef(false);
 const [inventoryDirty,setInventoryDirty]=useState(false);
-const [poEnabled,setPoEnabled]=useState(false),[poDirty,setPoDirty]=useState(false);
+const [poEnabled,setPoEnabled]=useState<boolean|null>(null),[poDirty,setPoDirty]=useState(false);
 const [registryEnabled,setRegistryEnabled]=useState(false),[registryDirty,setRegistryDirty]=useState(false),[registryRefresh,setRegistryRefresh]=useState(0);
-const [limitsEnabled,setLimitsEnabled]=useState(false),[limitsDirty,setLimitsDirty]=useState(false);
-const [weeklyEnabled,setWeeklyEnabled]=useState(false),[weeklyDirty,setWeeklyDirty]=useState(false);
+const [limitsEnabled,setLimitsEnabled]=useState<boolean|null>(null),[limitsDirty,setLimitsDirty]=useState(false);
+const [weeklyEnabled,setWeeklyEnabled]=useState<boolean|null>(null),[weeklyDirty,setWeeklyDirty]=useState(false);
 const [wasteDirty,setWasteDirty]=useState(false),[inventoryRefresh,setInventoryRefresh]=useState(0);
 const [navigationOpen,setNavigationOpen]=useState(false);
-const [wasteEnabled,setWasteEnabled]=useState(false),[wasteLaunch,setWasteLaunch]=useState(0),[wasteSection,setWasteSection]=useState<WasteSection>('record'),[stockFocus,setStockFocus]=useState<string>();
-const [inventorySection,setInventorySection]=useState<InventorySection>('stock');
-const [supplierSection,setSupplierSection]=useState<SupplierSection>('vendors');
-const [salesSection,setSalesSection]=useState<SalesSection>('record');
+const [wasteEnabled,setWasteEnabled]=useState<boolean|null>(null),[wasteLaunch,setWasteLaunch]=useState(0),[wasteSection,setWasteSection]=useState<WasteSection>(()=>openingSection('waste',wasteSections,'record')),[stockFocus,setStockFocus]=useState<string>();
+const [inventorySection,setInventorySection]=useState<InventorySection>(()=>openingSection('inventory',exactInventorySections,'stock'));
+const [supplierSection,setSupplierSection]=useState<SupplierSection>(()=>role==='owner'?openingSection('suppliers',supplierSections,'vendors'):'vendors');
+const [salesSection,setSalesSection]=useState<SalesSection>(()=>openingSection('sales',salesSections,'record'));
 const [inventoryMode,setInventoryMode]=useState<InventoryMode>('legacy');
 const {theme,toggleTheme}=useWorkspaceTheme();
+// A page this person or café doesn't have says so instead of opening. While a page's switch is still unknown it waits.
+const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner'};
+const tab=featureOff[selectedTab]?'unavailable':selectedTab;
+const featureWaiting=({waste:wasteEnabled,purchasing:poEnabled,'weekly-drafts':weeklyEnabled,'spending-limits':limitsEnabled} as Record<string,boolean|null>)[tab]===null;
 const [showOrderDock,setShowOrderDock]=useState(false);
 const orderTotalRef=useRef<HTMLDivElement|null>(null);
 useEffect(()=>{if(tab!=='order')return;const totalRow=orderTotalRef.current;if(!totalRow)return;const observer=new IntersectionObserver(([entry])=>setShowOrderDock(!entry.isIntersecting));observer.observe(totalRow);return()=>{observer.disconnect();setShowOrderDock(false);};},[tab]);
@@ -79,9 +82,24 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   ...(role==='owner'&&limitsEnabled?[{value:'spending-limits',label:'Spending limits',icon:Gauge,group:'Settings'}]:[]),
   ...(role==='owner'?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'},{value:'setup',label:'Setup & register',icon:Check,group:'Settings'}]:[]),
 ];
-const subsections=tab==='inventory'?(inventoryMode==='exact'?exactInventorySections:legacyInventorySections):tab==='waste'?[{id:'record',label:'Record waste'},{id:'setup',label:'Item setup'},{id:'review',label:wasteHeld?`Needs review (${wasteHeld})`:'Needs review'}]:tab==='suppliers'&&role==='owner'?supplierSections:tab==='sales'?salesSections:[];
+const subsections=tab==='inventory'?(inventoryMode==='exact'?exactInventorySections:legacyInventorySections):tab==='waste'?wasteSections.map(item=>item.id==='review'&&wasteHeld?{...item,label:`${item.label} (${wasteHeld})`}:item):tab==='suppliers'&&role==='owner'?supplierSections:tab==='sales'?salesSections:[];
 const activeSubsection=tab==='inventory'?inventorySection:tab==='waste'?wasteSection:tab==='sales'?salesSection:supplierSection;
+const placeSection=({inventory:inventorySection,waste:wasteSection,sales:salesSection,suppliers:role==='owner'?supplierSection:'vendors'} as Record<string,string>)[selectedTab];
 const activeLabel=[navigation.find(item=>item.value===tab)?.label,subsections.find(item=>item.id===activeSubsection)?.label].filter(Boolean).join(' / ');
+// The address follows the page. Opening replaces the address it came with; later pages can be returned to.
+const addressOpened=useRef(false);
+useEffect(()=>{const place={page:selectedTab,section:placeSection};
+  if(!addressOpened.current){addressOpened.current=true;if(location.pathname!==workspacePath(place))history.replaceState(null,'',workspacePath(place)+location.search);}
+  else if(location.pathname!==workspacePath(place))history.pushState(null,'',workspaceHref(place,location.search));
+},[selectedTab,placeSection]);
+useEffect(()=>{document.title=(activeLabel||'Pantrack')+(activeLabel?' | Pantrack':'');},[activeLabel]);
+useEffect(()=>{
+  // Back and forward change the page here, so unfinished entries stay (see EARLY_BACK_SCRIPT).
+  function back(){const place=workspacePlace(location.pathname);if(!place)return false;
+    if(place.page==='inventory')setInventorySection(place.section as InventorySection);else if(place.page==='waste')setWasteSection(place.section as WasteSection);else if(place.page==='sales')setSalesSection(place.section as SalesSection);else if(place.page==='suppliers')setSupplierSection(role==='owner'?place.section as SupplierSection:'vendors');
+    setTab(place.page);setNavigationOpen(false);setReview(false);setDetail(null);return true;}
+  window.pantrackBack=back;return()=>{if(window.pantrackBack===back)delete window.pantrackBack;};
+},[role]);
 function chooseSubsection(id:string){if(tab==='inventory')setInventorySection(id as InventorySection);else if(tab==='waste')setWasteSection(id as WasteSection);else if(tab==='sales')setSalesSection(id as SalesSection);else setSupplierSection(id as SupplierSection);setNavigationOpen(false);}
 function renderNavigation(mobile=false){return <nav aria-label="Workspace sections" className="sidebar-navigation">{navigation.map(({value,label,icon:Icon,group},index)=><div className="sidebar-group" key={value}>
   {group!==navigation[index-1]?.group&&<div className="sidebar-group-heading" aria-hidden="true"><span className="sidebar-item-label">{group}</span></div>}
@@ -137,6 +155,8 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 <PurchasingSuppliers key={companyId+'suppliers'} companyId={companyId} active={tab==='suppliers'&&supplierSection==='vendors'} onEnabledChange={setRegistryEnabled} onDirtyChange={setRegistryDirty} onSaved={()=>setRegistryRefresh(n=>n+1)}/>
 <WeeklySchedules key={companyId+'weekly'} companyId={companyId} active={tab==='weekly-drafts'} onEnabledChange={setWeeklyEnabled} onDirtyChange={setWeeklyDirty}/>
 {role==='owner'&&<SpendingLimitsPanel key={companyId+'limits'} companyId={companyId} active={tab==='spending-limits'} onEnabledChange={setLimitsEnabled} onDirtyChange={setLimitsDirty}/>}
+{featureWaiting&&<p className="empty" role="status">Loading…</p>}
+{tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>
 <div className="order-layout"><section className="product-panel"><div className="catalog-tools"><div className="search"><Search size={18}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, suppliers, or SKUs" aria-label="Search products"/></div><div className="filters">{categories.map(c=><button className={category===c?'active':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}<button className={inOrderOnly?'active':''} aria-pressed={inOrderOnly} onClick={()=>setInOrderOnly(v=>!v)}>In my order ({items.length})</button></div></div>

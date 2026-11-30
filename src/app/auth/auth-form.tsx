@@ -10,6 +10,7 @@ import {
   NEW_PASSWORD_MIN_LENGTH,
   NEW_PASSWORD_REQUIREMENT,
 } from '@/lib/password-policy';
+import { signInReturn } from '@/lib/workspace-address';
 
 type Action = 'signin' | 'signup' | 'recover';
 type Notice = { kind: 'error' | 'ok'; text: string } | null;
@@ -153,7 +154,7 @@ export default function AuthForm({
         return;
       }
       if (['signin', 'verify', 'signout'].includes(chosen)) {
-        const next = query.get('next') || '/',
+        const next = query.get('next') || signInReturn(location.pathname, location.search),
           url = new URL(next, location.origin);
         location.assign(
           url.origin === location.origin &&
