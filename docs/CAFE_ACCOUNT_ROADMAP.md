@@ -21,6 +21,6 @@ S4 and S5 can overlap once S3 is done. The other fixes from the 2026-11-28
 review are separate small changes and come first:
 
 - [x] everyday use ([evidence](EVERYDAY_USE_MINIMUM_LOCAL_EVIDENCE_20261129.md), local);
-- [ ] security headers;
+- [x] security headers ([evidence](SECURITY_HEADERS_LOCAL_EVIDENCE_20261130.md), local);
 - [ ] page addresses;
 - [ ] removing products.

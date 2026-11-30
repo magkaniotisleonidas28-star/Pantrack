@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Browser protections — 2026-11-30
+
+Every page, API answer and file now carries browser security headers: only
+Pantrack's own scripts run, other sites can't show Pantrack inside theirs,
+and HTTPS is required
+([evidence](SECURITY_HEADERS_LOCAL_EVIDENCE_20261130.md)). `pnpm
+headers:check` proves it on the built site in a real browser. Local evidence
+only; no migration.
+
 ## Everyday use needs a week of records — 2026-11-29
 
 In the 2026-11-28 product review, one latte sold minutes earlier showed as 21

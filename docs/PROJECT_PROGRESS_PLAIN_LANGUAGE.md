@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-11-29 for the everyday-use fix.
+Updated: 2026-11-30 for the browser protections.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Browser protections (2026-11-30).** Pantrack now tells browsers to run only
+its own code, to refuse being shown inside another website, and to always use
+a secure connection
+([record](SECURITY_HEADERS_LOCAL_EVIDENCE_20261130.md)). Nothing looks
+different.
 
 **Everyday use (2026-11-29).** After a single latte, Pantrack claimed 21 lb of
 espresso a day. It now waits for a week of records before giving a daily
