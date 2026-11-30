@@ -182,6 +182,48 @@ assert.equal(result.status, 'needs_counts');
 assert.equal(result.dailyUse, null);
 assert.equal(result.historyDays, 0);
 
+// Too short a time is never stretched into a day (owner review, 2026-11-28: one latte sold
+// minutes earlier showed as 21 lb of espresso a day).
+const shortly = (hours, change = '-18') =>
+  productUsage(
+    {
+      ...base,
+      counts: [count(-60, 1000, null)],
+      firstRecordedUseAt: iso(10),
+      recentRecordedChangeMinor: change,
+    },
+    at(10, hours),
+  );
+for (const hours of [0, 0.05, 1, 24, 7 * 24 - 1]) {
+  result = shortly(hours);
+  assert.equal(result.dailyUse, null, `${hours} hours is too soon`);
+  assert.equal(result.recentRecordedPerDay, null);
+  assert.equal(result.tooSoon, true, 'Use is recorded, so it does not say "Nothing recorded yet"');
+}
+result = shortly(7 * 24);
+assert.equal(result.tooSoon, false);
+assert.deepEqual(
+  result.dailyUse,
+  { source: 'recorded', perDay: { dimension: 'count', minor: '3' } },
+  '18 in exactly 7 days',
+);
+for (const change of ['0', '5']) {
+  result = shortly(1, change);
+  assert.equal(result.tooSoon, false, 'Nothing used on balance is not "too soon"');
+  assert.equal(result.dailyUse, null);
+}
+// Seven counted days are enough on their own, however recent the first recorded use is.
+result = productUsage(
+  {
+    ...base,
+    firstRecordedUseAt: iso(13),
+    counts: [count(0, 100, null), count(14, 86, [0, 100], '0', '-1', 100)],
+  },
+  at(14),
+);
+assert.equal(result.dailyUse.source, 'counts');
+assert.equal(result.tooSoon, false);
+
 // A count that finds more than deliveries explain is left out and reported, never treated as use.
 result = productUsage(
   { ...base, counts: [count(0, 10, null), count(10, 15, [0, 10], '0', '0', 10)] },

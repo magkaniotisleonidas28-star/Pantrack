@@ -1,7 +1,6 @@
 # Decision: one account per café, with PINs
 
-- Status: proposed, written from the owner's answers of 2026-11-29; needs the
-  owner's approval before building
+- Status: accepted by the owner on 2026-11-29; implementation in steps
 - Date: 2026-11-29
 - Roadmap: [Café account and PINs](../CAFE_ACCOUNT_ROADMAP.md)
 - Replaces, once built: the account, invitation and session rules of
@@ -26,11 +25,11 @@ which could not be opened.
    an inbox only the owner reads, because resets go there.
 2. **Three levels on every device.**
 
-   | Level   | Opens with  | Can do                                                                                                |
-   | ------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-   | Staff   | Nothing     | See stock, and recipes without prices; count stock; receive deliveries; record waste; report run-outs |
-   | Manager | Manager PIN | Also orders, suppliers, products and recipes, paused sales, reports, and correcting or undoing counts |
-   | Owner   | Owner PIN   | Also spending limits, PINs, devices, and the reports chosen under "Open"                              |
+   | Level   | Opens with  | Can do                                                                                                          |
+   | ------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+   | Staff   | Nothing     | See stock, and recipes without prices; count stock; receive deliveries; record waste; report run-outs           |
+   | Manager | Manager PIN | Also orders, suppliers, products and recipes, paused sales, costs and reports, and correcting or undoing counts |
+   | Owner   | Owner PIN   | Also spending limits, PINs and devices                                                                          |
 
 3. **Two kinds of sign-in.** Signing in asks which one this is.
    - **Café tablet:** stays signed in and opens at Staff.
@@ -81,10 +80,10 @@ which could not be opened.
   caps what they can do.
 - The one-hour sign-out ends for café devices.
 
-## Open
+## Settled by the owner on 2026-11-29
 
-- **Who sees costs?** Order prices, stock value and waste cost, and drink
-  cost and profit are three different things. Proposed: managers see the
-  first two; only the owner sees the third, with a switch to share it.
-- **What counts as "far off"?** Proposed: more than 25% and more than one
-  everyday unit, to be tuned in the pilot.
+- **Costs:** managers and the owner see all of them: order prices, stock value
+  and waste cost, and drink cost and profit. Staff see none.
+- **A count is "far off"** when it is more than 25% and more than one everyday
+  unit (such as a bag or a carton) from what Pantrack expects. To be tuned in
+  the pilot.

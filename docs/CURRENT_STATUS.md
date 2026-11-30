@@ -11,12 +11,20 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
-## Café account and PINs: proposed — 2026-11-29
+## Everyday use needs a week of records — 2026-11-29
 
-[Decision 0013](decisions/0013-cafe-account-and-pins.md) proposes one account
-per café, with Staff, Manager and Owner levels opened by PIN. It is written
-from the owner's answers and needs approval. Nothing is built
-([roadmap](CAFE_ACCOUNT_ROADMAP.md)).
+In the 2026-11-28 product review, one latte sold minutes earlier showed as 21
+lb of espresso a day. **Usage & accuracy** now gives a daily figure only after
+7 days of recorded use, or counts covering 7 days
+([evidence](EVERYDAY_USE_MINIMUM_LOCAL_EVIDENCE_20261129.md)). Suggested
+levels were not affected. Local evidence only; no migration.
+
+## Café account and PINs: accepted — 2026-11-29
+
+[Decision 0013](decisions/0013-cafe-account-and-pins.md): one account per
+café, with Staff, Manager and Owner levels opened by PIN. The owner accepted
+it. Nothing is built yet ([roadmap](CAFE_ACCOUNT_ROADMAP.md)); the review's
+small fixes come first.
 
 ## New look, step 1 of 4: Mercury style and menu — 2026-11-23
 
