@@ -11,6 +11,14 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Page addresses — 2026-11-30
+
+Each workspace page has its own address, such as `/inventory/recipes`.
+Refresh keeps the page, and back and forward work without losing unfinished
+entries ([evidence](PAGE_ADDRESSES_LOCAL_EVIDENCE_20261130.md)). `pnpm
+addresses:check` proves it on the built site. Employee pages wait for step S4.
+Local evidence only; no migration.
+
 ## Browser protections — 2026-11-30
 
 Every page, API answer and file now carries browser security headers: only

@@ -40,6 +40,11 @@ const ALWAYS: ReadonlyArray<readonly [string, string]> = [
   ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'],
 ];
 
+/** The nonce in this request's policy, for a script a page adds itself. */
+export function policyNonce(policy: string | null): string | undefined {
+  return /script-src [^;]*'nonce-([A-Za-z0-9+/=]+)'/.exec(policy ?? '')?.[1];
+}
+
 function requestNonce() {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 }

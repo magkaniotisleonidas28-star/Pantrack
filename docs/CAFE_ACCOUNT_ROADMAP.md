@@ -22,5 +22,5 @@ review are separate small changes and come first:
 
 - [x] everyday use ([evidence](EVERYDAY_USE_MINIMUM_LOCAL_EVIDENCE_20261129.md), local);
 - [x] security headers ([evidence](SECURITY_HEADERS_LOCAL_EVIDENCE_20261130.md), local);
-- [ ] page addresses;
+- [x] page addresses ([evidence](PAGE_ADDRESSES_LOCAL_EVIDENCE_20261130.md), local);
 - [ ] removing products.

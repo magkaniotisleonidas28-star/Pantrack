@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-11-30 for the browser protections.
+Updated: 2026-11-30 for page addresses.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,11 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Page addresses (2026-11-30).** Each page now has its own address. Refreshing
+keeps your place, the back button goes to the page before, and an unfinished
+order is still there when you return
+([record](PAGE_ADDRESSES_LOCAL_EVIDENCE_20261130.md)).
 
 **Browser protections (2026-11-30).** Pantrack now tells browsers to run only
 its own code, to refuse being shown inside another website, and to always use
