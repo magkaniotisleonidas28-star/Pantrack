@@ -2,6 +2,7 @@ import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { database } from '@/db/raw';
 import { companyAccess } from '@/lib/company-access';
+import { cappedRole, sessionLevel } from '@/lib/session-level';
 import { samples } from '@/lib/pantry';
 import { z } from 'zod';
 async function handleGET() {
@@ -14,8 +15,14 @@ async function handleGET() {
         'SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? ORDER BY c.created,c.id',
       )
       .bind(user.userId)
-      .all();
-    return Response.json({ companies: rows.results }, { headers: { 'Cache-Control': 'no-store' } });
+      .all<{ id: string; name: string; role: string }>();
+    // The role shown is what this session may do, so screens match the server.
+    const level = sessionLevel(user);
+    const companies = rows.results.flatMap((row) => {
+      const role = cappedRole(row.role, level);
+      return role ? [{ ...row, role }] : [];
+    });
+    return Response.json({ companies }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error(e);
     return Response.json({ error: 'Could not load companies. Please retry.' }, { status: 503 });
@@ -45,8 +52,14 @@ async function handlePOST(req: Request) {
       ])
       .parse(await req.json());
     const db = database();
+    // Creating or renaming a café changes the account: Owner level only (decision 0013).
+    if (sessionLevel(user) !== 'owner')
+      return Response.json(
+        { error: 'Only the owner can create or rename a café.' },
+        { status: 403 },
+      );
     if (b.action === 'rename') {
-      const membership = await companyAccess(user.userId, b.id);
+      const membership = await companyAccess(user, b.id);
       if (membership?.role !== 'owner')
         return Response.json(
           { error: 'Only the company owner can rename this workspace.' },
@@ -56,7 +69,7 @@ async function handlePOST(req: Request) {
     } else {
       const existing = await db.prepare('SELECT id FROM companies WHERE id=?').bind(b.id).first();
       if (existing) {
-        if (!(await companyAccess(user.userId, b.id)))
+        if (!(await companyAccess(user, b.id)))
           return Response.json({ error: 'Company identifier unavailable.' }, { status: 409 });
       } else
         await db.batch([
@@ -78,8 +91,10 @@ async function handlePOST(req: Request) {
         'SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE c.id=? AND m.user_id=?',
       )
       .bind(b.id, user.userId)
-      .first();
-    return Response.json({ company });
+      .first<{ id: string; name: string; role: string }>();
+    return Response.json({
+      company: company && { ...company, role: cappedRole(company.role, sessionLevel(user)) },
+    });
   } catch (e) {
     console.error(e);
     return Response.json(

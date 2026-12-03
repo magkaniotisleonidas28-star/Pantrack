@@ -37,6 +37,7 @@ export async function getChatGPTUser(): Promise<AuthUser | null> {
           email: 'seedy@sites.test',
           displayName: 'Seedy',
           fullName: 'Seedy',
+          level: 'owner',
         };
     }
   }

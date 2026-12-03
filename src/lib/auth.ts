@@ -1,4 +1,5 @@
 import { UserFacingError } from '@/lib/user-facing-error';
+import type { Level } from '@/lib/session-level';
 import { SessionUnavailableError } from '@/lib/auth-availability';
 import { env } from 'cloudflare:workers';
 import { database } from '@/db/raw';
@@ -13,6 +14,8 @@ export type AuthUser = {
   sessionHash?: string;
   reauthenticatedAt?: number;
   recovery?: boolean;
+  /** Caps what the session may do in a café (decision 0013); see session-level.ts. */
+  level: Level;
 };
 
 const encoder = new TextEncoder();
@@ -154,7 +157,8 @@ const verifiedUser = z.object({
   user_metadata: z.object({ full_name: z.string().optional() }).passthrough().optional(),
 });
 
-export async function verifyToken(token: string): Promise<AuthUser> {
+/** The provider's identity; a session adds its level. */
+export async function verifyToken(token: string): Promise<Omit<AuthUser, 'level'>> {
   const u = verifiedUser.parse(await supabase('/user', undefined, token));
   if (u.is_anonymous)
     throw new AuthProviderError('Confirm your email before signing in.', false, 403);
@@ -316,6 +320,8 @@ export async function sessionFromHeaders(
       return null;
     return {
       ...user,
+      // Every password session is Owner level until PINs arrive (café account step S2).
+      level: 'owner',
       sessionHash: digest,
       reauthenticatedAt: row.reauthenticated_at,
       recovery: !!row.recovery,

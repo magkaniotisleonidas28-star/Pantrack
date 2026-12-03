@@ -29,7 +29,7 @@ async function handleGET(req: Request) {
   const u = await getChatGPTUser();
   if (!u) return Response.json({ error: 'Please sign in again.' }, { status: 401 });
   const companyId = new URL(req.url).searchParams.get('companyId');
-  if (!(await companyAccess(u.userId, companyId)))
+  if (!(await companyAccess(u, companyId)))
     return Response.json({ error: 'You do not have access to this company.' }, { status: 403 });
   try {
     const db = database();
@@ -44,7 +44,7 @@ async function handleGET(req: Request) {
         .all<{ data: string }>(),
     ]);
     const all = p.results.map((r) => JSON.parse(r.data) as Product),
-      employee = (await companyAccess(u.userId, companyId))?.role === 'employee';
+      employee = (await companyAccess(u, companyId))?.role === 'employee';
     return Response.json(
       {
         // Removed products stay out of every list; only the catalog can restore them.
@@ -79,7 +79,7 @@ async function handlePOST(req: Request) {
       },
       db = database();
     const companyId = b.companyId;
-    const access = await companyAccess(u.userId, companyId);
+    const access = await companyAccess(u, companyId);
     if (!access)
       return Response.json({ error: 'You do not have access to this company.' }, { status: 403 });
     if (!['owner', 'manager'].includes(access.role))

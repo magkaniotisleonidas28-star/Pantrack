@@ -97,10 +97,12 @@ for (const user of [null, 'employee', 'b-owner', 'nobody']) {
   await denied(user ? 403 : 401, () => post(zone()));
   await denied(user ? 403 : 401, () => post(limits(1)));
 }
+// Spending limits are the owner's: the shared route gate refuses a manager before the
+// service's own owner check (decision 0013).
 s.user = 'manager';
-await denied(403, () => get('a'), 'forbidden');
-await denied(403, () => post(zone()), 'forbidden');
-await denied(403, () => post(limits(1)), 'forbidden');
+await denied(403, () => get('a'));
+await denied(403, () => post(zone()));
+await denied(403, () => post(limits(1)));
 s.user = 'owner';
 await denied(403, () => get('b'));
 await denied(403, () => post({ ...zone(), companyId: 'b' }));

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { database } from '@/db/raw';
 import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
+import { sessionLevel } from '@/lib/session-level';
 import { D1PoCartAuthorizations } from '@/lib/d1-po-cart-authorizations';
 import { PoCartAuthorizationError } from '@/lib/po-cart-authorization-contract';
 import { CartPreparationError } from '@/lib/po-cart-preparation-contract';
@@ -20,6 +21,7 @@ function enabled(req: Request) {
 function service() {
   return new D1PoCartAuthorizations(database(), {
     identity: async () => (await getChatGPTUser())?.userId ?? null,
+    level: async () => sessionLevel(await getChatGPTUser()),
     salesPolicy: a8ReviewPolicy(),
   });
 }

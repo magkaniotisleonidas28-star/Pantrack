@@ -49,7 +49,7 @@ async function handleGET(req: Request) {
   if (!u) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const id = new URL(req.url).searchParams.get('companyId');
-    const role = (await companyAccess(u.userId, id))?.role;
+    const role = (await companyAccess(u, id))?.role;
     if (!role || !permitted(role, 'operate'))
       return Response.json({ error: 'Company owner access required.' }, { status: 403 });
     const data = await state(id!);
@@ -93,7 +93,7 @@ async function handlePOST(req: Request) {
         id: z.string().uuid().optional(),
       })
       .parse(await req.json());
-    if (!(await companyAccess(u.userId, b.companyId)))
+    if (!(await companyAccess(u, b.companyId)))
       return Response.json({ error: 'Company owner access required.' }, { status: 403 });
     const db = database();
     if (b.action === 'pause') {

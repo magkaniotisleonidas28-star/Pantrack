@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Level } from './session-level';
 import { D1PurchaseOrderDrafts } from './d1-purchase-order-drafts';
 import { type CloverReviewPolicy } from './d1-replenishment-clover-source';
 import { canonicalJson, frozenCopy } from './supplier-simulation-contract';
@@ -60,6 +61,8 @@ export class D1PoCartAuthorizations {
       identity: () => Promise<string | null>;
       clock?: { now(): Date };
       salesPolicy?: CloverReviewPolicy;
+      /** The session's level; limit amounts are shown at Owner only. Absent outside a request. */
+      level?: () => Promise<Level>;
     },
   ) {}
 
@@ -191,7 +194,9 @@ export class D1PoCartAuthorizations {
         .bind(companyId, actor),
     ]);
     const used = (r: D1Result) => Number((r.results[0] as { used: number }).used),
-      owner = (role.results[0] as { role?: string } | undefined)?.role === 'owner';
+      owner =
+        (role.results[0] as { role?: string } | undefined)?.role === 'owner' &&
+        (!this.options.level || (await this.options.level()) === 'owner');
     // Managers learn which owner limit applies; only owners see the amounts.
     const check = (limit: number | null | undefined, usedMinor: number, label: string) => {
       if (limit === null || limit === undefined || capMinor <= limit - usedMinor) return;

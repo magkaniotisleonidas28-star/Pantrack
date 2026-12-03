@@ -176,15 +176,17 @@ async function untouched(status, run, message) {
   assert.equal(reviews(), before);
   return data;
 }
+// Over-cap review is the owner's: the shared route gate refuses a manager first
+// (decision 0013), and the service's own owner check stays behind it.
 await untouched(
   403,
   () => post(review('approve_over_cap')),
-  'Only the company owner can review an over-cap confirmation.',
+  'You do not have permission for this company action.',
 );
 await untouched(
   403,
   () => post(review('hold_note')),
-  'Only the company owner can review an over-cap confirmation.',
+  'You do not have permission for this company action.',
 );
 s.user = 'owner';
 s.verifiedAt = undefined;
@@ -207,7 +209,7 @@ await untouched(400, () => post(review('reject')), 'Choose record, approve_over_
 await untouched(400, () => post(review('approve_over_cap', { amount: '1' })));
 s.user = 'manager';
 console.log(
-  'PASS: owner review over HTTP: managers refused by the service, password confirmation required, strict input and no review within the cap.',
+  'PASS: owner review over HTTP: managers refused at the route, password confirmation required, strict input and no review within the cap.',
 );
 console.log(
   'PASS: confirmation HTTP identity/company/role, default-off loopback, actual CSRF/origin, strict intent, concurrent replay and private responses.',

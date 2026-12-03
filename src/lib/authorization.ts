@@ -4,13 +4,15 @@ import {audit,csrf} from '@/lib/auth';
 import {SessionUnavailableError,sessionUnavailableResponse} from '@/lib/auth-availability';
 import {z} from 'zod';
 export type Role='owner'|'manager'|'employee';
-export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'pause'|'recordWaste'|'countDeliveries'|'reportRunOut';
+export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spending'|'pause'|'recordWaste'|'countDeliveries'|'reportRunOut';
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut'].includes(permission);
 }
-type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'deliveries'|'run-out';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'deliveries'|'run-out';
 export function routePermission(family:Family,method:string,action?:string):Permission{
-  if(family==='purchasing')return 'operate';
+  // Spending limits and over-limit approvals are the owner's (decision 0013).
+  if(family==='spending-limits')return 'spending';
+  if(family==='purchasing')return ['approve_over_cap','hold_note'].includes(action||'')?'spending':'operate';
   // Staff count deliveries; only owners and managers approve, send a count back or close the order.
   if(family==='deliveries')return ['approve','recount','close'].includes(action||'')?'operate':'countDeliveries';
   if(family==='waste')return 'recordWaste';
@@ -38,7 +40,7 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
       const body=mutation?z.object({companyId:z.string().optional(),id:z.string().optional(),action:z.string().optional()}).passthrough().parse(await req.clone().json()):null;
       const companyId=mutation?(family==='companies'?body?.id:body?.companyId):new URL(req.url).searchParams.get('companyId');
       if(!(family==='companies'&&(!mutation||body?.action==='create'))){
-        const member=await companyAccess(user.userId,companyId);
+        const member=await companyAccess(user,companyId);
         if(!member||!permitted(member.role,routePermission(family,req.method,body?.action)))return Response.json({error:'You do not have permission for this company action.'},{status:403});
       }
       const logged=mutation&&['companies','inventory','register','clover','clover-not-tracked','payments','automation','waste','waste-shortcuts','waste-photo','run-out'].includes(family);

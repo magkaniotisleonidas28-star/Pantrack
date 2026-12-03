@@ -65,7 +65,7 @@ async function handlePOST(req: Request) {
   if (!user) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const body = levelsRequest.parse(await req.json());
-    const member = await companyAccess(user.userId, body.companyId);
+    const member = await companyAccess(user, body.companyId);
     if (!member) return Response.json({ error: 'Company access denied.' }, { status: 403 });
     const actor = {
         companyId: body.companyId,

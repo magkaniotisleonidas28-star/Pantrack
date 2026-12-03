@@ -330,7 +330,7 @@ async function handleGET(req: Request) {
   if (!u) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const companyId = new URL(req.url).searchParams.get('companyId');
-    if (!(await companyAccess(u.userId, companyId)))
+    if (!(await companyAccess(u, companyId)))
       return Response.json({ error: 'Company access denied.' }, { status: 403 });
     const db = database();
     const enabled = exactInventoryPreviewEnabled();
@@ -371,7 +371,7 @@ async function handlePOST(req: Request) {
     const body: unknown = await req.json();
     if (exactInventoryPreviewEnabled()) {
       const b = exactMutation.parse(body);
-      const member = await companyAccess(u.userId, b.companyId);
+      const member = await companyAccess(u, b.companyId);
       if (!member || !['owner', 'manager'].includes(member.role))
         return Response.json(
           { error: 'You cannot update this company’s inventory.' },
@@ -441,7 +441,7 @@ async function handlePOST(req: Request) {
       })
       .strict()
       .parse(body);
-    const member = await companyAccess(u.userId, b.companyId);
+    const member = await companyAccess(u, b.companyId);
     if (!member || !['owner', 'manager'].includes(member.role))
       return Response.json(
         { error: 'You cannot update this company’s inventory.' },

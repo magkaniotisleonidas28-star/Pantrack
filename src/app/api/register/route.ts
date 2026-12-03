@@ -12,7 +12,7 @@ async function handleGET(req: Request) {
   if (!u) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const id = new URL(req.url).searchParams.get('companyId');
-    if (!(await companyAccess(u.userId, id)))
+    if (!(await companyAccess(u, id)))
       return Response.json({ error: 'Company access denied.' }, { status: 403 });
     const row = await database()
       .prepare('SELECT data,token_hash,last_received FROM register_settings WHERE company_id=?')
@@ -62,7 +62,7 @@ async function handlePOST(req: Request) {
           .optional(),
       })
       .parse(await req.json());
-    if ((await companyAccess(u.userId, b.companyId))?.role !== 'owner')
+    if ((await companyAccess(u, b.companyId))?.role !== 'owner')
       return Response.json({ error: 'Company owner access required.' }, { status: 403 });
     const db = database();
     if (b.action === 'save') {

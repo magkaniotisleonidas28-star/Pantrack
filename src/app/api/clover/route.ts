@@ -17,7 +17,7 @@ async function handleGET(req: Request) {
   if (!u) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const id = new URL(req.url).searchParams.get('companyId');
-    if ((await companyAccess(u.userId, id))?.role !== 'owner')
+    if ((await companyAccess(u, id))?.role !== 'owner')
       return Response.json({ error: 'Company owner access required.' }, { status: 403 });
     const c = cloverConfig(),
       row = await cloverConnection(id!),
@@ -134,7 +134,7 @@ async function handlePOST(req: Request) {
         modifierName: z.string().min(1).max(200).optional(),
       })
       .parse(await req.json());
-    if ((await companyAccess(u.userId, b.companyId))?.role !== 'owner')
+    if ((await companyAccess(u, b.companyId))?.role !== 'owner')
       return Response.json({ error: 'Company owner access required.' }, { status: 403 });
     const c = cloverConfig(),
       db = database();

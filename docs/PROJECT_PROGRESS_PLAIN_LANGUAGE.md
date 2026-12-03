@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-02 for removing products.
+Updated: 2026-12-03 for café account levels.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Café account levels, step 1 (2026-12-03).** The server now knows three
+levels: Staff, Manager and Owner. Whatever an account is allowed in a café, a
+Staff-level sign-in can only do staff things, and only an Owner-level sign-in
+can change spending limits or approve an order over them. Nothing looks
+different yet: until PINs come in the next step, every sign-in counts as Owner
+([record](CAFE_LEVELS_S1_LOCAL_EVIDENCE_20261203.md)).
 
 **Removing products (2026-12-02).** Product catalog now has a Remove button on
 each product and a "Remove sample products" button for the 12 examples. A

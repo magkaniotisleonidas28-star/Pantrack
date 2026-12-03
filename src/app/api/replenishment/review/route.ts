@@ -12,7 +12,7 @@ async function handleGET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
   const companyId = params.get('companyId');
   const productId = params.get('productId');
-  const member = await companyAccess(user.userId, companyId);
+  const member = await companyAccess(user, companyId);
   if (!member || (member.role !== 'owner' && member.role !== 'manager')) {
     return Response.json({ error: 'Manager access is required.' }, { status: 403 });
   }
