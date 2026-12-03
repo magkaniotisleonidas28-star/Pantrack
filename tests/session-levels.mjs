@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { build } from 'esbuild';
 
 // Café account step S1 (decision 0013): a session's level caps the role its account holds.
@@ -69,7 +68,7 @@ const FAMILY = {
 const routes = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
+    const path = `${dir}/${name}`;
     if (statSync(path).isDirectory()) walk(path);
     else if (name === 'route.ts') routes.push(dir.slice('src/app/api/'.length));
   }
@@ -140,7 +139,7 @@ const MEMBERSHIP_READERS = {
 const readers = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
+    const path = `${dir}/${name}`;
     if (statSync(path).isDirectory()) walk(path);
     else if (/\.tsx?$/.test(name) && /\bmemberships\b/.test(readFileSync(path, 'utf8')))
       readers.push(path);
