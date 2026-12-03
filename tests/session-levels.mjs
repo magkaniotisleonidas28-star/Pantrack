@@ -497,28 +497,35 @@ for (const level of ['staff', 'manager', 'owner']) {
     identity: async () => ({ userId: 'u-cafe', level }),
   });
   if (level === 'owner') assert.ok(await limits.get({ companyId: 'a' }), 'The owner sees limits');
-  else
-    await assert.rejects(limits.get({ companyId: 'a' }), (e) => e.code === 'forbidden', level);
+  else await assert.rejects(limits.get({ companyId: 'a' }), (e) => e.code === 'forbidden', level);
   const confirmations = new services.D1PoCartConfirmations(db, {
     identity: async () => 'u-cafe',
     level: async () => level,
   });
   if (level === 'owner') assert.equal(await confirmations.owner('a'), 'u-cafe');
-  else
-    await assert.rejects(confirmations.owner('a'), (e) => e.code === 'forbidden', level);
+  else await assert.rejects(confirmations.owner('a'), (e) => e.code === 'forbidden', level);
 }
 sql
   .prepare(
     "INSERT INTO company_time_zones(company_id,version,time_zone,actor,created_at,operation_id,fingerprint) VALUES('a',1,'America/New_York','u-cafe','2026-12-01T12:00:00.000Z',?,'tz')",
   )
   .run(crypto.randomUUID());
-for (const [level, shown] of [['manager', false], ['owner', true]]) {
+for (const [level, shown] of [
+  ['manager', false],
+  ['owner', true],
+]) {
   const authorizations = new services.D1PoCartAuthorizations(db, {
     identity: async () => 'u-cafe',
     level: async () => level,
   });
   await assert.rejects(
-    authorizations.ownerLimits('a', 'u-cafe', { perOrderMinor: 1000 }, 5000, '2026-12-02T12:00:00.000Z'),
+    authorizations.ownerLimits(
+      'a',
+      'u-cafe',
+      { perOrderMinor: 1000 },
+      5000,
+      '2026-12-02T12:00:00.000Z',
+    ),
     (e) => e.code === 'limit_exceeded' && /\$/.test(e.message) === shown,
     `limit amounts shown at ${level}: ${shown}`,
   );

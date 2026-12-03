@@ -95,6 +95,11 @@ Run in this worktree with the source staged and unchanged throughout:
 | `pnpm addresses:check` | Passed |
 | `pnpm products:check` | Passed |
 
+The first pull request run failed on Windows only: the test built file paths
+with `\`, so route names didn't match its list. It now builds them with `/`
+everywhere. Only the test changed; it passes here, and the pull request
+checks run it on Windows and Linux.
+
 ## Not covered
 
 - Nothing sets a level below Owner yet; that is S2 (PINs and devices) and S3
