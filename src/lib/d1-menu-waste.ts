@@ -97,7 +97,7 @@ export class D1MenuWasteService {
     FROM products p LEFT JOIN waste_menu_products m ON m.company_id=p.owner AND m.product_id=p.id
     LEFT JOIN inventory_balances_exact b ON b.company_id=p.owner AND b.product_id=p.id
     LEFT JOIN inventory_config_versions c ON c.company_id=b.company_id AND c.product_id=b.product_id AND c.id=b.config_id
-    LEFT JOIN product_unit_versions u ON u.company_id=c.company_id AND u.product_id=c.product_id AND u.unit_id=c.stock_unit_id AND u.version=c.stock_unit_version WHERE p.owner=?`,
+    LEFT JOIN product_unit_versions u ON u.company_id=c.company_id AND u.product_id=c.product_id AND u.unit_id=c.stock_unit_id AND u.version=c.stock_unit_version WHERE p.owner=? AND json_extract(p.data,'$.removedAt') IS NULL`,
         )
         .bind(companyId)
         .all<{
@@ -237,7 +237,7 @@ export class D1MenuWasteService {
     await this.db
       .prepare(
         `INSERT INTO waste_menu_products(company_id,product_id,offered,revision,operation_id,updated_by,updated_at)
-    SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM products WHERE owner=? AND id=?) AND COALESCE((SELECT revision FROM waste_menu_products WHERE company_id=? AND product_id=?),0)=?
+    SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM products WHERE owner=? AND id=? AND json_extract(data,'$.removedAt') IS NULL) AND COALESCE((SELECT revision FROM waste_menu_products WHERE company_id=? AND product_id=?),0)=?
     ON CONFLICT(company_id,product_id) DO UPDATE SET offered=excluded.offered,revision=excluded.revision,operation_id=excluded.operation_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at
     WHERE waste_menu_products.revision=?`,
       )

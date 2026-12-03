@@ -130,7 +130,9 @@ async function handlePOST(req: Request): Promise<Response> {
     if (input.action === 'create') {
       if (
         !(await db
-          .prepare('SELECT 1 FROM products WHERE owner=? AND id=?')
+          .prepare(
+            "SELECT 1 FROM products WHERE owner=? AND id=? AND json_extract(data,'$.removedAt') IS NULL",
+          )
           .bind(input.companyId, input.productId)
           .first())
       ) {

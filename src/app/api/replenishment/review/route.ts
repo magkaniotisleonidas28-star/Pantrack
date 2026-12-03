@@ -25,7 +25,9 @@ async function handleGET(req: Request): Promise<Response> {
     const db = database();
     if (
       !(await db
-        .prepare('SELECT 1 FROM products WHERE owner=? AND id=?')
+        .prepare(
+          "SELECT 1 FROM products WHERE owner=? AND id=? AND json_extract(data,'$.removedAt') IS NULL",
+        )
         .bind(companyId, productId)
         .first())
     ) {

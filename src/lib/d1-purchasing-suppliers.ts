@@ -393,7 +393,7 @@ export class D1PurchasingSuppliers {
       COALESCE(json_extract(p.data,'$.name'),c.product_id) AS name FROM inventory_config_versions c
       JOIN products p ON p.owner=c.company_id AND p.id=c.product_id JOIN product_unit_versions u
         ON u.company_id=c.company_id AND u.product_id=c.product_id AND u.unit_id=c.stock_unit_id AND u.version=c.stock_unit_version
-      WHERE c.company_id=? AND c.status='active' AND u.dimension IN ('count','mass','volume') AND ${MEMBER}
+      WHERE c.company_id=? AND c.status='active' AND json_extract(p.data,'$.removedAt') IS NULL AND u.dimension IN ('count','mass','volume') AND ${MEMBER}
       ORDER BY name,c.product_id LIMIT 21 OFFSET ?`,
       )
       .bind(companyId, companyId, actor, offset)

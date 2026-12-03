@@ -241,7 +241,9 @@ export async function runCheck(companyId: string, force = false) {
         .bind(companyId)
         .all<{ data: string }>(),
     ]);
-    const products = ps.results.map((r) => JSON.parse(r.data) as Product),
+    const products = ps.results
+        .map((r) => JSON.parse(r.data) as Product)
+        .filter((p) => !p.removedAt),
       held = new Set(
         holds.results.flatMap((r) => (JSON.parse(r.data) as Job).items.map((p) => p.id)),
       );

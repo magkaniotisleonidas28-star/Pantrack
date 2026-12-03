@@ -42,7 +42,7 @@ export class D1WasteService {
       FROM inventory_balances_exact b JOIN products p ON p.owner=b.company_id AND p.id=b.product_id
       JOIN inventory_config_versions c ON c.company_id=b.company_id AND c.product_id=b.product_id AND c.id=b.config_id
       JOIN product_unit_versions u ON u.company_id=c.company_id AND u.product_id=c.product_id AND u.unit_id=c.stock_unit_id AND u.version=c.stock_unit_version
-      WHERE b.company_id=? AND c.status='active' AND u.dimension IS NOT NULL AND u.numerator IS NOT NULL AND u.denominator IS NOT NULL`,
+      WHERE b.company_id=? AND c.status='active' AND json_extract(p.data,'$.removedAt') IS NULL AND u.dimension IS NOT NULL AND u.numerator IS NOT NULL AND u.denominator IS NOT NULL`,
         )
         .bind(companyId)
         .all<ItemRow>()

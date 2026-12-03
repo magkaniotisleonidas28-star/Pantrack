@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Removing products — 2026-12-02
+
+Owners and managers can remove a product, or all sample products at once, from
+Product catalog. A removed product is hidden, not erased: it leaves ordering,
+stock, waste, run-out, supplier and suggestion lists, past records keep it,
+and Removed products can restore it. A product a current recipe or option set
+uses cannot be removed
+([evidence](PRODUCT_REMOVAL_LOCAL_EVIDENCE_20261202.md)). `pnpm
+products:check` proves it on the built site. Local evidence only; no
+migration. This finishes the small fixes; café account step S1 is next.
+
 ## Page addresses — 2026-11-30
 
 Each workspace page has its own address, such as `/inventory/recipes`.
