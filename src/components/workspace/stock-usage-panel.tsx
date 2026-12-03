@@ -220,8 +220,11 @@ export default function StockUsagePanel({
   const loading = result?.key !== key;
   const name = (id: string) => products.find((p) => p.id === id)?.name ?? id;
   const suggestion = (id: string) => result?.view?.suggestions.find((s) => s.productId === id);
-  const shown = (result?.view?.usage.products ?? []).filter((usage) =>
-    name(usage.productId).toLowerCase().includes(search.trim().toLowerCase()),
+  // Removed products are not in `products`, so they drop out of this list.
+  const shown = (result?.view?.usage.products ?? []).filter(
+    (usage) =>
+      products.some((p) => p.id === usage.productId) &&
+      name(usage.productId).toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
     <section className="stock-usage" aria-busy={loading}>

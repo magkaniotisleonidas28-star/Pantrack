@@ -676,7 +676,7 @@ export class D1PurchaseOrderDrafts {
       FROM inventory_config_versions c JOIN products p ON p.owner=c.company_id AND p.id=c.product_id
       JOIN product_unit_versions u ON u.company_id=c.company_id AND u.product_id=c.product_id
         AND u.unit_id=c.stock_unit_id AND u.version=c.stock_unit_version
-      WHERE c.company_id=? AND c.status='active' AND c.purchase_quantity_minor IS NOT NULL AND ${MEMBER}
+      WHERE c.company_id=? AND c.status='active' AND c.purchase_quantity_minor IS NOT NULL AND json_extract(p.data,'$.removedAt') IS NULL AND ${MEMBER}
       ORDER BY name,c.product_id LIMIT 501`,
       )
       .bind(companyId, companyId, actor)
@@ -700,7 +700,7 @@ export class D1PurchaseOrderDrafts {
       FROM replenishment_proposal_origins o JOIN replenishment_proposal_states s
         ON s.company_id=o.company_id AND s.proposal_id=o.id
       JOIN products p ON p.owner=o.company_id AND p.id=o.product_id
-      WHERE o.company_id=? AND s.status IN ('draft','review_required','approved')
+      WHERE o.company_id=? AND json_extract(p.data,'$.removedAt') IS NULL AND s.status IN ('draft','review_required','approved')
         AND s.invalidation_reason IS NULL AND s.packs!='0' AND ${MEMBER}
       ORDER BY o.created_at DESC,o.id DESC LIMIT 501`,
       )

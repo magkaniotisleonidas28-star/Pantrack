@@ -1,5 +1,6 @@
 import { D1InventoryManagementService, InventoryManagementError } from './d1-inventory-management';
 import { MAX_RECIPE_MODIFIERS, type RecipePublishInput } from './inventory-management-contract';
+import { NO_REMOVED_PRODUCTS_GUARD } from './product-removal';
 
 export async function publishRecipe(
   db: D1Database,
@@ -132,6 +133,8 @@ export async function publishRecipe(
     "(SELECT count(*) FROM recipe_modifier_versions WHERE company_id=? AND recipe_id=? AND status='active')=?",
     "NOT EXISTS(SELECT 1 FROM recipe_modifier_versions v WHERE v.company_id=? AND v.recipe_id=? AND v.status='active' AND NOT EXISTS(SELECT 1 FROM json_each(?) e WHERE json_extract(e.value,'$[0]')=v.modifier_id AND json_extract(e.value,'$[1]')=v.id))",
   );
+  // A product removed after the checks above must not enter the recipe.
+  guards.push(NO_REMOVED_PRODUCTS_GUARD);
   guardValues.push(
     input.companyId,
     input.recipeId,
@@ -139,6 +142,11 @@ export async function publishRecipe(
     input.companyId,
     input.recipeId,
     JSON.stringify(expected),
+    JSON.stringify([
+      ...ingredients.map((i) => i.productId),
+      ...prepared.flatMap((p) => p.deltas.map((d) => d.productId)),
+    ]),
+    input.companyId,
   );
   const statements: D1PreparedStatement[] = [
     db

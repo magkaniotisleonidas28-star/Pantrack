@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-11-30 for page addresses.
+Updated: 2026-12-02 for removing products.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Removing products (2026-12-02).** Product catalog now has a Remove button on
+each product and a "Remove sample products" button for the 12 examples. A
+removed product disappears from ordering, stock, waste and supplier lists, but
+past records keep it, and you can bring it back from Removed products.
+Pantrack won't remove a product a recipe still uses and says which recipe
+([record](PRODUCT_REMOVAL_LOCAL_EVIDENCE_20261202.md)).
 
 **Page addresses (2026-11-30).** Each page now has its own address. Refreshing
 keeps your place, the back button goes to the page before, and an unfinished

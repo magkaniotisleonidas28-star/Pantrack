@@ -32,6 +32,7 @@ import type {
   RecipeVersionView,
 } from './inventory-management-contract';
 import { legacyM3Review } from './legacy-m3-review';
+import { removedProductNames } from './product-removal';
 import { packageTotal } from './stock-pack-quantities';
 import { formatCanonical } from './inventory-quantities';
 import {
@@ -1992,6 +1993,16 @@ export class D1InventoryManagementService implements InventoryManagementService 
       throw new InventoryManagementError(
         'invalid_recipe',
         'Recipes require one entry per ingredient.',
+      );
+    const removed = await removedProductNames(
+      this.db,
+      companyId,
+      values.map((v) => v.productId),
+    );
+    if (removed.length)
+      throw new InventoryManagementError(
+        'invalid_recipe',
+        `${removed.join(', ')} ${removed.length === 1 ? 'was' : 'were'} removed from your products. Restore ${removed.length === 1 ? 'it' : 'them'} in Product catalog or choose another ingredient.`,
       );
     const result = [];
     for (const value of values) {

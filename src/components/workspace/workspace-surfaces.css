@@ -81,6 +81,17 @@ html .sidebar-workspace[data-workspace-theme] .product-catalog { min-width: 0; }
 .catalog-product-actions a { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
 .catalog-list-empty { padding: 40px 0; }
 .catalog-list-empty p { margin: 8px 0 16px; }
+.catalog-samples-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; margin-bottom: 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.catalog-samples-note > div { display: grid; gap: 4px; min-width: 0; }
+.catalog-samples-note span { font-size: 13px; color: var(--muted-foreground); }
+.catalog-samples-note button, .catalog-removed button { min-height: 44px; }
+.catalog-removed { margin-top: 40px; }
+.catalog-removed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.catalog-removed-heading h2 { font-size: 15px; margin: 0; }
+.catalog-removed > p { margin: 4px 0 12px; font-size: 13px; color: var(--muted-foreground); }
+.catalog-removed ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border); }
+.catalog-removed li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.catalog-removed li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 html .sidebar-workspace[data-workspace-theme] .po-preview fieldset { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 24px 0; margin: 24px 0; }
 html .sidebar-workspace[data-workspace-theme] .po-preview legend { padding: 0 16px 0 0; }
 html .sidebar-workspace[data-workspace-theme] :is(.po-line,.po-detail) { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 20px 0; margin: 0; }

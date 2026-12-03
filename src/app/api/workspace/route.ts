@@ -4,6 +4,7 @@ import { database } from '@/db/raw';
 import { samples, type Product } from '@/lib/pantry';
 import { z } from 'zod';
 import { companyAccess } from '@/lib/company-access';
+import { removeProduct, removeSampleProducts, restoreProduct } from '@/lib/product-removal';
 const product = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(150),
@@ -42,13 +43,14 @@ async function handleGET(req: Request) {
         .bind(companyId)
         .all<{ data: string }>(),
     ]);
+    const all = p.results.map((r) => JSON.parse(r.data) as Product),
+      employee = (await companyAccess(u.userId, companyId))?.role === 'employee';
     return Response.json(
       {
-        products: p.results.map((r) => JSON.parse(r.data)),
-        orders:
-          (await companyAccess(u.userId, companyId))?.role === 'employee'
-            ? []
-            : o.results.map((r) => JSON.parse(r.data)),
+        // Removed products stay out of every list; only the catalog can restore them.
+        products: all.filter((product) => !product.removedAt),
+        removedProducts: employee ? [] : all.filter((product) => product.removedAt),
+        orders: employee ? [] : o.results.map((r) => JSON.parse(r.data)),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );
@@ -117,13 +119,45 @@ async function handlePOST(req: Request) {
     }
     if (b.action === 'product') {
       const p = product.parse(b.product);
-      await db
+      // A removed product keeps its record; restore it before editing.
+      const saved = await db
         .prepare(
-          'INSERT INTO products (owner,id,data) VALUES (?,?,?) ON CONFLICT(owner,id) DO UPDATE SET data=excluded.data',
+          `INSERT INTO products (owner,id,data) VALUES (?,?,?) ON CONFLICT(owner,id) DO UPDATE SET data=excluded.data WHERE json_extract(products.data,'$.removedAt') IS NULL`,
         )
         .bind(companyId, p.id, JSON.stringify(p))
         .run();
+      if (!saved.meta.changes)
+        return Response.json(
+          { error: 'This product was removed. Restore it before editing.' },
+          { status: 409 },
+        );
       return Response.json({ ok: true });
+    }
+    if (b.action === 'removeProduct') {
+      const productId = z.string().min(1).max(100).parse(b.id);
+      const result = await removeProduct(db, { companyId: companyId!, productId, actor: u.userId });
+      if (result.status === 'not_found')
+        return Response.json({ error: 'Product not found.' }, { status: 404 });
+      if (result.status === 'in_use')
+        return Response.json(
+          {
+            error: `Still used in ${result.usedBy.join(', ')}. Take it out of ${result.usedBy.length === 1 ? 'that recipe' : 'those recipes'} first.`,
+            usedBy: result.usedBy,
+          },
+          { status: 409 },
+        );
+      return Response.json({ removedProductId: productId });
+    }
+    if (b.action === 'restoreProduct') {
+      const productId = z.string().min(1).max(100).parse(b.id);
+      if ((await restoreProduct(db, { companyId: companyId!, productId })) === 'not_found')
+        return Response.json({ error: 'Product not found.' }, { status: 404 });
+      return Response.json({ restoredProductId: productId });
+    }
+    if (b.action === 'removeSamples') {
+      return Response.json(
+        await removeSampleProducts(db, { companyId: companyId!, actor: u.userId }),
+      );
     }
     const data = z
       .object({
@@ -156,6 +190,11 @@ async function handlePOST(req: Request) {
       .bind(companyId)
       .all<{ data: string }>();
     const catalog = rows.results.map((r) => JSON.parse(r.data) as Product);
+    if (data.items.some((i) => catalog.find((p) => p.id === i.id)?.removedAt))
+      return Response.json(
+        { error: 'A product in this order was removed. Take it out of the order first.' },
+        { status: 400 },
+      );
     if (
       data.items.some((i) => {
         const p = catalog.find((p) => p.id === i.id);

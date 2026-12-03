@@ -10,6 +10,9 @@ export type Product = {
   category: string;
   url: string;
   sample: boolean;
+  /** Set when the product was removed; it stays for history and can be restored. */
+  removedAt?: string;
+  removedBy?: string;
 };
 
 export type Order = {

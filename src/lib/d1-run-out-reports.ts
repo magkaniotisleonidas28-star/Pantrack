@@ -5,6 +5,7 @@ import {
   type RunOutReportView,
   type RunOutResolutionOutcome,
 } from './run-out-contract';
+import { PRODUCT_P_ACTIVE_SQL } from './product-removal';
 
 type Clock = { now(): Date };
 type Actor = Readonly<{ userId: string; email: string }>;
@@ -46,11 +47,12 @@ export class D1RunOutReports {
     this.stock = new D1InventoryManagementService(db, { clock: this.clock });
   }
 
-  /** Products that can be reported: those with exact stock set up. */
+  /** Products that can be reported: those with exact stock set up and not removed. */
   async stocked(companyId: string): Promise<string[]> {
     const rows = await this.db
       .prepare(
-        'SELECT product_id FROM inventory_balances_exact WHERE company_id=? ORDER BY product_id',
+        `SELECT b.product_id FROM inventory_balances_exact b JOIN products p ON p.owner=b.company_id AND p.id=b.product_id
+          WHERE b.company_id=? AND ${PRODUCT_P_ACTIVE_SQL} ORDER BY b.product_id`,
       )
       .bind(companyId)
       .all<{ product_id: string }>();
@@ -86,7 +88,10 @@ export class D1RunOutReports {
       return { report: view(existing), created: true };
     }
     const stocked = await this.db
-      .prepare('SELECT 1 AS ok FROM inventory_balances_exact WHERE company_id=? AND product_id=?')
+      .prepare(
+        `SELECT 1 AS ok FROM inventory_balances_exact b JOIN products p ON p.owner=b.company_id AND p.id=b.product_id
+          WHERE b.company_id=? AND b.product_id=? AND ${PRODUCT_P_ACTIVE_SQL}`,
+      )
       .bind(input.companyId, input.productId)
       .first<{ ok: number }>();
     if (!stocked) throw new RunOutError('no_stock', 'Choose a product that has stock set up.');
