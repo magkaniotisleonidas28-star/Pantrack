@@ -24,6 +24,18 @@ export function sessionLevel(user: { level?: Level } | null | undefined): Level 
   return level && (LEVELS as readonly string[]).includes(level) ? level : 'owner';
 }
 
+/**
+ * The level a session acts at in one café. Once the café has PINs (S2b), Manager and Owner
+ * come only from a PIN on a café device: managers know the password, so a password sign-in
+ * there acts at Staff (decision 0013).
+ */
+export function cafeLevel(
+  session: { level?: Level; deviceId?: string } | null | undefined,
+  cafeHasPins: boolean,
+): Level {
+  return cafeHasPins && !session?.deviceId ? 'staff' : sessionLevel(session);
+}
+
 /** The lower of the membership role and the session level, or null for no access. */
 export function cappedRole(memberRole: unknown, level: Level): Role | null {
   if (!isRole(memberRole)) return null;

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-03 for café devices.
+Updated: 2026-12-04 for café PINs.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,14 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Café PINs, step 2b (2026-12-04).** The café can now have a Manager PIN and
+an Owner PIN. Typing one on a café device opens Manager or Owner for that
+device, until it's left alone for 5 minutes (tablet) or 15 (your own device).
+Wrong guesses pause that device, and too many across the café pause PIN entry
+everywhere for a while. Once a café has PINs, the password alone only opens
+Staff there, because managers will know it. No screens yet; they come next
+([record](CAFE_PINS_S2B_LOCAL_EVIDENCE_20261204.md)).
 
 **Café devices, step 2a (2026-12-03).** Pantrack can now set up a café tablet
 or your own phone or laptop so it stays signed in, at Staff level, for one

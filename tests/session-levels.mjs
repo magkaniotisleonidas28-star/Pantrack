@@ -297,7 +297,7 @@ const ACTIONS = {
   automation: ['run', 'pause', 'save'],
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],
-  devices: ['register', 'disconnect', 'leave'],
+  devices: ['register', 'disconnect', 'leave', 'setPins', 'changePin', 'unlock', 'lock', 'active'],
 };
 // What each level may do (decision 0013), written out rather than derived from the code.
 const ALLOWED = {

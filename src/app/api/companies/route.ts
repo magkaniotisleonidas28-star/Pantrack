@@ -2,7 +2,7 @@ import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { database } from '@/db/raw';
 import { companyAccess } from '@/lib/company-access';
-import { cappedRole, sessionLevel } from '@/lib/session-level';
+import { cafeLevel, cappedRole, sessionLevel } from '@/lib/session-level';
 import { samples } from '@/lib/pantry';
 import { z } from 'zod';
 async function handleGET() {
@@ -12,16 +12,15 @@ async function handleGET() {
     const db = database();
     const rows = await db
       .prepare(
-        'SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? ORDER BY c.created,c.id',
+        `SELECT c.id,c.name,m.role,EXISTS(SELECT 1 FROM cafe_pins p WHERE p.company_id=c.id AND p.level='owner') AS pins FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? ORDER BY c.created,c.id`,
       )
       .bind(user.userId)
-      .all<{ id: string; name: string; role: string }>();
+      .all<{ id: string; name: string; role: string; pins: number }>();
     // The role shown is what this session may do, so screens match the server.
-    const level = sessionLevel(user);
-    const companies = rows.results.flatMap((row) => {
+    const companies = rows.results.flatMap(({ pins, ...row }) => {
       // A café device sees only the café it is signed in to.
       if (user.deviceCompanyId && row.id !== user.deviceCompanyId) return [];
-      const role = cappedRole(row.role, level);
+      const role = cappedRole(row.role, cafeLevel(user, !!pins));
       return role ? [{ ...row, role }] : [];
     });
     return Response.json({ companies }, { headers: { 'Cache-Control': 'no-store' } });
@@ -90,12 +89,14 @@ async function handlePOST(req: Request) {
     }
     const company = await db
       .prepare(
-        'SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE c.id=? AND m.user_id=?',
+        `SELECT c.id,c.name,m.role,EXISTS(SELECT 1 FROM cafe_pins p WHERE p.company_id=c.id AND p.level='owner') AS pins FROM companies c JOIN memberships m ON m.company_id=c.id WHERE c.id=? AND m.user_id=?`,
       )
       .bind(b.id, user.userId)
-      .first<{ id: string; name: string; role: string }>();
+      .first<{ id: string; name: string; role: string; pins: number }>();
+    if (!company) return Response.json({ company: null });
+    const { pins, ...shown } = company;
     return Response.json({
-      company: company && { ...company, role: cappedRole(company.role, sessionLevel(user)) },
+      company: { ...shown, role: cappedRole(shown.role, cafeLevel(user, !!pins)) },
     });
   } catch (e) {
     console.error(e);
