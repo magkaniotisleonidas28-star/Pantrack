@@ -23,7 +23,7 @@ export async function handleMenuWaste(
       companyId = url.searchParams.get('companyId');
     if (req.method === 'GET') {
       if (kind === 'items') {
-        const member = await companyAccess(user.userId, companyId);
+        const member = await companyAccess(user, companyId);
         return Response.json({
           ...(await service.options(
             companyId!,

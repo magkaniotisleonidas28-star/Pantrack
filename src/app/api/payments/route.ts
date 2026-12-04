@@ -66,7 +66,7 @@ async function handleGET(req: Request) {
       .min(1)
       .max(200)
       .parse(new URL(req.url).searchParams.get('companyId'));
-    const member = await companyAccess(user.userId, companyId);
+    const member = await companyAccess(user, companyId);
     if (!member) return Response.json({ error: 'Company access denied.' }, { status: 403 });
     if (member.role !== 'owner')
       return Response.json(
@@ -138,7 +138,7 @@ async function handlePOST(req: Request) {
       })
       .strict()
       .parse(await req.json());
-    const member = await companyAccess(user.userId, b.companyId);
+    const member = await companyAccess(user, b.companyId);
     if (member?.role !== 'owner')
       return Response.json(
         { error: 'Only the company owner can manage payment methods.' },

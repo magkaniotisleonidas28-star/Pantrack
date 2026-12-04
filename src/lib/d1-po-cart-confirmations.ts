@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Level } from './session-level';
 import { D1PoCartJobs } from './d1-po-cart-jobs';
 import { D1InventoryManagementService, InventoryManagementError } from './d1-inventory-management';
 import { canonicalJson, frozenCopy } from './supplier-simulation-contract';
@@ -69,8 +70,13 @@ export class D1PoCartConfirmations {
       clock?: { now(): Date };
       salesPolicy?: CloverReviewPolicy;
       reauthentication?: () => Promise<ReauthenticationState | null>;
+      /** The session's level; owner review needs Owner. Absent outside a request. */
+      level?: () => Promise<Level>;
     },
   ) {}
+  private async ownerLevel() {
+    return !this.options.level || (await this.options.level()) === 'owner';
+  }
   private now() {
     return (this.options.clock?.now() ?? new Date()).toISOString();
   }
@@ -100,6 +106,7 @@ export class D1PoCartConfirmations {
     const actor = await this.options.identity();
     if (
       !actor ||
+      !(await this.ownerLevel()) ||
       !(await this.db
         .prepare("SELECT 1 FROM memberships WHERE company_id=? AND user_id=? AND role='owner'")
         .bind(companyId, actor)
@@ -220,10 +227,12 @@ export class D1PoCartConfirmations {
       row?.state === 'needs_owner_review' && !approval
         ? await this.warnings(input.companyId, row)
         : [];
-    const isOwner = !!(await this.db
-      .prepare("SELECT 1 FROM memberships WHERE company_id=? AND user_id=? AND role='owner'")
-      .bind(input.companyId, actor)
-      .first());
+    const isOwner =
+      (await this.ownerLevel()) &&
+      !!(await this.db
+        .prepare("SELECT 1 FROM memberships WHERE company_id=? AND user_id=? AND role='owner'")
+        .bind(input.companyId, actor)
+        .first());
     if ((await this.actor(input.companyId)) !== actor)
       fail('forbidden', 'Session changed during confirmation read.');
     const preflight = status.job.inputs.preflight;

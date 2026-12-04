@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     if (
       !c.ready ||
       c.environment !== row.environment ||
-      (await companyAccess(u.userId, companyId))?.role !== 'owner'
+      (await companyAccess(u, companyId))?.role !== 'owner'
     )
       throw new Error('Access changed.');
     reason = 'provider_denied';

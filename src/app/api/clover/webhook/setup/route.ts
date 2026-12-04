@@ -13,8 +13,7 @@ async function authorized(companyId: string | null) {
   const user = await getChatGPTUser();
   if (!user) return { status: 401, userId: null };
   return {
-    status:
-      companyId && (await companyAccess(user.userId, companyId))?.role === 'owner' ? 200 : 403,
+    status: companyId && (await companyAccess(user, companyId))?.role === 'owner' ? 200 : 403,
     userId: user.userId,
   };
 }

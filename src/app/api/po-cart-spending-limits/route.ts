@@ -40,7 +40,7 @@ function failure(error: unknown) {
   );
 }
 
-export const GET = withCompanyRoute('purchasing', async (req: Request) => {
+export const GET = withCompanyRoute('spending-limits', async (req: Request) => {
   if (!enabled(req)) return Response.json({ error: 'Cart preview is off.' }, { status: 404 });
   try {
     return Response.json(await service().get(Object.fromEntries(new URL(req.url).searchParams)));
@@ -48,7 +48,7 @@ export const GET = withCompanyRoute('purchasing', async (req: Request) => {
     return failure(error);
   }
 });
-export const POST = withCompanyRoute('purchasing', async (req: Request) => {
+export const POST = withCompanyRoute('spending-limits', async (req: Request) => {
   if (!enabled(req)) return Response.json({ error: 'Cart preview is off.' }, { status: 404 });
   try {
     const body: unknown = await req.json();

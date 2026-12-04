@@ -13,7 +13,7 @@ async function handleGET(req: Request) {
   if (!u) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   try {
     const companyId = new URL(req.url).searchParams.get('companyId');
-    const member = await companyAccess(u.userId, companyId);
+    const member = await companyAccess(u, companyId);
     if (!member) return Response.json({ error: 'Company access denied.' }, { status: 403 });
     const db = database();
     if (member.role === 'employee') {
@@ -122,7 +122,7 @@ async function handlePOST(req: Request) {
           .optional(),
       })
       .parse(await req.json());
-    const member = await companyAccess(u.userId, b.companyId);
+    const member = await companyAccess(u, b.companyId);
     if (!member || !['owner', 'manager'].includes(member.role))
       return Response.json({ error: 'Company access denied.' }, { status: 403 });
     if (exactInventoryPreviewEnabled() && b.action === 'recipe')

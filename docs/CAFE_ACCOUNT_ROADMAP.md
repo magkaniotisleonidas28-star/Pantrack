@@ -2,7 +2,9 @@
 
 The choices are in
 [decision 0013](decisions/0013-cafe-account-and-pins.md), accepted by the
-owner on 2026-11-29. No step has started; the small fixes below come first.
+owner on 2026-11-29. The small fixes below are done.
+
+Progress: S1 built ([evidence](CAFE_LEVELS_S1_LOCAL_EVIDENCE_20261203.md), local).
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

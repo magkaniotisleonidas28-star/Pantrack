@@ -8,7 +8,7 @@ async function handleGET(req: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   const companyId = new URL(req.url).searchParams.get('companyId'),
-    member = await companyAccess(user.userId, companyId);
+    member = await companyAccess(user, companyId);
   if (!member) return Response.json({ error: 'Company access denied.' }, { status: 403 });
   const db = database(),
     transfers = await db

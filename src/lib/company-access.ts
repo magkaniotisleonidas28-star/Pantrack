@@ -1,11 +1,27 @@
 import { database } from '@/db/raw';
-export async function companyAccess(userId: string, companyId: unknown) {
+import { cappedRole, isRole, sessionLevel, type Level, type Role } from '@/lib/session-level';
+
+export type CompanyAccess = {
+  /** What this session may do: the membership role capped by the session level. */
+  role: Role;
+  /** The role the account holds in the café, before the level caps it. */
+  memberRole: Role;
+};
+
+/**
+ * The one place the server answers "what may this session do in this café?".
+ * It takes the session (not just its user id) so the level is never left out.
+ */
+export async function companyAccess(
+  session: { userId: string; level?: Level },
+  companyId: unknown,
+): Promise<CompanyAccess | null> {
   if (typeof companyId !== 'string' || !companyId || companyId.length > 200) return null;
   const membership = await database()
     .prepare('SELECT role FROM memberships WHERE user_id=? AND company_id=?')
-    .bind(userId, companyId)
+    .bind(session.userId, companyId)
     .first<{ role: string }>();
-  return membership && ['owner', 'manager', 'employee'].includes(membership.role)
-    ? membership
-    : null;
+  if (!membership || !isRole(membership.role)) return null;
+  const role = cappedRole(membership.role, sessionLevel(session));
+  return role ? { role, memberRole: membership.role } : null;
 }

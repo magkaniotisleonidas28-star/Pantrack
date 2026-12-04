@@ -1,6 +1,7 @@
 import { database } from '@/db/raw';
 import { audit, hash, randomToken, recentlyVerified, type AuthUser } from '@/lib/auth';
 import { companyAccess } from '@/lib/company-access';
+import { sessionLevel } from '@/lib/session-level';
 import { z } from 'zod';
 export const membershipInput = z.discriminatedUnion('action', [
   z.object({
@@ -76,9 +77,10 @@ export async function mutateMembership(user: AuthUser, b: z.infer<typeof members
       );
     return { companyId: row.company_id };
   }
-  const member = await companyAccess(user.userId, b.companyId);
+  const member = await companyAccess(user, b.companyId);
   if (b.action === 'acceptTransfer') {
-    if (!member || !recentlyVerified(user))
+    // Taking over a café is an account change: only an Owner-level session may.
+    if (!member || sessionLevel(user) !== 'owner' || !recentlyVerified(user))
       throw new MembershipError('Sign in again to confirm this ownership transfer.', 403);
     const row = await db
       .prepare(
@@ -124,8 +126,9 @@ export async function mutateMembership(user: AuthUser, b: z.infer<typeof members
     // Ownership changes use the recipient-confirmed transfer flow only.
     if (b.userId === user.userId)
       throw new MembershipError('Use ownership transfer before changing your own membership.');
-    const target = await companyAccess(b.userId, b.companyId);
-    if (!target || target.role === 'owner')
+    // The other member's own role, not a session's: no level applies.
+    const target = await companyAccess({ userId: b.userId, level: 'owner' }, b.companyId);
+    if (!target || target.memberRole === 'owner')
       throw new MembershipError('Owner membership can only change through ownership transfer.');
     await db.batch([
       b.action === 'remove'

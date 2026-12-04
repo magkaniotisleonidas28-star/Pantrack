@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Café account levels (S1) — 2026-12-03
+
+Each session now has a level (Staff, Manager or Owner) that caps the role its
+account holds, wherever the server reads one. Until PINs arrive in step S2,
+every password session is Owner level, so existing accounts work as before.
+Spending limits and over-limit approvals now need Owner level at the route and
+in the service ([evidence](CAFE_LEVELS_S1_LOCAL_EVIDENCE_20261203.md)).
+`tests/session-levels.mjs` lists all 49 API routes and calls every café route
+at each level. Local evidence only; no migration.
+
 ## Removing products — 2026-12-02
 
 Owners and managers can remove a product, or all sample products at once, from

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sessionLevel, type Level } from './session-level';
 import { canonicalJson, frozenCopy } from './supplier-simulation-contract';
 import { recentlyVerified, type ReauthenticationState } from './reauthentication';
 import {
@@ -19,7 +20,7 @@ import {
   type SpendingUsage,
 } from './po-cart-spending-limits-contract';
 
-type Identity = ReauthenticationState & { userId: string };
+type Identity = ReauthenticationState & { userId: string; level?: Level };
 
 type PolicyRow = {
   version: number;
@@ -85,6 +86,8 @@ export class D1PoCartSpendingLimits {
     const user = await this.options.identity();
     if (
       !user ||
+      // An owner account at Manager or Staff level is not the owner (decision 0013).
+      sessionLevel(user) !== 'owner' ||
       !(await this.db
         .prepare(`SELECT 1 FROM memberships WHERE company_id=? AND user_id=? AND role='owner'`)
         .bind(companyId, user.userId)

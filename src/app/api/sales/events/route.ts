@@ -58,7 +58,7 @@ async function handleGET(req: Request) {
   if (!user) return Response.json({ error: 'Please sign in.' }, { status: 401 });
   const url = new URL(req.url),
     companyId = url.searchParams.get('companyId'),
-    member = await companyAccess(user.userId, companyId);
+    member = await companyAccess(user, companyId);
   if (!member) return Response.json({ error: 'Company access denied.' }, { status: 403 });
   if (!exactInventoryPreviewEnabled())
     return Response.json({ enabled: false, events: [], conflicts: [], corrections: [] });
@@ -136,7 +136,7 @@ async function handlePOST(req: Request) {
     return Response.json({ error: 'Sales event processing is disabled.' }, { status: 404 });
   try {
     const body = mutation.parse(await req.json()),
-      member = await companyAccess(user.userId, body.companyId);
+      member = await companyAccess(user, body.companyId);
     if (!member || !['owner', 'manager'].includes(member.role))
       return Response.json({ error: 'Owner or manager permission is required.' }, { status: 403 });
     const db = database(),

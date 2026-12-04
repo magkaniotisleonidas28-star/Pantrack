@@ -82,7 +82,7 @@ function failure(error: unknown): Response {
 async function manager(companyId: string | null): Promise<SettingsActor | null> {
   const user = await getChatGPTUser();
   if (!user || !companyId) return null;
-  const member = await companyAccess(user.userId, companyId);
+  const member = await companyAccess(user, companyId);
   if (!member || (member.role !== 'owner' && member.role !== 'manager')) return null;
   return { companyId, userId: user.userId, role: member.role };
 }
