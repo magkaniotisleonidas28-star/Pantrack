@@ -19,6 +19,8 @@ async function handleGET() {
     // The role shown is what this session may do, so screens match the server.
     const level = sessionLevel(user);
     const companies = rows.results.flatMap((row) => {
+      // A café device sees only the café it is signed in to.
+      if (user.deviceCompanyId && row.id !== user.deviceCompanyId) return [];
       const role = cappedRole(row.role, level);
       return role ? [{ ...row, role }] : [];
     });

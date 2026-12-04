@@ -16,6 +16,10 @@ export type AuthUser = {
   recovery?: boolean;
   /** Caps what the session may do in a café (decision 0013); see session-level.ts. */
   level: Level;
+  /** Set for a café device (cafe-devices.ts): it is signed in to this one café only. */
+  deviceId?: string;
+  deviceCompanyId?: string;
+  deviceKind?: 'tablet' | 'personal';
 };
 
 const encoder = new TextEncoder();

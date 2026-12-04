@@ -18,6 +18,7 @@ import {
   captureAuthenticationFence,
   finishPasswordRecovery,
 } from '@/lib/auth-session-fence';
+import { deviceCookie, deviceSessionFromHeaders, disconnectDevice } from '@/lib/cafe-devices';
 import { database } from '@/db/raw';
 import {
   isValidNewPassword,
@@ -48,10 +49,10 @@ const input = z.discriminatedUnion('action', [
   z.object({ action: z.literal('signout') }),
 ]);
 
-function reply(body: unknown, cookie?: string) {
-  return Response.json(body, {
-    headers: { 'Cache-Control': 'private, no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) },
-  });
+function reply(body: unknown, ...cookies: string[]) {
+  const headers = new Headers({ 'Cache-Control': 'private, no-store' });
+  for (const cookie of cookies) headers.append('Set-Cookie', cookie);
+  return Response.json(body, { headers });
 }
 
 export async function POST(req: Request) {
@@ -91,7 +92,15 @@ export async function POST(req: Request) {
           /* Local revocation is authoritative for Pantrack. */
         }
       }
-      return reply({ ok: true }, sessionCookie('', 0));
+      // Signing out on a café device ends that device too (decision 0013).
+      const device = await deviceSessionFromHeaders(req.headers).catch(() => null);
+      if (device?.deviceId && device.deviceCompanyId)
+        await disconnectDevice({
+          companyId: device.deviceCompanyId,
+          id: device.deviceId,
+          actor: device.userId,
+        });
+      return reply({ ok: true }, sessionCookie('', 0), deviceCookie(''));
     }
     if (b.action === 'signup' || b.action === 'recover') {
       // Identical response for existing and unknown addresses.

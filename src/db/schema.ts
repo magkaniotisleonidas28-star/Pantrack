@@ -1315,3 +1315,25 @@ export const cloverAccessRemovals=sqliteTable('clover_access_removals',{
  reason:text('reason').notNull(),
  removedAt:text('removed_at').notNull(),
 },t=>[check('clover_access_removal_reason',sql`${t.reason} IN ('app_removed','access_refused')`)]);
+
+// Café account step S2a (decision 0013): a café tablet or someone's own phone or laptop,
+// signed in to one café. Only a hash of its random token is kept, never a password or a
+// provider token. It ends when the owner disconnects it, after long disuse, or when the
+// account's password changes (epoch no longer matches auth_users.session_epoch).
+export const cafeDevices=sqliteTable('cafe_devices',{
+ id:text('id').primaryKey(),
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ userId:text('user_id').notNull().references(()=>authUsers.id),
+ kind:text('kind').notNull(),
+ name:text('name').notNull(),
+ tokenHash:text('token_hash').notNull(),
+ epoch:integer('epoch').notNull(),
+ createdAt:integer('created_at').notNull(),
+ lastSeenAt:integer('last_seen_at').notNull(),
+ disconnectedAt:integer('disconnected_at'),
+ disconnectedBy:text('disconnected_by'),
+},t=>[
+ uniqueIndex('cafe_device_token').on(t.tokenHash),
+ index('cafe_device_company').on(t.companyId,t.disconnectedAt),
+ check('cafe_device_kind',sql`${t.kind} IN ('tablet','personal')`),
+]);

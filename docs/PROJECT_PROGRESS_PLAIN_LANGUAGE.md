@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-03 for café account levels.
+Updated: 2026-12-03 for café devices.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Café devices, step 2a (2026-12-03).** Pantrack can now set up a café tablet
+or your own phone or laptop so it stays signed in, at Staff level, for one
+café. You can disconnect any device; it also ends after 30 days unused or when
+the café password changes. There are no screens for this yet; they come with
+the sign-in screens in step 3
+([record](CAFE_DEVICES_S2A_LOCAL_EVIDENCE_20261203.md)).
 
 **Café account levels, step 1 (2026-12-03).** The server now knows three
 levels: Staff, Manager and Owner. Whatever an account is allowed in a café, a
