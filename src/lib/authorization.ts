@@ -12,8 +12,11 @@ export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clove
 export function routePermission(family:Family,method:string,action?:string):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
-  // Devices are the owner's to set up and disconnect; any device may sign itself out.
-  if(family==='devices')return action==='leave'?'read':'members';
+  // Devices: the owner lists and disconnects them and changes PINs; any device unlocks,
+  // locks, reports use and signs itself out.
+  // Setting up a device and the first PINs check the owner account and a fresh password
+  // themselves, since a password sign-in is Staff in a café that has PINs.
+  if(family==='devices')return ['leave','unlock','lock','active','register','setPins'].includes(action||'')?'read':'members';
   if(family==='purchasing')return ['approve_over_cap','hold_note'].includes(action||'')?'spending':'operate';
   // Staff count deliveries; only owners and managers approve, send a count back or close the order.
   if(family==='deliveries')return ['approve','recount','close'].includes(action||'')?'operate':'countDeliveries';

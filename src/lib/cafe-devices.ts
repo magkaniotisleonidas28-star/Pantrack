@@ -1,11 +1,12 @@
 // Café account step S2a (decision 0013): devices. A café tablet or someone's own phone or
 // laptop is signed in to one café with its own random token, kept only as a hash. It never
-// holds the password or the sign-in provider's token, so it can stay signed in. Until PINs
-// arrive (S2b) a device is Staff level. It ends when the owner disconnects it, after
+// holds the password or the sign-in provider's token, so it can stay signed in. It is Staff
+// level unless a PIN raised it (S2b, cafe-pins.ts). It ends when the owner disconnects it, after
 // DEVICE_UNUSED_LIMIT_MS without use, or when the account's password changes.
 import { database } from '@/db/raw';
 import { appOrigin, cookieValue, hash, randomToken, type AuthUser } from '@/lib/auth';
 import { SessionUnavailableError } from '@/lib/auth-availability';
+import { deviceLevel } from '@/lib/cafe-pins';
 
 export type DeviceKind = 'tablet' | 'personal';
 export const DEVICE_KINDS: readonly DeviceKind[] = ['tablet', 'personal'];
@@ -56,6 +57,8 @@ type DeviceRow = {
   kind: DeviceKind;
   name: string;
   last_seen_at: number;
+  level: string;
+  level_active_at: number;
   email: string;
 };
 
@@ -80,7 +83,7 @@ export async function deviceSessionFromHeaders(
     const db = database(),
       row = await db
         .prepare(
-          `SELECT d.id,d.company_id,d.user_id,d.kind,d.name,d.last_seen_at,u.email
+          `SELECT d.id,d.company_id,d.user_id,d.kind,d.name,d.last_seen_at,d.level,d.level_active_at,u.email
             FROM cafe_devices d JOIN auth_users u ON u.id=d.user_id
             WHERE d.token_hash=? AND d.disconnected_at IS NULL AND d.last_seen_at>?
               AND d.epoch=u.session_epoch AND u.recovery_id IS NULL
@@ -99,7 +102,8 @@ export async function deviceSessionFromHeaders(
       email: row.email,
       displayName: row.name,
       fullName: null,
-      level: 'staff',
+      // Staff, or the level a PIN opened until the idle lock (cafe-pins.ts).
+      level: deviceLevel(row, now),
       deviceId: row.id,
       deviceCompanyId: row.company_id,
       deviceKind: row.kind,

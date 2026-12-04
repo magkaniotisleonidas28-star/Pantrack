@@ -103,7 +103,8 @@ globalThis.m2db = {
       async first() {
         if (failingSessionQuery && query.startsWith(failingSessionQuery))
           throw new Error('Fictional internal session D1 failure');
-        if (failMembership && query.startsWith('SELECT role FROM memberships'))
+        // The shared role lookup (company-access.ts), which also reads whether the café has PINs.
+        if (failMembership && /^\s*SELECT m\.role,EXISTS\(SELECT 1 FROM cafe_pins/.test(query))
           throw new Error('Fictional internal membership failure');
         return sql.prepare(query).get(...values) || null;
       },

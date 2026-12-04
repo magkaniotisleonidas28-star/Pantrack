@@ -1332,8 +1332,46 @@ export const cafeDevices=sqliteTable('cafe_devices',{
  lastSeenAt:integer('last_seen_at').notNull(),
  disconnectedAt:integer('disconnected_at'),
  disconnectedBy:text('disconnected_by'),
+ // S2b: the level a PIN raised this device to, and when it was last used at that level.
+ // It falls back to Staff after the idle lock (5 minutes on a tablet, 15 on own device).
+ level:text('level').notNull().default('staff'),
+ levelActiveAt:integer('level_active_at').notNull().default(0),
+ // Wrong-PIN pauses: until when, how many so far, and the attempt after which the
+ // current run of wrong tries starts.
+ pinPausedUntil:integer('pin_paused_until').notNull().default(0),
+ pinPauses:integer('pin_pauses').notNull().default(0),
+ pinStreakAfter:integer('pin_streak_after').notNull().default(0),
 },t=>[
  uniqueIndex('cafe_device_token').on(t.tokenHash),
  index('cafe_device_company').on(t.companyId,t.disconnectedAt),
  check('cafe_device_kind',sql`${t.kind} IN ('tablet','personal')`),
+]);
+
+// Café account step S2b (decision 0013): the shared Manager PIN and the Owner PIN. Only a
+// keyed, salted hash is kept; the key comes from a server secret, not the database.
+export const cafePins=sqliteTable('cafe_pins',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ level:text('level').notNull(),
+ hash:text('hash').notNull(),
+ salt:text('salt').notNull(),
+ keyVersion:integer('key_version').notNull(),
+ updatedAt:integer('updated_at').notNull(),
+ updatedBy:text('updated_by').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.level]}),
+ check('cafe_pin_level',sql`${t.level} IN ('manager','owner')`),
+]);
+
+// Every PIN try, so wrong tries can be limited per device and across the café, even when
+// tries arrive at once. A try is "pending" until checked; pending counts as wrong.
+export const cafePinAttempts=sqliteTable('cafe_pin_attempts',{
+ seq:integer('seq').primaryKey({autoIncrement:true}),
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ deviceId:text('device_id').notNull().references(()=>cafeDevices.id),
+ at:integer('at').notNull(),
+ outcome:text('outcome').notNull(),
+},t=>[
+ index('cafe_pin_attempt_device').on(t.deviceId,t.seq),
+ index('cafe_pin_attempt_company').on(t.companyId,t.at),
+ check('cafe_pin_attempt_outcome',sql`${t.outcome} IN ('pending','wrong','right')`),
 ]);

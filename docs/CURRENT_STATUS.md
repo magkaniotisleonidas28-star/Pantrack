@@ -11,6 +11,19 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Café PINs (S2b) — 2026-12-04
+
+A café can set a shared Manager PIN (4–8 digits) and an Owner PIN (6–8), kept
+only as hashes keyed by a server secret; easy PINs are refused. A PIN raises
+one café device to Manager or Owner until the idle lock (5 minutes on a
+tablet, 15 on own device); the device can also lock at once. Five wrong tries
+in a row pause a device (1, 5, 15, then 60 minutes) and 20 wrong tries an hour
+pause PIN entry across the café; both hold when tries arrive at once, and the
+owner is told through the security record. Once a café has PINs, a password
+sign-in acts at Staff there. Changing a PIN needs Owner level, and the Owner
+PIN also the current one ([evidence](CAFE_PINS_S2B_LOCAL_EVIDENCE_20261204.md)).
+Migration 0058. No screens yet (S3). Local evidence only.
+
 ## Café devices (S2a) — 2026-12-03
 
 A café tablet or someone's own phone or laptop can be set up from a fresh
