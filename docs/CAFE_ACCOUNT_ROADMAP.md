@@ -5,6 +5,9 @@ The choices are in
 owner on 2026-11-29. The small fixes below are done.
 
 Progress: S1 built ([evidence](CAFE_LEVELS_S1_LOCAL_EVIDENCE_20261203.md), local).
+S2 is split in two: S2a devices built
+([evidence](CAFE_DEVICES_S2A_LOCAL_EVIDENCE_20261203.md), local, migration 0057);
+S2b PINs, wrong-PIN pauses and the idle lock is next.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

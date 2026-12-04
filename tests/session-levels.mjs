@@ -27,6 +27,7 @@ const OWN_CHECK = {
 const FAMILY = {
   automation: 'automation',
   'cart-preview-context': 'purchasing',
+  devices: 'devices',
   'clover/not-tracked': 'clover-not-tracked',
   clover: 'clover',
   companies: 'companies',
@@ -109,6 +110,8 @@ for (const route of routes) {
 // needs no more than their gate allows; the owner-only ones also check the session level.
 const MEMBERSHIP_READERS = {
   'src/lib/company-access.ts': 'the shared check; caps by level',
+  'src/lib/cafe-devices.ts':
+    'a device needs its account still in its café; set up on the owner account',
   'src/lib/memberships.ts': 'members route; owner by companyAccess first',
   'src/app/api/members/route.ts': 'lists members after the owner check',
   'src/app/api/companies/route.ts': 'café list; roles capped by level',
@@ -294,6 +297,7 @@ const ACTIONS = {
   automation: ['run', 'pause', 'save'],
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],
+  devices: ['register', 'disconnect', 'leave'],
 };
 // What each level may do (decision 0013), written out rather than derived from the code.
 const ALLOWED = {

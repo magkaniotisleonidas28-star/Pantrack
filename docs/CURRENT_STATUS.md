@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Café devices (S2a) — 2026-12-03
+
+A café tablet or someone's own phone or laptop can be set up from a fresh
+password sign-in on the café's owner account. It gets its own sign-in that
+stays signed in at Staff level for that one café, kept only as a hash, and the
+password sign-in ends in the same write. The owner can list and disconnect
+devices; a device ends after 30 days unused, when the password changes, or
+when its account leaves the café; at most 20 per café
+([evidence](CAFE_DEVICES_S2A_LOCAL_EVIDENCE_20261203.md)). Migration 0057 adds
+one table. No screens yet (S3). Local evidence only.
+
 ## Café account levels (S1) — 2026-12-03
 
 Each session now has a level (Staff, Manager or Owner) that caps the role its

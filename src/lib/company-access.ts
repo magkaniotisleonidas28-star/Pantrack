@@ -13,10 +13,12 @@ export type CompanyAccess = {
  * It takes the session (not just its user id) so the level is never left out.
  */
 export async function companyAccess(
-  session: { userId: string; level?: Level },
+  session: { userId: string; level?: Level; deviceCompanyId?: string },
   companyId: unknown,
 ): Promise<CompanyAccess | null> {
   if (typeof companyId !== 'string' || !companyId || companyId.length > 200) return null;
+  // A café device is signed in to one café only.
+  if (session.deviceCompanyId && session.deviceCompanyId !== companyId) return null;
   const membership = await database()
     .prepare('SELECT role FROM memberships WHERE user_id=? AND company_id=?')
     .bind(session.userId, companyId)

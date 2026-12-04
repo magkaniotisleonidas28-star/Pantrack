@@ -8,10 +8,12 @@ export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spen
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'deliveries'|'run-out';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'deliveries'|'run-out';
 export function routePermission(family:Family,method:string,action?:string):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
+  // Devices are the owner's to set up and disconnect; any device may sign itself out.
+  if(family==='devices')return action==='leave'?'read':'members';
   if(family==='purchasing')return ['approve_over_cap','hold_note'].includes(action||'')?'spending':'operate';
   // Staff count deliveries; only owners and managers approve, send a count back or close the order.
   if(family==='deliveries')return ['approve','recount','close'].includes(action||'')?'operate':'countDeliveries';

@@ -2,12 +2,16 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { sessionFromHeaders, type AuthUser } from '@/lib/auth';
+import { deviceSessionFromHeaders } from '@/lib/cafe-devices';
 declare const __PANTRACK_LOCAL_AUTH_KEY__: string;
 
 export type ChatGPTUser = AuthUser;
 
 export async function getChatGPTUser(): Promise<AuthUser | null> {
   const h = await headers();
+  // A café device's own sign-in comes first; it is the more limited one.
+  const device = await deviceSessionFromHeaders(h);
+  if (device) return device;
   const key = typeof __PANTRACK_LOCAL_AUTH_KEY__ === 'undefined' ? '' : __PANTRACK_LOCAL_AUTH_KEY__;
   if (key) {
     const stamp = h.get('x-pantrack-local-stamp') || '',
