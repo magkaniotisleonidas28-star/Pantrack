@@ -107,21 +107,27 @@ export function PinPad({
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [pausedUntil, setPausedUntil] = useState(0);
-  useEffect(() => {
-    if (!open) {
+  // Closing clears what was typed and said.
+  const setOpen = (next: boolean) => {
+    if (!next) {
       setPin('');
       setMessage('');
     }
-  }, [open]);
+    onOpenChange(next);
+  };
+  // A pause ends on its own; the pad opens again then.
   useEffect(() => {
-    if (pausedUntil <= Date.now()) return;
-    const timer = setTimeout(() => {
-      setPausedUntil(0);
-      setMessage('');
-    }, pausedUntil - Date.now());
+    if (!pausedUntil) return;
+    const timer = setTimeout(
+      () => {
+        setPausedUntil(0);
+        setMessage('');
+      },
+      Math.max(0, pausedUntil - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [pausedUntil]);
-  const paused = pausedUntil > Date.now();
+  const paused = pausedUntil > 0;
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     if (busy || paused || pin.length < PIN_LENGTH.manager.min) return;
@@ -132,7 +138,7 @@ export function PinPad({
       setPin('');
       if (ok) {
         onUnlocked(data.level as PinLevel);
-        onOpenChange(false);
+        setOpen(false);
       } else if (data.status === 'wrong') {
         const left = Number(data.triesLeft);
         setMessage(
@@ -159,7 +165,7 @@ export function PinPad({
     setPin((p) => (p.length < 8 ? p + digit : p));
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogContent className="pin-pad-dialog">
         <DialogTitle>Enter a PIN</DialogTitle>
         <DialogDescription>
@@ -247,9 +253,10 @@ export function DeviceLevelControl({
   const device = session.device;
   const [padOpen, setPadOpen] = useState(false),
     [busy, setBusy] = useState(false),
-    [lockAt, setLockAt] = useState(device?.lockAt ?? null);
-  const lastReport = useRef(Date.now());
-  useEffect(() => setLockAt(device?.lockAt ?? null), [device?.lockAt]);
+    [reportedLockAt, setReportedLockAt] = useState(0);
+  const lastReport = useRef(0);
+  // The server's lock time, or a later one once use was reported.
+  const lockAt = device?.lockAt ? Math.max(device.lockAt, reportedLockAt) : null;
   const unlocked = !!device && device.level !== 'staff';
   useEffect(() => {
     if (!unlocked || !device) return;
@@ -257,7 +264,7 @@ export function DeviceLevelControl({
       if (Date.now() - lastReport.current < 60_000) return;
       lastReport.current = Date.now();
       void devices({ action: 'active', companyId }).then(({ ok }) => {
-        if (ok) setLockAt(Date.now() + device.idleMs);
+        if (ok) setReportedLockAt(Date.now() + device.idleMs);
       });
     };
     const events = ['pointerdown', 'keydown', 'touchstart'] as const;
@@ -614,20 +621,26 @@ export function pauseText(pause: Pause) {
 function useDevices(companyId: string) {
   const [data, setData] = useState<DevicesView | null>(null);
   const [error, setError] = useState('');
-  const load = useCallback(async () => {
-    setError('');
-    try {
-      const response = await fetch('/api/devices?companyId=' + encodeURIComponent(companyId));
-      const body = (await response.json()) as DevicesView & { error?: string };
-      if (!response.ok) throw new Error(body.error || 'Couldn’t load devices.');
-      setData(body);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [companyId]);
+  const [round, setRound] = useState(0);
   useEffect(() => {
-    void load();
-  }, [load]);
+    // An answer for a café or round the screen has left is ignored.
+    let current = true;
+    fetch('/api/devices?companyId=' + encodeURIComponent(companyId))
+      .then(async (response) => {
+        const body = (await response.json()) as DevicesView & { error?: string };
+        if (!response.ok) throw new Error(body.error || 'Couldn’t load devices.');
+        if (!current) return;
+        setData(body);
+        setError('');
+      })
+      .catch((e: Error) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [companyId, round]);
+  const load = useCallback(async () => setRound((n) => n + 1), []);
   return { data, error, load };
 }
 
