@@ -6,7 +6,7 @@
 import { database } from '@/db/raw';
 import { appOrigin, cookieValue, hash, randomToken, type AuthUser } from '@/lib/auth';
 import { SessionUnavailableError } from '@/lib/auth-availability';
-import { deviceLevel } from '@/lib/cafe-pins';
+import { deviceLevel, IDLE_LOCK_MS } from '@/lib/cafe-pins';
 
 export type DeviceKind = 'tablet' | 'personal';
 export const DEVICE_KINDS: readonly DeviceKind[] = ['tablet', 'personal'];
@@ -104,6 +104,9 @@ export async function deviceSessionFromHeaders(
       fullName: null,
       // Staff, or the level a PIN opened until the idle lock (cafe-pins.ts).
       level: deviceLevel(row, now),
+      ...(deviceLevel(row, now) !== 'staff'
+        ? { deviceLockAt: row.level_active_at + IDLE_LOCK_MS[row.kind] }
+        : {}),
       deviceId: row.id,
       deviceCompanyId: row.company_id,
       deviceKind: row.kind,

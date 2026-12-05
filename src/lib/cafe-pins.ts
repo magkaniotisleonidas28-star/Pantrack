@@ -10,12 +10,10 @@ import { env } from 'cloudflare:workers';
 import { database } from '@/db/raw';
 import type { DeviceKind } from '@/lib/cafe-devices';
 import type { Level } from '@/lib/session-level';
+import { pinProblem, type PinLevel } from '@/lib/pin-rules';
 
-export type PinLevel = 'manager' | 'owner';
-export const PIN_LENGTH: Record<PinLevel, { min: number; max: number }> = {
-  manager: { min: 4, max: 8 },
-  owner: { min: 6, max: 8 },
-};
+export { PIN_LENGTH, pinProblem, type PinLevel } from '@/lib/pin-rules';
+
 export const IDLE_LOCK_MS: Record<DeviceKind, number> = {
   tablet: 5 * 60_000,
   personal: 15 * 60_000,
@@ -34,51 +32,6 @@ export class PinError extends Error {
   ) {
     super(message);
   }
-}
-
-// Easy to guess: one digit repeated, a straight run up or down, a repeated pair or
-// triple, or one of the most common PINs.
-const COMMON = new Set([
-  '1004',
-  '2000',
-  '6969',
-  '1122',
-  '1313',
-  '2001',
-  '1010',
-  '4321',
-  '1212',
-  '7777',
-  '2580',
-  '112233',
-  '121212',
-  '123123',
-  '123321',
-  '159753',
-  '147258',
-  '696969',
-  '654321',
-  '520520',
-  '102030',
-  '111222',
-]);
-export function pinProblem(pin: string, level: PinLevel): string | null {
-  const { min, max } = PIN_LENGTH[level];
-  const name = level === 'owner' ? 'The Owner PIN' : 'The Manager PIN';
-  if (!new RegExp(`^\\d{${min},${max}}$`).test(pin))
-    return `${name} must be ${min} to ${max} digits.`;
-  const digits = [...pin].map(Number);
-  const steps = new Set(digits.slice(1).map((d, i) => (d - digits[i] + 10) % 10));
-  const repeats = (size: number) =>
-    pin.length % size === 0 && pin === pin.slice(0, size).repeat(pin.length / size);
-  if (
-    COMMON.has(pin) ||
-    (steps.size === 1 && [0, 1, 9].includes([...steps][0])) ||
-    repeats(2) ||
-    repeats(3)
-  )
-    return `${name} is too easy to guess. Choose another.`;
-  return null;
 }
 
 let keyPromise: Promise<CryptoKey> | null = null;
@@ -440,4 +393,24 @@ export function deviceLevel(
 ): Level {
   if (row.level !== 'manager' && row.level !== 'owner') return 'staff';
   return now - row.level_active_at < IDLE_LOCK_MS[row.kind] ? row.level : 'staff';
+}
+
+export type PinPauseNotice = { at: number; cafe: boolean; device: string | null };
+
+/** Wrong-PIN pauses in the last week, newest first, for the owner to see. */
+export async function recentPinPauses(companyId: string, now = Date.now()) {
+  const rows = await database()
+    .prepare(
+      `SELECT a.created AS at,a.action,d.name FROM security_audit a
+        LEFT JOIN cafe_devices d ON d.id=a.target AND d.company_id=a.company_id
+        WHERE a.company_id=? AND a.action IN ('pin.device_paused','pin.cafe_paused') AND a.created>?
+        ORDER BY a.created DESC LIMIT 20`,
+    )
+    .bind(companyId, now - 7 * 24 * 60 * 60_000)
+    .all<{ at: number; action: string; name: string | null }>();
+  return rows.results.map((row): PinPauseNotice => ({
+    at: row.at,
+    cafe: row.action === 'pin.cafe_paused',
+    device: row.name,
+  }));
 }

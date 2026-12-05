@@ -11,8 +11,9 @@ import WeeklySchedules from './weekly-schedules';
 import InventoryPanel from './inventory-panel';
 import ProductCatalog from './product-catalog';
 import PaymentMethods from './payment-methods';
-import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home} from 'lucide-react';
+import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound} from 'lucide-react';
 import HomePanel from './home-panel';
+import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
 import {StatusBadge} from '@/components/ui/status-badge';
 import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
@@ -33,7 +34,7 @@ import {RunOutButton} from './run-out';
 import {orderCategories} from './order-product-groups';
 const fresh=():Product=>({id:crypto.randomUUID(),name:'',supplier:'',sku:'',pack:'',unit:'case',price:0,category:'Other',url:'',sample:false});
 async function request(companyId:string,body?:Record<string,unknown>){const r=await fetch('/api/workspace?companyId='+encodeURIComponent(companyId),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,companyId})}:undefined);const d=await r.json() as {error?:string;products:Product[];removedProducts?:Product[];orders:Order[];order:Order;removedId?:string;removed?:number;kept?:{name:string;usedBy:string[]}[]};if(!r.ok)throw new Error(d.error||'Unable to complete request.');return d;}
-export default function Workspace({email,companyId,companyName,companyMenu,role,onDirtyChange}:{email:string;companyId:string;companyName:string;companyMenu?:ReactNode;role:string;onDirtyChange:(dirty:boolean)=>void}){
+export default function Workspace({email,companyId,companyName,companyMenu,role,onDirtyChange,cafeSession,deviceControl,onCafeSetup,onAccessChanged}:{email:string;companyId:string;companyName:string;companyMenu?:ReactNode;role:string;cafeSession?:CafeSession;deviceControl?:ReactNode;onCafeSetup?:()=>void;onAccessChanged?:()=>void;onDirtyChange:(dirty:boolean)=>void}){
 // The practice notice is shown until dismissed in this browser.
 const practiceKey='pantrack-practice-notice-dismissed';
 const storedPracticeDismissal=useSyncExternalStore(listen=>{window.addEventListener('storage',listen);return()=>window.removeEventListener('storage',listen);},()=>{try{return localStorage.getItem(practiceKey)==='1';}catch{return false;}},()=>true);
@@ -60,7 +61,7 @@ const [salesSection,setSalesSection]=useState<SalesSection>(()=>openingSection('
 const [inventoryMode,setInventoryMode]=useState<InventoryMode>('legacy');
 const {theme,toggleTheme}=useWorkspaceTheme();
 // A page this person or café doesn't have says so instead of opening. While a page's switch is still unknown it waits.
-const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner'};
+const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner',devices:role!=='owner'};
 const tab=featureOff[selectedTab]?'unavailable':selectedTab;
 const featureWaiting=({waste:wasteEnabled,purchasing:poEnabled,'weekly-drafts':weeklyEnabled,'spending-limits':limitsEnabled} as Record<string,boolean|null>)[tab]===null;
 const [showOrderDock,setShowOrderDock]=useState(false);
@@ -80,7 +81,7 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   ...(weeklyEnabled?[{value:'weekly-drafts',label:'Weekly drafts',icon:CalendarClock,group:'Buying'}]:[]),
   {value:'suppliers',label:'Suppliers',icon:Truck,group:'Buying'},
   ...(role==='owner'&&limitsEnabled?[{value:'spending-limits',label:'Spending limits',icon:Gauge,group:'Settings'}]:[]),
-  ...(role==='owner'?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'},{value:'setup',label:'Setup & register',icon:Check,group:'Settings'}]:[]),
+  ...(role==='owner'?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'},{value:'setup',label:'Setup & register',icon:Check,group:'Settings'},{value:'devices',label:'Devices & PINs',icon:KeyRound,group:'Settings'}]:[]),
 ];
 const subsections=tab==='inventory'?(inventoryMode==='exact'?exactInventorySections:legacyInventorySections):tab==='waste'?wasteSections.map(item=>item.id==='review'&&wasteHeld?{...item,label:`${item.label} (${wasteHeld})`}:item):tab==='suppliers'&&role==='owner'?supplierSections:tab==='sales'?salesSections:[];
 const activeSubsection=tab==='inventory'?inventorySection:tab==='waste'?wasteSection:tab==='sales'?salesSection:supplierSection;
@@ -135,6 +136,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
   <div className="topbar-company">{companyMenu??<strong>{companyName}</strong>}</div>
   <div className="workspace-name"><ChevronRight size={14}/><span>{activeLabel}</span></div>
   <Button className="waste-entry-button" type="button" variant="outline" aria-label="Record waste" disabled={!wasteEnabled} onClick={()=>{setWasteSection('record');setWasteLaunch(n=>n+1);}}><Trash2 size={16}/><span className="waste-entry-label">Record waste</span></Button><RunOutButton companyId={companyId} products={products}/>
+  {deviceControl}
   <button type="button" className="workspace-theme-toggle" aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'} aria-pressed={theme==='dark'} onClick={toggleTheme}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
   <span className="account" title={email}>{email.split('@')[0]} <span className="avatar">{email.slice(0,1).toUpperCase()}</span></span>
 </header>
@@ -163,6 +165,8 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {role==='owner'&&<SpendingLimitsPanel key={companyId+'limits'} companyId={companyId} active={tab==='spending-limits'} onEnabledChange={setLimitsEnabled} onDirtyChange={setLimitsDirty}/>}
 {featureWaiting&&<p className="empty" role="status">Loading…</p>}
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
+{tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
+{tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>
 <div className="order-layout"><section className="product-panel"><div className="catalog-tools"><div className="search"><Search size={18}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, suppliers, or SKUs" aria-label="Search products"/></div><div className="filters">{categories.map(c=><button className={category===c?'active':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}<button className={inOrderOnly?'active':''} aria-pressed={inOrderOnly} onClick={()=>setInOrderOnly(v=>!v)}>In my order ({items.length})</button></div></div>

@@ -414,7 +414,7 @@ body[data-workspace-theme=dark] .workspace-navigation-sheet nav button[aria-curr
 
 /* Quick ingredient waste uses the same theme as portal-based workspace panels. */
 .waste-entry-button { flex-shrink: 0; min-height: 44px; }
-.employee-waste-actions { display: flex; gap: 8px; margin: 16px 0; }
+.employee-waste-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
 .employee-workspace[data-workspace-theme=dark] { color: #eaf3ec; }
 .employee-workspace[data-workspace-theme=dark] :is(h1,h2,h3,strong,p) { color: #eaf3ec; }
 .waste-sheet[data-slot=sheet-content] { width: min(100%, 480px); max-width: 480px; padding: 24px; overflow-y: auto; background: var(--background); color: var(--foreground); animation: none !important; transition: none; }
