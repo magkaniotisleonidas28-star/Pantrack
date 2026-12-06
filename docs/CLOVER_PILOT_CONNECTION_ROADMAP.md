@@ -94,9 +94,33 @@ repository.
 
 These are done with the owner's go-ahead at the time.
 - **Read-only check first.** Confirm which version and database migrations
-  `pilot.pantrack.app` runs. It is not yet recorded in this repository.
+  `pilot.pantrack.app` runs. Done on 2026-12-06
+  ([record](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md#pilot-site-read-only-check--2026-12-06)).
+- **Releasing.** The pilot's Worker settings are the `pilot` environment in
+  [`wrangler.jsonc`](../wrangler.jsonc):
+  - Worker `pantrack-pilot` on the `pilot.pantrack.app` custom domain;
+  - database `pantrack-pilot-db`;
+  - no schedule, no `workers.dev` or preview address.
+
+  A release uses `pnpm deploy:pilot` ([script](../scripts/deploy-pilot.mjs)).
+  - **Dry run (the default):**
+    - it copies one commit of `main` with green CI and builds it for the pilot;
+    - it checks the built config targets only the pilot;
+    - it stops if the pilot database has migrations to apply, which is a
+      separate, reviewed step;
+    - it runs Wrangler's upload dry run.
+
+    It changes nothing.
+  - **`--deploy`**, with the owner's go-ahead:
+    - it uploads a version tagged with the commit and sends it all pilot
+      traffic;
+    - it checks Cloudflare serves it;
+    - it prints the command to roll back.
+
+  It replaces the earlier manual release from a temporary folder and the old
+  `Pantrack-pilot` checkout's config, which pointed to the old entry point.
 - **Settings:**
-  - `CLOVER_ENVIRONMENT=production`;
+  - `CLOVER_ENVIRONMENT=production`, set in the `pilot` environment;
   - the live app's ID, secret and webhook code, entered as secrets by the
     owner;
   - an encryption key generated directly into the site's secrets.

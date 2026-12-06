@@ -11,6 +11,29 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Repeatable pilot releases — 2026-12-06
+
+The pilot site, `pilot.pantrack.app`, was released by hand from a temporary
+folder. It now has a checked-in `pilot` environment in `wrangler.jsonc`:
+- Worker `pantrack-pilot` on its custom domain;
+- database `pantrack-pilot-db`;
+- settings: sync `disabled` and `CLOVER_ENVIRONMENT=production`;
+- no schedule.
+
+It also has `pnpm deploy:pilot`
+([roadmap](CLOVER_PILOT_CONNECTION_ROADMAP.md#what-pantracks-pilot-site-needs)).
+By default it is a dry run.
+- **Before releasing,** it requires:
+  - the commit is on `main`;
+  - CI passed on Ubuntu and Windows;
+  - the built config targets only the pilot;
+  - no unapplied pilot migrations.
+- **With `--deploy`,** it uploads a version tagged with the commit, serves it
+  at 100% and checks Cloudflare serves it.
+
+`tests/pilot-release.mjs` covers the config and the checks. A dry run against
+the pilot passed and changed nothing. No release was made.
+
 ## Clover P6a: the pilot café's own Clover token — 2026-12-06
 
 [Decision 0014](decisions/0014-clover-pilot-merchant-token.md), accepted by
