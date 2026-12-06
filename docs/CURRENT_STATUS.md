@@ -11,6 +11,29 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Clover P6a: the pilot café's own Clover token — 2026-12-06
+
+[Decision 0014](decisions/0014-clover-pilot-merchant-token.md), accepted by
+the owner, amends decision 0012 for the pilot café until its live Clover app is
+approved ([evidence](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md)):
+- **The token is a pilot-site secret.** The café's read-only Clover token, its
+  Pantrack company and its Clover merchant are three secrets on the pilot site.
+  Pantrack keeps only a fingerprint of the token.
+- **Connect with café's Clover token (owner only).**
+  - Pantrack checks the merchant and read access to Orders, Inventory and
+    Payments.
+  - A wrong merchant or a missing permission is refused, and nothing is saved.
+  - A changed or removed token stops reads until the owner clicks **Verify
+    again**.
+- **Check recent paid orders.** It reads 5 orders, with lines, modifiers,
+  payments and how Pantrack would read each. Nothing is recorded.
+- **Unchanged:**
+  - Clover sign-in;
+  - sync stays off;
+  - no sales starting point is set.
+
+No migration. Local evidence only; no Clover account was contacted.
+
 ## Café PINs (S2b) — 2026-12-04
 
 A café can set a shared Manager PIN (4–8 digits) and an Owner PIN (6–8), kept
