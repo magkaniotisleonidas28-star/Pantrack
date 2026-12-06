@@ -3,6 +3,8 @@
 - Status: accepted by the owner (direction); implementation in steps
 - Date: 2026-11-22
 - Roadmap: [Clover pilot connection](../CLOVER_PILOT_CONNECTION_ROADMAP.md)
+- Amended by: [decision 0014](0014-clover-pilot-merchant-token.md), a
+  café-made read-only token for the pilot check until the live app is approved
 - Builds on: M5's accepted sandbox scope ([B7 decision](../M5_B7_ACCEPTANCE_REVIEW.md)),
   sales ingestion ([decision 0003](0003-m4-sales-ingestion.md)) and the
   ten-minute freshness policy ([decision 0004](0004-m7-development-sales-freshness.md))

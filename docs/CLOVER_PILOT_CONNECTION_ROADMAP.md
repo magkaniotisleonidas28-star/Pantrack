@@ -33,6 +33,16 @@ the busy-period test repeated: the budget fix worked, but paging through a
 busy second stopped the sync
 ([evidence](CLOVER_SAME_SECOND_PAGING_EVIDENCE_20261128.md)). That was fixed
 in PR #93, released the same day, and the repeated test passed. Next: P6.
+P6a planned on 2026-12-06 in
+[decision 0014](decisions/0014-clover-pilot-merchant-token.md): until the live
+app is approved, the pilot café's own read-only Clover token checks the
+merchant and 5 recent paid orders, with no sales imported.
+P6a built locally on 2026-12-06
+([evidence](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md)); no migration.
+The pilot site's read-only check was recorded the same day
+([evidence](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md#pilot-site-read-only-check--2026-12-06)):
+it runs `main` at `ce68936` with all 59 migrations applied. It has no Clover
+settings yet.
 
 | Step | Outcome | Schema? | Done when |
 | --- | --- | --- | --- |
@@ -42,6 +52,7 @@ in PR #93, released the same day, and the repeated test passed. Next: P6.
 | P3 | **Automatic check every 10 minutes.** A scheduled trigger syncs each connected café where sales sync is on. The health panel shows the last automatic check | No (Worker trigger configuration) | Tests: overlapping triggers and a webhook at the same moment apply each sale once; a café that is disconnected or not set up is skipped; one café's error doesn't stop the others; catching up after more than 24 hours takes several runs, not several days |
 | P4 | **Clover access removed.** Pantrack takes Clover's app notices; on uninstall, or when Clover refuses access, syncing stops and the owner sees **Clover access was removed — reconnect**. History and links are kept | Checked during the step | Tests for the uninstall notice (authenticated, right app, right merchant), refused refresh, reconnecting to the same merchant, and that a wrong merchant can't be used |
 | P5 | **Real-café cases on the Clover test café.** On the development site's sandbox merchant, with the owner's go-ahead, try: a voided item, a voided payment, a one-line refund, an exchange, an item with sizes, two of the same item, a custom amount, an item sold by weight, a tip, a reopened order and a day with more than one page of orders. Record what Clover sends and what Pantrack did | No | An evidence record with each case's expected and actual stock use; anything that fails becomes its own fix before go-live |
+| P6a | **Check the café's Clover with its own token.** The café makes a read-only Clover token; the owner enters it, with the café and merchant IDs, as pilot-site secrets. Pantrack's owner connects, Pantrack checks the merchant and read permissions, and **Check recent paid orders** shows 5 paid orders with lines, modifiers, payment status and how Pantrack would read each. Nothing is imported and no sales starting point is set ([decision 0014](decisions/0014-clover-pilot-merchant-token.md)) | No | Local: tests for the right café only, owner only, wrong merchant, missing permissions, Clover errors, a deleted or changed token, reads only, nothing written to sales or stock, OAuth unchanged and sync still off. Pilot, with the owner's go-ahead: the 5 orders match the café's Clover dashboard, recorded by order ID only |
 | P6 | **Pilot setup checklist.** A plain step-by-step guide for the owner: Clover developer account, the live private app, Pantrack's pilot settings, connecting, linking, Not tracked, opening counts, the first-day check, daily checks, and how to pause or disconnect | No | Owner has walked through it once on the test café |
 | P7 | **Go live at the pilot café.** Each outside step is done only with the owner's go-ahead: live app, pilot-site secrets, turning on sync, and connecting the café | Hosted only, with authorization | First two weeks: every Clover sale is either applied once or paused with a reason; no duplicates; paused sales reviewed. Feeds M11/B9 and the R1f stock-level trial |
 

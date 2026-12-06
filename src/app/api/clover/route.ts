@@ -4,7 +4,15 @@ import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { companyAccess } from '@/lib/company-access';
 import { database } from '@/db/raw';
 import { digest } from '@/lib/vendor-adapter';
-import { callbackUrl, cloverConfig, cloverConnection, cloverTokenExpirations } from '@/lib/clover';
+import {
+  callbackUrl,
+  cloverAuthSummary,
+  cloverConfig,
+  cloverConnection,
+  storedCloverAuth,
+} from '@/lib/clover';
+import { pilotTokenAvailable } from '@/lib/clover-pilot-token';
+import { checkRecentPilotOrders, connectPilotToken } from '@/lib/clover-pilot-check';
 import { cloverSyncEnabled } from '@/lib/clover-sync';
 import { cloverPosAdapter } from '@/lib/clover-pos-adapter';
 import { requireSupported } from '@/lib/pos-adapter';
@@ -22,10 +30,10 @@ async function handleGET(req: Request) {
     const c = cloverConfig(),
       row = await cloverConnection(id!),
       db = database();
-    const [sync, tokenExpirations] = row
+    const [sync, auth] = row
       ? await Promise.all([
           cloverPosAdapter.health(id!).then(requireSupported),
-          cloverTokenExpirations(row),
+          cloverAuthSummary(row),
         ])
       : [null, null];
     const [items, modifiers, recipes, recipeModifiers, optionSets, optionLinks] = row
@@ -76,7 +84,9 @@ async function handleGET(req: Request) {
         connected: !!row,
         merchantId: row?.merchant_id,
         lastChecked: row?.last_checked,
-        ...(tokenExpirations || {}),
+        ...(auth || { authKind: null }),
+        // True only for the café the pilot token is set up for (decision 0014).
+        pilotTokenAvailable: pilotTokenAvailable(id!),
         syncEnabled: cloverSyncEnabled(),
         sync,
         itemMappings: items.results,
@@ -123,6 +133,8 @@ async function handlePOST(req: Request) {
           'linkOption',
           'unlinkOption',
           'sync',
+          'connectPilotToken',
+          'checkRecentOrders',
         ]),
         offset: z.number().int().min(0).max(100000).default(0),
         itemId: z.string().min(1).max(200).optional(),
@@ -152,7 +164,22 @@ async function handlePOST(req: Request) {
         message: 'Clover disconnected from Pantrack. You can also revoke app access in Clover.',
       });
     }
-    if (!c.ready)
+    // The pilot café's own read-only token needs no Clover app (decision 0014).
+    if (b.action === 'connectPilotToken')
+      return Response.json(await connectPilotToken(db, b.companyId, u.userId), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    if (b.action === 'checkRecentOrders')
+      return Response.json(await checkRecentPilotOrders(b.companyId), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    // Clover sign-in needs the Clover app's keys. A café connected with its own
+    // token doesn't, so its menu and recipe links work without them.
+    const usesPilotToken = async () => {
+      const row = await cloverConnection(b.companyId);
+      return !!row && (await storedCloverAuth(row)).kind === 'pilot_token';
+    };
+    if (!c.ready && (b.action === 'connect' || !(await usesPilotToken())))
       throw new UserFacingError('Clover developer app setup is required before connecting.');
     if (b.action === 'connect') {
       const row = await cloverConnection(b.companyId);
