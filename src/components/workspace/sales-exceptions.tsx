@@ -1,36 +1,781 @@
 'use client';
-import {useEffect,useState} from 'react';
-import {useClock} from '@/hooks/use-clock';
-import {Button} from '@/components/ui/button';
-import type {RecipeVersionView,ModifierVersionView} from '@/lib/inventory-management-contract';
-import {Input} from '@/components/ui/input';
-import {holdReasonText,isUnreadableClover} from '@/lib/sales-hold-labels';
-import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from '@/components/ui/table';
+// The Sales page with exact stock on: what needs a manager first, then recent sales in plain
+// words, with entering sales by hand behind a button. Each paused sale says why and what to
+// do next. Nothing here changes how sales are applied; the actions are the same as before.
+import { useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { ChevronDown, ChevronUp, CircleCheck, PenLine } from 'lucide-react';
+import { useClock } from '@/hooks/use-clock';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
+import type { RecipeVersionView, ModifierVersionView } from '@/lib/inventory-management-contract';
+import { curatedUnit, formatCanonical, toCanonical } from '@/lib/inventory-quantities';
+import { holdReasonText, nextStepText, saleResult, saleSource } from '@/lib/sales-hold-labels';
+import './sales-review.css';
 
-type Event={eventKey:string;state:string;sourceKind:string;provider:string;externalReference:string;eventType:string;occurredAt:string;receivedAt:string;timeQuality:string;revision:number;lastReason:string|null;leaseExpiresAt?:string|null};
-type Correction={correctionId:string;eventKey:string;status:string;reason:string;items:Array<{productId:string;dimension:string;suggestedMinor:string;approvedMinor:string}>};
-type Data={enabled:boolean;events:Event[];conflicts:Array<{conflictId:string;eventKey:string;receivedAt:string;reason:string;resolved:boolean}>;corrections:Correction[]};
-const localNow=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+export type SaleEvent = {
+  eventKey: string;
+  state: string;
+  sourceKind?: string;
+  provider?: string;
+  externalReference?: string;
+  eventType?: string;
+  occurredAt: string;
+  receivedAt?: string;
+  timeQuality?: string;
+  revision?: number;
+  lastReason?: string | null;
+  leaseExpiresAt?: string | null;
+};
+type Correction = {
+  correctionId: string;
+  eventKey: string;
+  status: string;
+  reason: string;
+  items: Array<{
+    productId: string;
+    dimension: string;
+    suggestedMinor: string;
+    approvedMinor: string;
+  }>;
+};
+type Data = {
+  enabled: boolean;
+  events: SaleEvent[];
+  conflicts: Array<{
+    conflictId: string;
+    eventKey: string;
+    receivedAt: string;
+    reason: string;
+    resolved: boolean;
+  }>;
+  corrections: Correction[];
+};
+type Line = { id: string; recipeId: string; quantity: number; modifiers: Record<string, number> };
 
-export default function SalesExceptions({companyId,role,recipes,onInventoryReload}:{companyId:string;role:string;recipes:Array<RecipeVersionView&{modifiers:ModifierVersionView[]}>;onInventoryReload:()=>Promise<void>}){
- const now=useClock();
- const [manual,setManual]=useState<Array<{id:string;recipeId:string;quantity:number;modifiers:Record<string,number>}>>([]);
- const canManage=role==='owner'||role==='manager';
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[reason,setReason]=useState('Reviewed by manager'),[confirmedAt,setConfirmedAt]=useState(localNow),[reference,setReference]=useState(''),[occurredAt,setOccurredAt]=useState(localNow),[quantities,setQuantities]=useState<Record<string,number>>({}),[source,setSource]=useState<'manual'|'recipe_csv'>('manual'),[amounts,setAmounts]=useState<Record<string,string>>({});
- async function load(){try{const response=await fetch('/api/sales/events?companyId='+encodeURIComponent(companyId)),next=await response.json() as Data&{error?:string};if(!response.ok)throw new Error(next.error||'Could not load sales events.');setData(next);setAmounts(Object.fromEntries(next.corrections.flatMap(correction=>correction.items.map(item=>[correction.correctionId+':'+item.productId,item.approvedMinor]))));}catch(cause){setError((cause as Error).message);}}
- useEffect(()=>{let live=true;async function initialLoad(){try{const response=await fetch('/api/sales/events?companyId='+encodeURIComponent(companyId)),next=await response.json() as Data&{error?:string};if(!response.ok)throw new Error(next.error||'Could not load sales events.');if(live){setData(next);setAmounts(Object.fromEntries(next.corrections.flatMap(correction=>correction.items.map(item=>[correction.correctionId+':'+item.productId,item.approvedMinor]))));}}catch(cause){if(live)setError((cause as Error).message);}}void initialLoad();return()=>{live=false;};},[companyId]);
- async function act(body:Record<string,unknown>){if(busy)return;setBusy(true);setError('');setNotice('');try{const response=await fetch('/api/sales/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({companyId,...body})}),result=await response.json() as {error?:string;recovery?:string};if(!response.ok)throw new Error(result.error||'Sales action failed.');setNotice(result.recovery==='applied'?'Saved stock changes confirmed. Stock was not deducted again.':result.recovery==='not_applied'?'No saved stock change was found. Review this sale, then use Retry to apply it.':result.recovery==='already_complete'?'This sale is already complete.':'Sales review action saved.');await Promise.all([load(),onInventoryReload()]);}catch(cause){setError((cause as Error).message);}finally{setBusy(false);}}
- async function importSale(event:React.FormEvent){event.preventDefault();if(busy)return;setBusy(true);setError('');try{const lines=source==='manual'?manual.map(line=>({recipeId:line.recipeId,quantity:line.quantity,modifiers:Object.entries(line.modifiers).filter(([,n])=>n>0).map(([modifierId,perItem])=>({modifierId,perItem}))})):recipes.filter(recipe=>(quantities[recipe.recipeId]||0)>0).map(recipe=>({recipeId:recipe.recipeId,quantity:quantities[recipe.recipeId]}));const response=await fetch('/api/sales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({companyId,action:'import',source,reference,occurredAt:new Date(occurredAt).toISOString(),lines})}),result=await response.json() as {error?:string;state?:string;replayed?:boolean};if(!response.ok)throw new Error(result.error||'Sales import failed.');setNotice(result.replayed?'This reference was already recorded; inventory was unchanged.':`Sales event saved with status ${result.state}.`);setReference('');setQuantities({});setManual([]);await Promise.all([load(),onInventoryReload()]);}catch(cause){setError((cause as Error).message);}finally{setBusy(false);}}
- function loadCsv(text:string){try{const rows=text.trim().split(/\r?\n/);if(rows.shift()?.trim().toLowerCase()!=='recipe_id,quantity')throw new Error('CSV header must be recipe_id,quantity.');const next:Record<string,number>={};for(const row of rows){const [recipeId,value,...rest]=row.split(',').map(part=>part.trim()),quantity=Number(value);if(rest.length||!recipes.some(recipe=>recipe.recipeId===recipeId)||!Number.isInteger(quantity)||quantity<1||quantity>10000)throw new Error('Every CSV row needs an active recipe ID and a quantity from 1 to 10,000.');next[recipeId]=(next[recipeId]||0)+quantity;}setQuantities(next);setSource('recipe_csv');setNotice('CSV loaded for review. Confirm its occurrence time before importing.');}catch(cause){setError((cause as Error).message);}}
- return <section className="sales-entry"><h2>Sales & exceptions</h2>
- {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
- {canManage&&<form className="product-form" onSubmit={importSale}><h3>Record completed sales</h3><label>Unique reference<Input required maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label><label>Manager-confirmed occurrence time<Input required type="datetime-local" value={occurredAt} onChange={event=>setOccurredAt(event.target.value)}/></label><label>Load recipe CSV<Input type="file" accept=".csv,text/csv" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(file)loadCsv(await file.text());}}/></label>{source==='recipe_csv'?<><p>CSV rows with missing required choices will be held for review.</p>{recipes.filter(r=>quantities[r.recipeId]).map(r=><p key={r.recipeId}>{r.name}: {quantities[r.recipeId]}</p>)}<Button type="button" variant="outline" onClick={()=>setSource('manual')}>Enter sales manually</Button></>:<>
- <p>Use a separate line for each milk choice.</p>{manual.map(line=>{const recipe=recipes.find(r=>r.recipeId===line.recipeId),grouped=new Set(recipe?.choices?.flatMap(g=>g.modifierIds)??[]);const update=(change:Partial<typeof line>)=>setManual(old=>old.map(l=>l.id===line.id?{...l,...change}:l));return <div className="builder-row" key={line.id}><label>Recipe<select required value={line.recipeId} onChange={e=>update({recipeId:e.target.value,modifiers:{}})}><option value="">Choose recipe</option>{recipes.map(r=><option value={r.recipeId} key={r.recipeId}>{r.name}</option>)}</select></label><label>Quantity<Input required type="number" min="1" max="10000" value={line.quantity} onChange={e=>update({quantity:Number(e.target.value)})}/></label>{recipe?.choices?.map(g=><label key={g.id}>{g.name} · choose one<select required value={g.modifierIds.find(id=>line.modifiers[id])??''} onChange={e=>update({modifiers:{...Object.fromEntries(Object.entries(line.modifiers).filter(([id])=>!g.modifierIds.includes(id))),[e.target.value]:1}})}><option value="">Choose one</option>{recipe.modifiers.filter(m=>g.modifierIds.includes(m.modifierId)).map(m=><option value={m.modifierId} key={m.modifierId}>{m.name}</option>)}</select></label>)}{recipe?.modifiers.filter(m=>!grouped.has(m.modifierId)).map(m=><label key={m.modifierId}>{m.name}<select value={line.modifiers[m.modifierId]??0} onChange={e=>update({modifiers:{...line.modifiers,[m.modifierId]:Number(e.target.value)}})}>{[0,1,2,3,4,5].map(n=><option value={n} key={n}>{n===0?'None':`${n} per item`}</option>)}</select></label>)}<Button type="button" variant="ghost" onClick={()=>setManual(old=>old.filter(l=>l.id!==line.id))}>Remove sale line</Button></div>;})}<Button type="button" variant="outline" onClick={()=>setManual(old=>[...old,{id:crypto.randomUUID(),recipeId:'',quantity:1,modifiers:{}}])}>Add sale line</Button></>}
- <Button disabled={busy||!reference||(source==='manual'?!manual.length:!Object.values(quantities).some(value=>value>0))}>Save sale & apply exact inventory</Button></form>}
- <label>Manager action reason<Input value={reason} onChange={event=>setReason(event.target.value)} disabled={!canManage}/></label><label>Confirmed time for older bridge event<Input type="datetime-local" value={confirmedAt} onChange={event=>setConfirmedAt(event.target.value)} disabled={!canManage}/></label>
- <div className="inventory-table"><Table><TableHeader><TableRow><TableHead>Status</TableHead><TableHead>Source / reference</TableHead><TableHead>Occurrence</TableHead><TableHead>Review</TableHead></TableRow></TableHeader><TableBody>{data?.events.map(item=><TableRow key={item.eventKey}><TableCell><strong>{item.state}</strong><small>{item.lastReason?holdReasonText(item.lastReason):item.eventType}</small>{item.state==='held'&&isUnreadableClover(item.lastReason)&&<small>Nothing was taken from stock. Check the order in Clover, then dismiss it or record the sale by hand.</small>}</TableCell><TableCell>{item.sourceKind} · {item.provider}<small>{item.externalReference} · revision {item.revision}</small></TableCell><TableCell>{new Date(item.occurredAt).toLocaleString()}<small>{item.timeQuality}</small></TableCell><TableCell>{canManage&&<div className="inventory-actions">{((item.state==='processing'&&item.leaseExpiresAt&&Date.parse(item.leaseExpiresAt)<=now)||(item.state==='failed'&&item.lastReason==='interrupted'))&&<Button size="sm" variant="outline" disabled={busy||!reason.trim()} onClick={()=>void act({action:'recover',eventKey:item.eventKey,reason})}>Check interrupted sale</Button>}{item.state==='processing'&&<small>Still processing. Refresh in a moment.</small>}{item.state==='failed'&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void act({action:'retry',eventKey:item.eventKey,reason})}>Retry</Button>}{item.state==='held'&&<><Button size="sm" variant="outline" disabled={busy} onClick={()=>void act({action:'replay',eventKey:item.eventKey,reason})}>Replay</Button>{item.lastReason==='ambiguous_occurrence_time'&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void act({action:'confirmOccurrence',eventKey:item.eventKey,occurredAt:new Date(confirmedAt).toISOString(),reason})}>Confirm time</Button>}<Button size="sm" variant="outline" disabled={busy} onClick={()=>void act({action:'dismiss',eventKey:item.eventKey,reason})}>Dismiss</Button></>}{item.state==='applied'&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void act({action:'requestCorrection',eventKey:item.eventKey,reason})}>Request correction</Button>}</div>}</TableCell></TableRow>)}</TableBody></Table>{!data?.events.length&&<p className="empty">No exact sales events yet.</p>}</div>
- {role==='owner'&&data?.events.filter(item=>item.state==='dismissed').map(item=><article className="catalog-card" key={item.eventKey}><h3>Dismissed sale review</h3><p>{item.provider} · {item.externalReference} · revision {item.revision}</p><p>Replaying this event may deduct inventory. Enter the review reason above and check the event before continuing.</p><Button variant="outline" disabled={busy||!reason.trim()} onClick={()=>void act({action:'replay',eventKey:item.eventKey,reason})}>Replay dismissed event {item.externalReference}</Button></article>)}
- {!!data?.conflicts.length&&<><h3>Duplicate identity conflicts</h3>{data.conflicts.map(conflict=><article className="catalog-card" key={conflict.conflictId}><strong>{conflict.resolved?'Dismissed':'Needs review'}</strong><p>Event {conflict.eventKey.slice(0,12)}… · {new Date(conflict.receivedAt).toLocaleString()}</p>{canManage&&!conflict.resolved&&<Button variant="outline" disabled={busy} onClick={()=>void act({action:'dismissConflict',conflictId:conflict.conflictId,reason})}>Dismiss conflict</Button>}</article>)}</>}
- {!!data?.corrections.length&&<><h3>Reviewed stock corrections</h3>{data.corrections.map(correction=><article className="catalog-card" key={correction.correctionId}><span className="sample-tag">{correction.status}</span><p>{correction.reason}</p>{correction.items.map(item=><label key={item.productId}>{item.productId} ({item.dimension}; suggested {item.suggestedMinor})<Input disabled={!canManage||correction.status!=='pending'} value={amounts[correction.correctionId+':'+item.productId]??item.approvedMinor} onChange={event=>setAmounts({...amounts,[correction.correctionId+':'+item.productId]:event.target.value})}/></label>)}{canManage&&correction.status==='pending'&&<Button disabled={busy} onClick={()=>void act({action:'applyCorrection',correctionId:correction.correctionId,items:correction.items.map(item=>({productId:item.productId,minor:amounts[correction.correctionId+':'+item.productId]??item.approvedMinor}))})}>Confirm correction atomically</Button>}</article>)}</>}
- </section>;
+const REVIEWED = 'Reviewed by manager';
+const UNIT: Record<string, string> = { count: 'each', mass: 'g', volume: 'mL' };
+const localNow = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+/** An amount kept in minor units (millionths of a g or mL), shown in g, mL or each. */
+const shown = (dimension: string, minor: string) => {
+  try {
+    return formatCanonical({ dimension: dimension as 'count', minor });
+  } catch {
+    return minor;
+  }
+};
+const toMinor = (
+  dimension: string,
+  value: string,
+  scope: { companyId: string; productId: string },
+) => toCanonical(value.trim(), curatedUnit(UNIT[dimension] ?? 'each'), scope).minor;
+
+/** One sale in a list: where it came from, when, and its result. */
+export function SaleRow({ event, children }: { event: SaleEvent; children?: ReactNode }) {
+  const result = saleResult(event.state, event.lastReason);
+  return (
+    <li className="sale-row">
+      <div>
+        <strong>{saleSource(event)}</strong>
+        <small>
+          {when(event.occurredAt)}
+          {(event.revision ?? 1) > 1 ? ' · changed in Clover' : ''}
+        </small>
+      </div>
+      <StatusBadge tone={result.tone}>{result.text}</StatusBadge>
+      {children}
+    </li>
+  );
+}
+
+export default function SalesExceptions({
+  companyId,
+  role,
+  recipes,
+  productName,
+  onInventoryReload,
+}: {
+  companyId: string;
+  role: string;
+  recipes: Array<RecipeVersionView & { modifiers: ModifierVersionView[] }>;
+  productName: (productId: string) => string;
+  onInventoryReload: () => Promise<void>;
+}) {
+  const now = useClock();
+  const canManage = role === 'owner' || role === 'manager';
+  const [data, setData] = useState<Data | null>(null),
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState(''),
+    [busy, setBusy] = useState(false),
+    [confirmedAt, setConfirmedAt] = useState<Record<string, string>>({}),
+    [entering, setEntering] = useState(false),
+    [showAll, setShowAll] = useState(false),
+    [reference, setReference] = useState(''),
+    [occurredAt, setOccurredAt] = useState(localNow),
+    [manual, setManual] = useState<Line[]>([]),
+    [quantities, setQuantities] = useState<Record<string, number>>({}),
+    [source, setSource] = useState<'manual' | 'recipe_csv'>('manual'),
+    [amounts, setAmounts] = useState<Record<string, string>>({});
+
+  const take = (next: Data) => {
+    setData(next);
+    // A reload after another action keeps any amount already typed in.
+    setAmounts((typed) =>
+      Object.fromEntries(
+        next.corrections.flatMap((c) =>
+          c.items.map((item) => {
+            const key = c.correctionId + ':' + item.productId;
+            return [key, typed[key] ?? shown(item.dimension, item.approvedMinor)];
+          }),
+        ),
+      ),
+    );
+  };
+  async function load() {
+    try {
+      const response = await fetch('/api/sales/events?companyId=' + encodeURIComponent(companyId)),
+        next = (await response.json()) as Data & { error?: string };
+      if (!response.ok) throw new Error(next.error || 'Couldn’t load sales.');
+      take(next);
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
+  useEffect(() => {
+    let live = true;
+    fetch('/api/sales/events?companyId=' + encodeURIComponent(companyId))
+      .then(async (response) => {
+        const next = (await response.json()) as Data & { error?: string };
+        if (!response.ok) throw new Error(next.error || 'Couldn’t load sales.');
+        if (live) take(next);
+      })
+      .catch((cause: Error) => {
+        if (live) setError(cause.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [companyId]);
+
+  async function act(body: Record<string, unknown>) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/sales/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ companyId, reason: REVIEWED, ...body }),
+        }),
+        result = (await response.json()) as { error?: string; recovery?: string };
+      if (!response.ok) throw new Error(result.error || 'That didn’t work. Try again.');
+      setNotice(
+        result.recovery === 'applied'
+          ? 'Checked: it was already taken off stock, and nothing was taken twice.'
+          : result.recovery === 'not_applied'
+            ? 'Checked: nothing was taken off stock yet. Choose Try again to take it.'
+            : result.recovery === 'already_complete'
+              ? 'This sale was already done.'
+              : 'Saved.',
+      );
+      await Promise.all([load(), onInventoryReload()]);
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enterSales(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const lines =
+        source === 'manual'
+          ? manual.map((line) => ({
+              recipeId: line.recipeId,
+              quantity: line.quantity,
+              modifiers: Object.entries(line.modifiers)
+                .filter(([, n]) => n > 0)
+                .map(([modifierId, perItem]) => ({ modifierId, perItem })),
+            }))
+          : recipes
+              .filter((recipe) => (quantities[recipe.recipeId] || 0) > 0)
+              .map((recipe) => ({
+                recipeId: recipe.recipeId,
+                quantity: quantities[recipe.recipeId],
+              }));
+      const response = await fetch('/api/sales', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            companyId,
+            action: 'import',
+            source,
+            reference,
+            occurredAt: new Date(occurredAt).toISOString(),
+            lines,
+          }),
+        }),
+        result = (await response.json()) as { error?: string; state?: string; replayed?: boolean };
+      if (!response.ok) throw new Error(result.error || 'Couldn’t save the sales. Try again.');
+      setNotice(
+        result.replayed
+          ? 'These sales were already saved under that name, so nothing changed.'
+          : `Saved. ${saleResult(result.state ?? '', null).text}.`,
+      );
+      setReference('');
+      setQuantities({});
+      setManual([]);
+      setSource('manual');
+      setEntering(false);
+      await Promise.all([load(), onInventoryReload()]);
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function loadCsv(text: string) {
+    try {
+      const rows = text.trim().split(/\r?\n/);
+      if (rows.shift()?.trim().toLowerCase() !== 'recipe_id,quantity')
+        throw new Error('The file’s first line must be recipe_id,quantity.');
+      const next: Record<string, number> = {};
+      for (const row of rows) {
+        const [recipeId, value, ...rest] = row.split(',').map((part) => part.trim()),
+          quantity = Number(value);
+        if (
+          rest.length ||
+          !recipes.some((recipe) => recipe.recipeId === recipeId) ||
+          !Number.isInteger(quantity) ||
+          quantity < 1 ||
+          quantity > 10000
+        )
+          throw new Error('Each line needs a current recipe and a number from 1 to 10,000.');
+        next[recipeId] = (next[recipeId] || 0) + quantity;
+      }
+      setQuantities(next);
+      setSource('recipe_csv');
+      setNotice('File loaded. Check when they were sold, then save.');
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
+
+  const events = data?.events ?? [];
+  const stalled = (e: SaleEvent) =>
+    (e.state === 'processing' && !!e.leaseExpiresAt && Date.parse(e.leaseExpiresAt) <= now) ||
+    (e.state === 'failed' && e.lastReason === 'interrupted');
+  const attention = events.filter((e) => e.state === 'held' || e.state === 'failed' || stalled(e)),
+    conflicts = (data?.conflicts ?? []).filter((c) => !c.resolved),
+    corrections = (data?.corrections ?? []).filter((c) => c.status === 'pending'),
+    dismissed = events.filter((e) => e.state === 'dismissed'),
+    recent = showAll ? events : events.slice(0, 10),
+    waiting = attention.length + conflicts.length + corrections.length;
+
+  return (
+    <section className="sales-entry sales-review">
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
+
+      {canManage && (
+        <section className="sales-block" aria-labelledby="sales-attention">
+          <div className="sales-block-head">
+            <h2 id="sales-attention">Needs your attention</h2>
+            {waiting > 0 && <span className="count">{waiting}</span>}
+          </div>
+          {!data ? (
+            <p className="muted">Loading…</p>
+          ) : !waiting ? (
+            <p className="sales-clear">
+              <CircleCheck size={18} aria-hidden="true" /> Every sale is taken care of.
+            </p>
+          ) : (
+            <ul className="sales-attention">
+              {attention.map((item) => (
+                <li key={item.eventKey} className="sales-attention-item">
+                  <div className="sales-attention-text">
+                    <strong>
+                      {item.state === 'held' ? 'Paused sale' : 'A sale didn’t finish'}
+                      {' · '}
+                      {saleSource(item)}
+                    </strong>
+                    <small>{when(item.occurredAt)}</small>
+                    {item.state === 'held' ? (
+                      <>
+                        <span>{holdReasonText(item.lastReason)}.</span>
+                        <span className="sales-next">{nextStepText(item.lastReason)}</span>
+                      </>
+                    ) : stalled(item) ? (
+                      <span className="sales-next">
+                        It stopped part way. Choose Check, and Pantrack finds out whether it was
+                        taken off stock, without taking anything twice.
+                      </span>
+                    ) : (
+                      <span className="sales-next">
+                        Nothing was taken from stock. Choose Try again.
+                      </span>
+                    )}
+                  </div>
+                  <div className="sales-actions">
+                    {stalled(item) && (
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void act({ action: 'recover', eventKey: item.eventKey })}
+                      >
+                        Check
+                      </Button>
+                    )}
+                    {item.state === 'failed' && item.lastReason !== 'interrupted' && (
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void act({ action: 'retry', eventKey: item.eventKey })}
+                      >
+                        Try again
+                      </Button>
+                    )}
+                    {item.state === 'held' &&
+                      item.lastReason?.includes('ambiguous_occurrence_time') && (
+                        <label className="sales-time">
+                          When it was sold
+                          <Input
+                            type="datetime-local"
+                            value={confirmedAt[item.eventKey] ?? ''}
+                            onChange={(e) =>
+                              setConfirmedAt({ ...confirmedAt, [item.eventKey]: e.target.value })
+                            }
+                          />
+                          <Button
+                            size="sm"
+                            disabled={busy || !confirmedAt[item.eventKey]}
+                            onClick={() =>
+                              void act({
+                                action: 'confirmOccurrence',
+                                eventKey: item.eventKey,
+                                occurredAt: new Date(confirmedAt[item.eventKey]).toISOString(),
+                              })
+                            }
+                          >
+                            Confirm time
+                          </Button>
+                        </label>
+                      )}
+                    {item.state === 'held' && (
+                      <>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void act({ action: 'replay', eventKey: item.eventKey })}
+                        >
+                          Try again
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => void act({ action: 'dismiss', eventKey: item.eventKey })}
+                        >
+                          Dismiss
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+              {conflicts.map((conflict) => (
+                <li key={conflict.conflictId} className="sales-attention-item">
+                  <div className="sales-attention-text">
+                    <strong>The same sale arrived twice with different details</strong>
+                    <small>{when(conflict.receivedAt)}</small>
+                    <span className="sales-next">
+                      Only the first was used, so nothing was taken twice. Dismiss this once you’ve
+                      checked the sale.
+                    </span>
+                  </div>
+                  <div className="sales-actions">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void act({ action: 'dismissConflict', conflictId: conflict.conflictId })
+                      }
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </li>
+              ))}
+              {corrections.map((correction) => (
+                <li key={correction.correctionId} className="sales-attention-item">
+                  <div className="sales-attention-text">
+                    <strong>Stock correction to confirm</strong>
+                    <span>{correction.reason}</span>
+                    <span className="sales-next">
+                      Check each amount to put back on stock, then confirm. It’s all saved at once.
+                    </span>
+                    <div className="sales-correction">
+                      {correction.items.map((item) => (
+                        <label key={item.productId}>
+                          {productName(item.productId)}
+                          <span className="sales-correction-input">
+                            <Input
+                              inputMode="decimal"
+                              value={amounts[correction.correctionId + ':' + item.productId] ?? ''}
+                              onChange={(e) =>
+                                setAmounts({
+                                  ...amounts,
+                                  [correction.correctionId + ':' + item.productId]: e.target.value,
+                                })
+                              }
+                            />
+                            {UNIT[item.dimension] ?? ''}
+                          </span>
+                          <small>
+                            Suggested {shown(item.dimension, item.suggestedMinor)}{' '}
+                            {UNIT[item.dimension] ?? ''}
+                          </small>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="sales-actions">
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        let items;
+                        try {
+                          items = correction.items.map((item) => ({
+                            productId: item.productId,
+                            minor: toMinor(
+                              item.dimension,
+                              amounts[correction.correctionId + ':' + item.productId] ?? '',
+                              { companyId, productId: item.productId },
+                            ),
+                          }));
+                        } catch {
+                          setError('Enter each amount as a number, such as 250 or 1.5.');
+                          return;
+                        }
+                        void act({
+                          action: 'applyCorrection',
+                          correctionId: correction.correctionId,
+                          items,
+                        });
+                      }}
+                    >
+                      Confirm correction
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section className="sales-block" aria-labelledby="sales-recent">
+        <div className="sales-block-head">
+          <h2 id="sales-recent">Recent sales</h2>
+          {canManage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setEntering((open) => !open)}
+              aria-expanded={entering}
+            >
+              <PenLine size={14} aria-hidden="true" /> Enter sales by hand
+            </Button>
+          )}
+        </div>
+
+        {canManage && entering && (
+          <form className="sales-hand" onSubmit={enterSales}>
+            <p className="muted">
+              For sales that didn’t come from Clover. Pantrack takes each item’s ingredients off
+              stock.
+            </p>
+            <div className="sales-hand-row">
+              <label>
+                A name for these sales
+                <Input
+                  required
+                  maxLength={100}
+                  placeholder="Such as Monday market stall"
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                />
+                <small>Each name is used once, so the same sales are never counted twice.</small>
+              </label>
+              <label>
+                When they were sold
+                <Input
+                  required
+                  type="datetime-local"
+                  value={occurredAt}
+                  onChange={(e) => setOccurredAt(e.target.value)}
+                />
+              </label>
+            </div>
+            {source === 'recipe_csv' ? (
+              <>
+                <p>From the file (any missing choices are paused for review):</p>
+                <ul className="sales-file">
+                  {recipes
+                    .filter((r) => quantities[r.recipeId])
+                    .map((r) => (
+                      <li key={r.recipeId}>
+                        {r.name}: {quantities[r.recipeId]}
+                      </li>
+                    ))}
+                </ul>
+                <Button type="button" variant="outline" onClick={() => setSource('manual')}>
+                  Enter items instead
+                </Button>
+              </>
+            ) : (
+              <>
+                {manual.map((line) => {
+                  const recipe = recipes.find((r) => r.recipeId === line.recipeId),
+                    grouped = new Set(recipe?.choices?.flatMap((g) => g.modifierIds) ?? []);
+                  const update = (change: Partial<Line>) =>
+                    setManual((old) =>
+                      old.map((l) => (l.id === line.id ? { ...l, ...change } : l)),
+                    );
+                  return (
+                    <div className="builder-row" key={line.id}>
+                      <label>
+                        Item
+                        <select
+                          required
+                          value={line.recipeId}
+                          onChange={(e) => update({ recipeId: e.target.value, modifiers: {} })}
+                        >
+                          <option value="">Choose an item</option>
+                          {recipes.map((r) => (
+                            <option value={r.recipeId} key={r.recipeId}>
+                              {r.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        How many
+                        <Input
+                          required
+                          type="number"
+                          min="1"
+                          max="10000"
+                          value={line.quantity}
+                          onChange={(e) => update({ quantity: Number(e.target.value) })}
+                        />
+                      </label>
+                      {recipe?.choices?.map((g) => (
+                        <label key={g.id}>
+                          {g.name}
+                          <select
+                            required
+                            value={g.modifierIds.find((id) => line.modifiers[id]) ?? ''}
+                            onChange={(e) =>
+                              update({
+                                modifiers: {
+                                  ...Object.fromEntries(
+                                    Object.entries(line.modifiers).filter(
+                                      ([id]) => !g.modifierIds.includes(id),
+                                    ),
+                                  ),
+                                  [e.target.value]: 1,
+                                },
+                              })
+                            }
+                          >
+                            <option value="">Choose one</option>
+                            {recipe.modifiers
+                              .filter((m) => g.modifierIds.includes(m.modifierId))
+                              .map((m) => (
+                                <option value={m.modifierId} key={m.modifierId}>
+                                  {m.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      ))}
+                      {recipe?.modifiers
+                        .filter((m) => !grouped.has(m.modifierId))
+                        .map((m) => (
+                          <label key={m.modifierId}>
+                            {m.name}
+                            <select
+                              value={line.modifiers[m.modifierId] ?? 0}
+                              onChange={(e) =>
+                                update({
+                                  modifiers: {
+                                    ...line.modifiers,
+                                    [m.modifierId]: Number(e.target.value),
+                                  },
+                                })
+                              }
+                            >
+                              {[0, 1, 2, 3, 4, 5].map((n) => (
+                                <option value={n} key={n}>
+                                  {n === 0 ? 'None' : `${n} per item`}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setManual((old) => old.filter((l) => l.id !== line.id))}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  );
+                })}
+                <p className="muted">Use a separate line for each milk or other choice.</p>
+                <div className="sales-hand-buttons">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setManual((old) => [
+                        ...old,
+                        { id: crypto.randomUUID(), recipeId: '', quantity: 1, modifiers: {} },
+                      ])
+                    }
+                  >
+                    Add an item
+                  </Button>
+                  <label className="sales-file-picker">
+                    Or load a register file
+                    <Input
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) loadCsv(await file.text());
+                      }}
+                    />
+                    <small>Columns recipe_id and quantity.</small>
+                  </label>
+                </div>
+              </>
+            )}
+            <div className="sales-hand-buttons">
+              <Button
+                disabled={
+                  busy ||
+                  !reference.trim() ||
+                  (source === 'manual'
+                    ? !manual.length
+                    : !Object.values(quantities).some((value) => value > 0))
+                }
+              >
+                {busy ? 'Saving…' : 'Save sales'}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setEntering(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {!data ? (
+          <p className="muted">Loading…</p>
+        ) : events.length ? (
+          <>
+            <ul className="sales-list">
+              {recent.map((item) => (
+                <SaleRow event={item} key={item.eventKey}>
+                  {canManage && item.state === 'applied' && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() =>
+                        void act({ action: 'requestCorrection', eventKey: item.eventKey })
+                      }
+                    >
+                      Correct stock
+                    </Button>
+                  )}
+                </SaleRow>
+              ))}
+            </ul>
+            {events.length > 10 && (
+              <Button variant="ghost" size="sm" onClick={() => setShowAll((all) => !all)}>
+                {showAll ? (
+                  <>
+                    <ChevronUp size={14} aria-hidden="true" /> Show fewer
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown size={14} aria-hidden="true" /> Show all {events.length}
+                  </>
+                )}
+              </Button>
+            )}
+          </>
+        ) : (
+          <p className="muted">
+            No sales yet. With Clover connected they appear here within 10 minutes of each sale.
+          </p>
+        )}
+      </section>
+
+      {role === 'owner' && dismissed.length > 0 && (
+        <details className="sales-block sales-dismissed">
+          <summary>Dismissed sales ({dismissed.length})</summary>
+          <p className="muted">
+            Nothing was taken from stock for these. Taking one off stock now uses today’s recipes
+            and counts, so check it first.
+          </p>
+          <ul className="sales-list">
+            {dismissed.map((item) => (
+              <SaleRow event={item} key={item.eventKey}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void act({ action: 'replay', eventKey: item.eventKey })}
+                >
+                  Take off stock
+                </Button>
+              </SaleRow>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
 }

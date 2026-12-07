@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Sales page cleanup — 2026-12-07
+
+The Sales page now starts with what needs a manager (paused sales, sales that
+didn't finish, duplicates and corrections), each saying what happened and what
+to do, then recent sales in plain words. Entering sales by hand is behind a
+button, and no internal codes are shown
+([evidence](SALES_PAGE_CLEANUP_LOCAL_EVIDENCE_20261207.md)). No server change.
+Local evidence only; screens for the owner to review.
+
 ## Pilot setup guide (P6) — 2026-12-07
 
 A plain checklist for setting up the pilot café: the pilot site and its
