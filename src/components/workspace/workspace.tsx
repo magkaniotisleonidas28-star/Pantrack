@@ -11,9 +11,10 @@ import WeeklySchedules from './weekly-schedules';
 import InventoryPanel from './inventory-panel';
 import ProductCatalog from './product-catalog';
 import PaymentMethods from './payment-methods';
-import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound} from 'lucide-react';
+import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound} from 'lucide-react';
 import HomePanel from './home-panel';
 import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
+import StaffNamesPage from './staff-names-page';
 import {StatusBadge} from '@/components/ui/status-badge';
 import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
@@ -81,6 +82,7 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   ...(weeklyEnabled?[{value:'weekly-drafts',label:'Weekly drafts',icon:CalendarClock,group:'Buying'}]:[]),
   {value:'suppliers',label:'Suppliers',icon:Truck,group:'Buying'},
   ...(role==='owner'&&limitsEnabled?[{value:'spending-limits',label:'Spending limits',icon:Gauge,group:'Settings'}]:[]),
+  {value:'staff-names',label:'Staff names',icon:UserRound,group:'Settings'},
   ...(role==='owner'?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'},{value:'setup',label:'Setup & register',icon:Check,group:'Settings'},{value:'devices',label:'Devices & PINs',icon:KeyRound,group:'Settings'}]:[]),
 ];
 const subsections=tab==='inventory'?(inventoryMode==='exact'?exactInventorySections:legacyInventorySections):tab==='waste'?wasteSections.map(item=>item.id==='review'&&wasteHeld?{...item,label:`${item.label} (${wasteHeld})`}:item):tab==='suppliers'&&role==='owner'?supplierSections:tab==='sales'?salesSections:[];
@@ -166,6 +168,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {featureWaiting&&<p className="empty" role="status">Loading…</p>}
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
+{tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>

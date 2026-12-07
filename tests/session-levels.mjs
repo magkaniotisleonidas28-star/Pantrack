@@ -28,6 +28,7 @@ const FAMILY = {
   automation: 'automation',
   'cart-preview-context': 'purchasing',
   devices: 'devices',
+  'staff-names': 'staff-names',
   'clover/not-tracked': 'clover-not-tracked',
   clover: 'clover',
   companies: 'companies',
@@ -299,6 +300,7 @@ const ACTIONS = {
   automation: ['run', 'pause', 'save'],
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],
+  'staff-names': ['add', 'remove', 'setEnabled'],
   devices: ['register', 'disconnect', 'leave', 'setPins', 'changePin', 'unlock', 'lock', 'active'],
 };
 // What each level may do (decision 0013), written out rather than derived from the code.
@@ -342,25 +344,23 @@ let checked = 0;
 // Staff never receive prices or costs (decision 0013). The café's catalog has a product with an
 // unmistakable price; no answer Staff can get may contain it, or any price or cost field.
 const PRICE = 98765;
-sql
-  .prepare('INSERT INTO products(owner,id,data) VALUES(?,?,?)')
-  .run(
-    'a',
-    'priced',
-    JSON.stringify({
-      id: 'priced',
-      name: 'Priced beans',
-      supplier: 'Roaster',
-      sku: 'R-1',
-      pack: 'bag',
-      unit: 'bag',
-      price: PRICE,
-      priceKnown: true,
-      category: 'Coffee',
-      url: '',
-      sample: false,
-    }),
-  );
+sql.prepare('INSERT INTO products(owner,id,data) VALUES(?,?,?)').run(
+  'a',
+  'priced',
+  JSON.stringify({
+    id: 'priced',
+    name: 'Priced beans',
+    supplier: 'Roaster',
+    sku: 'R-1',
+    pack: 'bag',
+    unit: 'bag',
+    price: PRICE,
+    priceKnown: true,
+    category: 'Coffee',
+    url: '',
+    sample: false,
+  }),
+);
 const MONEY =
   /"(price|priceKnown|priceEstimate|unitPrice|[A-Za-z_]*[Cc]ost[A-Za-z_]*|total[A-Za-z_]*|spend[A-Za-z_]*)"\s*:/;
 let staffAnswers = 0;

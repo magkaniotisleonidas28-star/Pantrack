@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-06 for no prices for Staff.
+Updated: 2026-12-07 for staff names.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Staff names, step 4b (2026-12-07).** A new Settings page, Staff names, where
+managers and you add or remove names, and you can switch names off. Pantrack now
+notes who recorded each waste entry, run-out and delivery count, from which
+device and at which level, and lists recent ones there. The tablet's "Who's
+this?" buttons come with the tablet screens next
+([record](STAFF_NAMES_S4B_LOCAL_EVIDENCE_20261207.md)).
 
 **No prices for Staff, step 4a (2026-12-06).** At Staff level, Pantrack no
 longer sends product prices at all, so they can't be found even by someone

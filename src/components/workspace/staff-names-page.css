@@ -1,0 +1,89 @@
+/* Staff names (decision 0013, step S4b). */
+.staff-names-intro {
+  max-width: 70ch;
+  margin: 0 0 24px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+.staff-names-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.staff-names-setting > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.staff-names-setting span,
+.staff-names-owner-only,
+.staff-names-empty,
+.staff-entry-none {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.staff-names-section {
+  margin-top: 32px;
+}
+.staff-names-section h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.staff-names-add {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+  margin-bottom: 12px;
+}
+.staff-names-add input,
+.staff-names-add button,
+.staff-names-list button {
+  min-height: 44px;
+}
+.staff-names-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-width: 420px;
+  border-top: 1px solid var(--border);
+}
+.staff-names-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.staff-entries {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.staff-entries table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.staff-entries th,
+.staff-entries td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.staff-entries th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.staff-entries tr:last-child td {
+  border-bottom: 0;
+}

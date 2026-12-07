@@ -143,6 +143,21 @@ try {
   await laptop.getByText(/Wrong PINs paused PIN entry once this week/).waitFor();
   await shot(laptop, '11-laptop-home-notice');
 
+  // --- Staff names: the owner adds a name and can switch names off.
+  await laptop.goto(origin + '/staff-names', { waitUntil: 'networkidle' });
+  await laptop.getByRole('heading', { level: 1, name: 'Staff names' }).waitFor();
+  await laptop.getByText('No names yet.').waitFor();
+  await laptop.getByPlaceholder('Add a name, such as Maria').fill('Maria');
+  await laptop.getByRole('button', { name: 'Add' }).click();
+  await laptop.getByRole('button', { name: 'Remove Maria' }).waitFor();
+  const askNames = laptop.getByRole('switch', { name: 'Ask staff for their name' });
+  assert.equal(await askNames.getAttribute('aria-checked'), 'true');
+  await askNames.click();
+  await laptop.getByText(/Off: the tablet doesn’t ask/).waitFor();
+  await askNames.click();
+  await laptop.getByText(/On: the tablet asks/).waitFor();
+  await shot(laptop, '16-laptop-staff-names');
+
   // --- A forgotten Owner PIN is reset through the café's email, not the password.
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('button', { name: 'Forgot the Owner PIN?' }).click();
