@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Products and Stock as one page — 2026-12-07
+
+Stock is now the product list: each product shows its supplier, pack and price,
+and opens a panel with Count, Receive, How it comes, its buying details with
+Edit, and Remove. Add product is two steps, what it is and how you buy it then
+how much you have, and step 2 starts from the pack typed in step 1. The
+supplier is chosen from the café's suppliers. The separate Products page is
+gone with exact stock on ([evidence](PRODUCTS_STOCK_COMBINED_LOCAL_EVIDENCE_20261207.md)).
+No migration. Local evidence only.
+
 ## Side menu grouped by job — 2026-12-07
 
 The side menu now follows the work: Today has Home, Inventory (Stock, Products,

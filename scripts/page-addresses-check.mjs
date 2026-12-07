@@ -55,7 +55,8 @@ try {
   await site.signIn(page);
   await page.getByLabel('Company name').fill('Address check café');
   await page.getByRole('button', { name: 'Create company' }).last().click();
-  await at('/products', 'Products');
+  // Products and Stock are one page: the old Products address opens Stock.
+  await at('/products', 'Stock');
 
   // Menu, sub-pages and the browser title.
   await menu('Home');
@@ -67,10 +68,12 @@ try {
   assert.equal(await page.title(), 'Inventory / Recipes | Pantrack');
   await section('Usage');
   await at('/inventory/usage', 'Usage');
-  // Grouped by job: Products under Inventory, What to buy under Buying, nothing "coming soon".
-  await section('Products');
-  await at('/products', 'Products');
-  assert.equal(await page.title(), 'Inventory / Products | Pantrack');
+  // Grouped by job: What to buy under Buying, nothing "coming soon"; Products is part of Stock.
+  assert.equal(
+    await page.locator('.sidebar-subsections button', { hasText: 'Products' }).count(),
+    0,
+    'No separate Products page',
+  );
   await menu('What to buy');
   await at('/inventory/purchasing-plan', 'What to buy');
   assert.equal(await page.title(), 'What to buy | Pantrack');
@@ -153,7 +156,7 @@ try {
     ['/waste', 'Waste'],
     ['/waste/item-setup', /./],
     ['/waste/review', /./],
-    ['/products', 'Products'],
+    ['/products', 'Stock'],
     ['/orders', 'Order history'],
     ['/purchase-orders', 'Purchase orders'],
     ['/suppliers', 'Suppliers'],

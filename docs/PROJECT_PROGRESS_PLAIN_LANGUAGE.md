@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for the side menu.
+Updated: 2026-12-07 for Products and Stock as one page.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Products and Stock as one page (2026-12-07).** Stock now lists every product
+with its supplier, pack and price. Tap one to count it, receive a delivery,
+change its details or remove it. Add product is two quick steps, and the second
+reuses the pack you typed in the first. Suppliers are picked from your list
+([record](PRODUCTS_STOCK_COMBINED_LOCAL_EVIDENCE_20261207.md)).
 
 **Side menu grouped by job (2026-12-07).** Everything about your products is
 under Inventory (Stock, Products, Recipes, Usage, Count history), and

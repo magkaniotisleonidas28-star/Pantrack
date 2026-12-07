@@ -43,6 +43,48 @@ export function stockEntryGuess(name: string, system: MeasurementSystem) {
   };
 }
 
+const PACK_UNITS: Array<[RegExp, CuratedUnitId]> = [
+  [/^fl\.?\s*oz$/, 'fl_oz_us'],
+  [/^(ml|millilit(er|re)s?)$/, 'mL'],
+  [/^(l|lit(er|re)s?)$/, 'L'],
+  [/^(gal|gallons?)$/, 'gallon_us'],
+  [/^(qt|quarts?)$/, 'quart_us'],
+  [/^(pt|pints?)$/, 'pint_us'],
+  [/^(lbs?|pounds?)$/, 'lb'],
+  [/^(oz|ounces?)$/, 'oz_mass'],
+  [/^(kg|kilos?|kilograms?)$/, 'kg'],
+  [/^(g|grams?)$/, 'g'],
+];
+
+/**
+ * Reads the pack typed in a product's buying details (2026-12-07), so setting up its stock
+ * starts from it: "6 × 32 fl oz" is a container of 32 fl oz, "5 lb bag" a bag of 5 lb, and
+ * "4,000 napkins" a case of 4,000. Returns null when it can't tell.
+ */
+export function packFromCatalog(text: string, orderUnit: string) {
+  const clean = text.trim().toLowerCase().replace(/,/g, '');
+  const unitOf = (word: string) => PACK_UNITS.find(([pattern]) => pattern.test(word.trim()))?.[1];
+  const multi = clean.match(/^(\d+)\s*[×x]\s*([\d.]+)\s*([a-z. ]+?)\s*(?:\/.*)?$/);
+  if (multi) {
+    const unitId = unitOf(multi[3]);
+    return unitId ? { container: null, amount: multi[2], unitId } : null;
+  }
+  const single = clean.match(
+    /^([\d.]+)\s*([a-z. ]+?)(?:\s+(bag|bottle|box|carton|case|jar|jug|tub|tin|pack|sack))?$/,
+  );
+  if (!single) return null;
+  const unitId = unitOf(single[2]);
+  if (unitId) return { container: single[3] ?? null, amount: single[1], unitId };
+  // A number of things, such as "1000 cups": one order unit holds that many.
+  if (/^\d+$/.test(single[1]))
+    return {
+      container: orderUnit.trim() || 'case',
+      amount: single[1],
+      unitId: 'each' as CuratedUnitId,
+    };
+  return null;
+}
+
 type StockEntryDefaults = {
   measurement: UnitDefinition | null;
   unit: CuratedUnitId | '';
@@ -61,8 +103,26 @@ export function stockEntryDefaults(
   productName: string,
   system: MeasurementSystem,
   editorUnitId: string,
+  catalog?: { pack: string; unit: string },
 ): StockEntryDefaults {
   const guess = record ? null : stockEntryGuess(productName, system);
+  const fromCatalog = record || !catalog ? null : packFromCatalog(catalog.pack, catalog.unit);
+  if (fromCatalog) {
+    const dimension = curatedUnit(fromCatalog.unitId).dimension;
+    const unit = guess?.dimension === dimension ? guess.unit : everydayUnit(system, dimension);
+    return {
+      measurement: curatedUnit(unit),
+      unit,
+      pack: fromCatalog.container ?? guess?.pack ?? (catalog!.unit.trim() || 'case'),
+      packAmount: fromCatalog.amount,
+      contentUnitId: fromCatalog.unitId,
+      custom: false,
+      customLabel: 'pump',
+      dimension,
+      measureUnitId: everydayUnit(system, dimension),
+      packagingTouched: true,
+    };
+  }
   const measurement = record?.measurementUnit ?? (guess ? curatedUnit(guess.unit) : null);
   const dimension = measurement?.dimension ?? 'volume';
   const purchase = record?.purchase;

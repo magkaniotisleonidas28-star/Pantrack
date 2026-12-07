@@ -211,7 +211,7 @@ async function handlePOST(req: Request) {
       })
     )
       return Response.json(
-        { error: 'Add supplier, SKU, and price in Product catalog before preparing these items.' },
+        { error: 'Add a supplier, SKU and price to these products (Inventory → Stock, then the product) before preparing them.' },
         { status: 400 },
       );
     const items = data.items.map((i) => {
