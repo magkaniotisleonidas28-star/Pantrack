@@ -9,7 +9,9 @@ S2 is split in two: S2a devices built
 ([evidence](CAFE_DEVICES_S2A_LOCAL_EVIDENCE_20261203.md), local, migration 0057);
 S2b PINs, wrong-PIN pauses and the idle lock built
 ([evidence](CAFE_PINS_S2B_LOCAL_EVIDENCE_20261204.md), local, migration 0058).
-S3 sign-in screens is next.
+S3 is split in two: S3a sign-in screens built and approved by the owner
+([evidence](CAFE_SCREENS_S3A_LOCAL_EVIDENCE_20261206.md), on the development
+site since 2026-12-05); S3b, resetting the Owner PIN by email, is next.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

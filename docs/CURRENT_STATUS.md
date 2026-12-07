@@ -11,6 +11,20 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Café sign-in screens (S3a) — 2026-12-06
+
+The café account now has screens. The café's owner account, signed in with its
+password, sets up the café PINs and this browser as a café tablet or own
+device; once a café has PINs this step can't be skipped. A PIN pad in the top
+bar unlocks Manager or Owner; Lock and the idle lock return to Staff. The
+owner's Devices & PINs page lists and disconnects devices, changes PINs and
+shows wrong-PIN pauses, which also appear on Home
+([evidence](CAFE_SCREENS_S3A_LOCAL_EVIDENCE_20261206.md)). `pnpm access:check`
+proves it on the built site at laptop, tablet and phone sizes. The owner
+approved the screens on the development site, where they and #96–#102 were
+released on 2026-12-05 (version `7f003eee`, migrations 0057–0058, sync off).
+Resetting the Owner PIN by email (S3b) is next.
+
 ## Repeatable pilot releases — 2026-12-06
 
 The pilot site, `pilot.pantrack.app`, was released by hand from a temporary

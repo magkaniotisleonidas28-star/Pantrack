@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-04 for café PINs.
+Updated: 2026-12-06 for the café sign-in screens.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,15 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Café sign-in screens, step 3a (2026-12-06).** You approved these on the
+development site. After signing in with the café password you set the café
+PINs and choose "Café tablet" or "My own phone or laptop". A PIN pad in the top
+bar opens Manager or Owner; Lock, or leaving it alone, goes back to Staff. The
+new Devices & PINs page shows signed-in devices, lets you disconnect them and
+change PINs, and tells you about wrong-PIN pauses
+([record](CAFE_SCREENS_S3A_LOCAL_EVIDENCE_20261206.md)). Next: resetting a
+forgotten Owner PIN by email.
 
 **Café PINs, step 2b (2026-12-04).** The café can now have a Manager PIN and
 an Owner PIN. Typing one on a café device opens Manager or Owner for that
