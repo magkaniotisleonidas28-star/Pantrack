@@ -54,6 +54,29 @@ try {
   await laptop.getByLabel('Company name').fill('Access check café');
   await laptop.getByRole('button', { name: 'Create company' }).last().click();
   await laptop.getByRole('heading', { level: 1 }).first().waitFor();
+  // Whole milk is kept in cartons and bought in cases of 12, with 40 on the shelf (S5a).
+  const milkSetup = await laptop.evaluate(async () => {
+    const { companies } = await (await fetch('/api/companies')).json();
+    const companyId = companies[0].id;
+    const { products } = await (await fetch('/api/workspace?companyId=' + companyId)).json();
+    const response = await fetch('/api/inventory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'configureExact',
+        companyId,
+        productId: products.find((p) => p.name === 'Whole milk').id,
+        operationId: crypto.randomUUID(),
+        stockUnit: { kind: 'curated', id: 'each' },
+        purchaseUnitLabel: 'case',
+        purchaseAmount: '12',
+        openingAmount: '40',
+        effectiveAt: new Date().toISOString(),
+      }),
+    });
+    return response.status + ' ' + (await response.text()).slice(0, 200);
+  });
+  assert.match(milkSetup, /^200 /, 'Whole milk set up for counting');
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('heading', { name: 'Devices & PINs' }).waitFor();
   await shot(laptop, '1-laptop-devices-before');
@@ -288,6 +311,76 @@ try {
   await tablet.getByLabel('Search stock').fill('oat');
   assert.equal(await tablet.locator('.staff-stock li').count(), 1);
   await shot(tablet, '19-tablet-stock');
+  // Counting from the Stock list (S5a): "Who's this?" once, far-off counts ask first.
+  await tablet.getByLabel('Search stock').fill('whole milk');
+  const milkRow = tablet.locator('.staff-stock li', { hasText: 'Whole milk' });
+  await milkRow.getByText('40 each').waitFor();
+  const countNames = [];
+  tablet.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/inventory'))
+      countNames.push(r.headers()['x-pantrack-staff-name'] ?? null);
+  });
+  await tablet.getByRole('button', { name: 'Count Whole milk' }).click();
+  await milkRow.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await shot(tablet, '23-tablet-count-who');
+  await milkRow.getByRole('button', { name: 'Maria' }).click();
+  await milkRow.getByLabel(/Full case/).fill('1');
+  await milkRow.getByLabel('Loose each').fill('0');
+  await noSideways(tablet, 'tablet count form');
+  await shot(tablet, '24-tablet-count-form');
+  await milkRow.getByRole('button', { name: 'Save count' }).click();
+  // 40 expected, 12 counted: more than 25% and more than a case off.
+  await milkRow.getByRole('heading', { name: 'Are you sure?' }).waitFor();
+  await milkRow.getByText(/expected about 40 each, and this count says 12/).waitFor();
+  await shot(tablet, '25-tablet-count-sure');
+  await milkRow.getByRole('button', { name: 'Save anyway' }).click();
+  await tablet.getByText('Whole milk saved.').waitFor();
+  await milkRow.getByText('12 each').waitFor();
+  // The next count isn't asked for a name again, and a close count saves straight away.
+  await tablet.getByRole('button', { name: 'Count Whole milk' }).click();
+  assert.equal(await milkRow.getByRole('heading', { name: 'Who’s this?' }).count(), 0);
+  await milkRow.getByLabel(/Full case/).fill('1');
+  await milkRow.getByLabel('Loose each').fill('2');
+  // Stock changed meanwhile (a sale, say): the list reloads, the numbers stay, saving again works.
+  let reloads = 0;
+  tablet.on('request', (r) => {
+    if (r.method() === 'GET' && r.url().includes('/api/inventory?')) reloads += 1;
+  });
+  await tablet.route(
+    '**/api/inventory',
+    (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 409,
+            json: { error: 'Inventory changed. Refresh and retry.', code: 'concurrent_update' },
+          })
+        : route.fallback(),
+    { times: 1 },
+  );
+  await milkRow.getByRole('button', { name: 'Save count' }).click();
+  await milkRow.getByText('Stock changed while you were counting').waitFor();
+  for (let i = 0; i < 50 && !reloads; i++) await tablet.waitForTimeout(100);
+  assert.ok(reloads > 0, 'The stock list reloaded');
+  assert.equal(await milkRow.getByLabel('Loose each').inputValue(), '2', 'Numbers kept');
+  await milkRow.getByRole('button', { name: 'Save count' }).click();
+  await milkRow.getByText('14 each').waitFor();
+  await shot(tablet, '26-tablet-count-saved');
+  assert.equal(countNames.length, 4, 'Asked, confirmed, refused as stale, then saved');
+  assert.ok(
+    countNames.every((n) => /^[0-9a-f-]{36}$/.test(n)),
+    'Maria went with each count',
+  );
+  const counted = await database
+    .prepare("SELECT kind,level,skipped FROM cafe_entry_names WHERE kind='count'")
+    .all();
+  assert.deepEqual(
+    counted.results.map((r) => ({ ...r })),
+    [
+      { kind: 'count', level: 'staff', skipped: 0 },
+      { kind: 'count', level: 'staff', skipped: 0 },
+    ],
+    'Both saved counts carry the name',
+  );
   await tablet.getByRole('button', { name: 'Home' }).click();
   await tablet.locator('.staff-tile', { hasText: 'Recipes' }).click();
   await tablet.getByRole('heading', { level: 1, name: 'Recipes' }).waitFor();

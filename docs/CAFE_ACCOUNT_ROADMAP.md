@@ -19,7 +19,10 @@ built ([evidence](STAFF_NO_PRICES_S4A_LOCAL_EVIDENCE_20261206.md), local); S4b t
 name list built ([evidence](STAFF_NAMES_S4B_LOCAL_EVIDENCE_20261207.md), local,
 migration 0060); S4c the tablet screens built
 ([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md), approved by the owner on the
-development site). S5, counting without approval, is next.
+development site). S5 is in two parts: S5a, Staff counting from the Stock
+button with "Are you sure?" for far-off counts, built
+([evidence](STAFF_COUNTS_S5A_LOCAL_EVIDENCE_20261207.md), local); S5b, the flag
+on the manager's Home and undo, is next.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

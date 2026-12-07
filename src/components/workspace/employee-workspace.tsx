@@ -3,6 +3,8 @@
 // Record waste, We ran out, Count a delivery, Recipes and Stock, usable with one hand. A task
 // opens in the space under the tiles; when staff names are on it starts there with "Who's
 // this?" (or Skip), and the name goes with that task's entries only. Staff are never sent prices (S4a), so none can show here.
+// Stock has a Count button on each product (S5a): "Who's this?" is asked once, for counting
+// until leaving the Stock page.
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -20,10 +22,12 @@ import {
 } from 'lucide-react';
 import MenuWasteRecorder from './menu-waste-recorder';
 import StaffDeliveries from './delivery-count';
+import StaffStockCount, { stockAmount } from './staff-stock-count';
 import { RunOutButton } from './run-out';
 import { useWorkspaceTheme } from './workspace-theme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { endStaffTask, startStaffTask } from '@/lib/staff-task';
 import './staff-home.css';
 
@@ -34,7 +38,12 @@ type Recipe = {
   name: string;
   ingredients: { productId: string; quantity: number; unit: string }[];
 };
-type Data = { products: Product[]; records: StockRecord[]; recipes: Recipe[] };
+type Data = {
+  products: Product[];
+  records: StockRecord[];
+  exact: ManagedInventoryRecord[];
+  recipes: Recipe[];
+};
 type Names = { enabled: boolean; names: { id: string; name: string }[] };
 type View = 'home' | 'recipes' | 'stock';
 type Task = 'waste' | 'run-out' | 'deliveries';
@@ -93,7 +102,11 @@ export default function EmployeeWorkspace({
     [runOutLaunch, setRunOutLaunch] = useState(0),
     [task, setTask] = useState<Task | null>(null),
     [asking, setAsking] = useState(false),
-    [search, setSearch] = useState('');
+    [search, setSearch] = useState(''),
+    // Counting on the Stock page: the product being counted, and whether a name was given.
+    [counting, setCounting] = useState<string | null>(null),
+    [countNamed, setCountNamed] = useState(false),
+    [countSaved, setCountSaved] = useState('');
   const taskArea = useRef<HTMLElement>(null);
   // Stock, recipes and the name list; deliveries only while the cart preview serves them.
   useEffect(() => {
@@ -107,7 +120,9 @@ export default function EmployeeWorkspace({
     const id = encodeURIComponent(companyId);
     Promise.all([
       get<{ products: Product[] }>('/api/workspace?companyId=' + id),
-      get<{ records: StockRecord[] }>('/api/inventory?companyId=' + id),
+      get<{ records: StockRecord[]; exact: { records: ManagedInventoryRecord[] } | null }>(
+        '/api/inventory?companyId=' + id,
+      ),
       get<{ recipes: Recipe[] }>('/api/sales?companyId=' + id),
       get<Names>('/api/staff-names?companyId=' + id),
     ])
@@ -116,6 +131,7 @@ export default function EmployeeWorkspace({
         setData({
           products: workspace.products,
           records: inventory.records ?? [],
+          exact: inventory.exact?.records ?? [],
           recipes: sales.recipes ?? [],
         });
         setNames({ enabled: staff.enabled, names: staff.names });
@@ -163,7 +179,23 @@ export default function EmployeeWorkspace({
   function go(next: View) {
     closeTask();
     setSearch('');
+    setCounting(null);
+    setCountNamed(false);
+    setCountSaved('');
     setView(next);
+  }
+  function startCount(productId: string) {
+    setCountSaved('');
+    setCounting(productId);
+    if (!askNames && !countNamed) {
+      startStaffTask(null);
+      setCountNamed(true);
+    }
+  }
+  function nameCount(tapped: string) {
+    // Kept for every count until leaving the Stock page.
+    startStaffTask(tapped);
+    setCountNamed(true);
   }
   const product = (id: string) => data?.products.find((p) => p.id === id);
   const match = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
@@ -304,6 +336,11 @@ export default function EmployeeWorkspace({
       {view === 'stock' && (
         <section aria-labelledby="staff-stock-title">
           <h1 id="staff-stock-title">Stock</h1>
+          {countSaved && (
+            <p className="staff-count-saved" role="status">
+              {countSaved}
+            </p>
+          )}
           {!data ? (
             <p role="status">Loading…</p>
           ) : (
@@ -311,18 +348,73 @@ export default function EmployeeWorkspace({
               {data.products
                 .filter((p) => match(p.name))
                 .map((p) => {
-                  const record = data.records.find((r) => r.productId === p.id);
+                  const record = data.records.find((r) => r.productId === p.id),
+                    exact = data.exact.find((r) => r.productId === p.id),
+                    amount = exact ? stockAmount(exact) : null;
                   return (
-                    <li key={p.id}>
-                      <div>
-                        <strong>{p.name}</strong>
-                        <span>{p.pack}</span>
+                    <li key={p.id} className={counting === p.id ? 'staff-stock-open' : undefined}>
+                      <div className="staff-stock-row">
+                        <div>
+                          <strong>{p.name}</strong>
+                          <span>{p.pack}</span>
+                        </div>
+                        <span className="staff-stock-amount">
+                          {amount ??
+                            (record
+                              ? `${record.onHand.toLocaleString()} ${record.settings.unit}`
+                              : 'Not counted yet')}
+                        </span>
+                        {exact && counting !== p.id && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="staff-count-button"
+                            aria-label={'Count ' + p.name}
+                            onClick={() => startCount(p.id)}
+                          >
+                            Count
+                          </Button>
+                        )}
                       </div>
-                      <span className="staff-stock-amount">
-                        {record
-                          ? `${record.onHand.toLocaleString()} ${record.settings.unit}`
-                          : 'Not counted yet'}
-                      </span>
+                      {exact && counting === p.id && !countNamed && (
+                        <div className="staff-who staff-count">
+                          <h3>Who’s this?</h3>
+                          <p>Tap your name once. It goes with every count until you leave Stock.</p>
+                          <div className="who-names">
+                            {names.names.map((n) => (
+                              <button type="button" key={n.id} onClick={() => nameCount(n.id)}>
+                                {n.name}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="staff-count-actions">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setCounting(null)}
+                            >
+                              Cancel
+                            </Button>
+                            <Button type="button" variant="ghost" onClick={() => nameCount('skip')}>
+                              Skip
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      {exact && counting === p.id && countNamed && (
+                        <StaffStockCount
+                          companyId={companyId}
+                          name={p.name}
+                          record={exact}
+                          onCancel={() => setCounting(null)}
+                          onStale={() => setRefresh((n) => n + 1)}
+                          onSaved={(message) => {
+                            setCounting(null);
+                            setCountSaved(message);
+                            setRefresh((n) => n + 1);
+                          }}
+                        />
+                      )}
                     </li>
                   );
                 })}

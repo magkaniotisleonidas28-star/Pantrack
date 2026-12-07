@@ -33,7 +33,7 @@ import type {
 } from './inventory-management-contract';
 import { legacyM3Review } from './legacy-m3-review';
 import { removedProductNames } from './product-removal';
-import { packageTotal } from './stock-pack-quantities';
+import { formatInUnit, packageTotal } from './stock-pack-quantities';
 import { formatCanonical } from './inventory-quantities';
 import {
   changePlanningUnit,
@@ -1878,6 +1878,35 @@ export class D1InventoryManagementService implements InventoryManagementService 
       row.stock_unit_id,
       row.stock_unit_version,
     );
+    // A Staff count far from what Pantrack expects asks "Are you sure?" first (decision 0013):
+    // more than 25% and more than one everyday unit off. That unit is one item for things
+    // counted one by one (a carton), and one bought pack for weights and volumes (a bag).
+    if (input.farOff && !opening && !input.farOff.confirmed) {
+      const config =
+        row.dimension === 'count'
+          ? null
+          : await this.db
+              .prepare(
+                'SELECT purchase_quantity_minor FROM inventory_config_versions WHERE company_id=? AND product_id=? AND id=?',
+              )
+              .bind(input.companyId, input.productId, row.config_id)
+              .first<{ purchase_quantity_minor: string | null }>();
+      const pack = config?.purchase_quantity_minor
+          ? BigInt(config.purchase_quantity_minor)
+          : readCanonical(
+              toCanonical('1', stockUnit, {
+                companyId: input.companyId,
+                productId: input.productId,
+              }),
+            ),
+        size = (value: bigint) => (value < ZERO ? -value : value),
+        expected = readCanonical(before);
+      if (size(variance) * BigInt(4) > size(expected) && size(variance) > pack)
+        throw new InventoryManagementError(
+          'far_off',
+          `Pantrack expected about ${formatInUnit(before, stockUnit)} ${stockUnit.label}, and this count says ${formatInUnit(measured, stockUnit)}. Count again, or save it if it's right.`,
+        );
+    }
     const legacyRecord = this.legacyRecord(legacy, input.productId, at);
     legacyRecord.onHand = legacyNumber(measured, stockUnit);
     legacyRecord.estimatedUsed = 0;

@@ -111,8 +111,13 @@ export async function setStaffNamesEnabled(input: {
 }
 
 /** Which entries record a name: by the route's address and action. */
-export function entryKind(pathname: string, action: unknown): EntryKind | null {
+export function entryKind(pathname: string, action: unknown, movement?: unknown): EntryKind | null {
   if (pathname === '/api/waste' || pathname === '/api/waste/entries') return 'waste';
+  if (
+    pathname === '/api/inventory' &&
+    (action === 'countExact' || (action === 'packageStockExact' && movement === 'count'))
+  )
+    return 'count';
   if (pathname === '/api/inventory/run-out' && action === 'report') return 'run_out';
   if (pathname === '/api/po-cart-deliveries' && action === 'count') return 'delivery_count';
   return null;

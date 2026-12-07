@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Staff counting from Stock (S5a) — 2026-12-07
+
+Staff can now count stock without approval, from a Count button on each product
+in the Stock list. "Who's this?" is asked once and kept until leaving Stock. A
+count more than 25% and more than one everyday unit (a carton, or a bag for
+weights and volumes) from what Pantrack expects asks "Are you sure?" before it
+saves; managers are not asked. Staff can count and nothing else, and each count
+records the device, level and name
+([evidence](STAFF_COUNTS_S5A_LOCAL_EVIDENCE_20261207.md)). No migration. The
+manager's Home flag and undo come with S5b. Local evidence only.
+
 ## Staff tablet screens (S4c) — 2026-12-07
 
 The staff screen is rebuilt for a café tablet: big tiles for Record waste, We

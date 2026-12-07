@@ -116,6 +116,7 @@ export async function recordPackageStock(db: D1Database, input: PackageStockInpu
     unitId: canonicalId,
     effectiveAt: input.effectiveAt,
     note: input.note,
+    ...(input.action === 'count' && input.farOff ? { farOff: input.farOff } : {}),
   };
   const service = new D1InventoryManagementService(db);
   try {

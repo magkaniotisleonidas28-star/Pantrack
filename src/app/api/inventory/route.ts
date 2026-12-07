@@ -104,6 +104,8 @@ const exactMutation = z.discriminatedUnion('action', [
       effectiveAt: occurrence,
       note: z.string().trim().max(300),
       fromIncoming: z.boolean().optional(),
+      // A Staff count that Pantrack found far off, sent again after "Are you sure?".
+      confirmFarOff: z.boolean().optional(),
     })
     .strict(),
   z
@@ -209,6 +211,7 @@ const exactMutation = z.discriminatedUnion('action', [
       unitId: identity,
       effectiveAt: occurrence,
       note: z.string().trim().max(300),
+      confirmFarOff: z.boolean().optional(),
     })
     .strict(),
   z
@@ -372,17 +375,31 @@ async function handlePOST(req: Request) {
     if (exactInventoryPreviewEnabled()) {
       const b = exactMutation.parse(body);
       const member = await companyAccess(u, b.companyId);
-      if (!member || !['owner', 'manager'].includes(member.role))
+      // Staff may count stock and nothing else here (decision 0013, step S5).
+      const staffCount =
+        member?.role === 'employee' &&
+        (b.action === 'countExact' || (b.action === 'packageStockExact' && b.movement === 'count'));
+      if (!member || !(['owner', 'manager'].includes(member.role) || staffCount))
         return Response.json(
           { error: 'You cannot update this company’s inventory.' },
           { status: 403 },
         );
+      // A Staff count far from what Pantrack expects asks "Are you sure?" first.
+      const farOff = staffCount
+        ? { farOff: { confirmed: 'confirmFarOff' in b && b.confirmFarOff === true } }
+        : {};
       const db = database(),
         service = new D1InventoryManagementService(db);
       let result;
-      if (b.action === 'packageStockExact')
-        result = await recordPackageStock(db, { ...b, action: b.movement, actor: u.email });
-      else if (b.action === 'publishRecipeExact')
+      if (b.action === 'packageStockExact') {
+        const { confirmFarOff: _confirm, ...entry } = b;
+        result = await recordPackageStock(db, {
+          ...entry,
+          action: b.movement,
+          actor: u.email,
+          ...farOff,
+        });
+      } else if (b.action === 'publishRecipeExact')
         result = await publishRecipe(db, { ...b, actor: u.email });
       else if (b.action === 'createStockExact')
         result = await service.createStock({ ...b, actor: u.email });
@@ -402,9 +419,10 @@ async function handlePOST(req: Request) {
           note: b.note,
           fromIncoming: b.fromIncoming,
         });
-      else if (b.action === 'countExact')
-        result = await service.recordCount({ ...b, actor: u.email });
-      else if (b.action === 'saveRecipeDraftExact')
+      else if (b.action === 'countExact') {
+        const { confirmFarOff: _confirm, ...entry } = b;
+        result = await service.recordCount({ ...entry, actor: u.email, ...farOff });
+      } else if (b.action === 'saveRecipeDraftExact')
         result = await service.saveRecipeDraft({ ...b, actor: u.email });
       else if (b.action === 'activateRecipeExact')
         result = await service.activateRecipe({ ...b, actor: u.email });
@@ -611,6 +629,7 @@ async function handlePOST(req: Request) {
         'operation_conflict',
         'immutable_version',
         'unit_incompatible',
+        'far_off',
       ].includes(e.code);
       const missing = e.code === 'not_found';
       return Response.json(

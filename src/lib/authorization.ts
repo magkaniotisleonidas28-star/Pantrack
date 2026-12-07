@@ -5,16 +5,18 @@ import {SessionUnavailableError,sessionUnavailableResponse} from '@/lib/auth-ava
 import {z} from 'zod';
 import {entryKind,recordEntryName,STAFF_NAME_HEADER} from '@/lib/staff-names';
 export type Role='owner'|'manager'|'employee';
-export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spending'|'pause'|'recordWaste'|'countDeliveries'|'reportRunOut';
+export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spending'|'pause'|'recordWaste'|'countDeliveries'|'reportRunOut'|'countStock';
 export function permitted(role:string,permission:Permission){
-  return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut'].includes(permission);
+  return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission);
 }
 export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out';
-export function routePermission(family:Family,method:string,action?:string):Permission{
+export function routePermission(family:Family,method:string,action?:string,movement?:unknown):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
   // Reorder suggestions carry price estimates and are a manager's tool: never Staff (decision 0013).
   if(family==='replenishment')return 'operate';
+  // Staff count stock (decision 0013, step S5): a count, or packs plus loose units counted; nothing else.
+  if(family==='inventory'&&method!=='GET'&&(action==='countExact'||action==='packageStockExact'&&movement==='count'))return 'countStock';
   // Staff names: everyone reads the list; managers and the owner edit it; the owner switches names off.
   if(family==='staff-names')return method==='GET'?'read':action==='setEnabled'?'members':'operate';
   // Devices: the owner lists and disconnects them and changes PINs; any device unlocks,
@@ -52,7 +54,7 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
       let role:string|null=null;
       if(!(family==='companies'&&(!mutation||body?.action==='create'))){
         const member=await companyAccess(user,companyId);
-        if(!member||!permitted(member.role,routePermission(family,req.method,body?.action)))return Response.json({error:'You do not have permission for this company action.'},{status:403});
+        if(!member||!permitted(member.role,routePermission(family,req.method,body?.action,body?.movement)))return Response.json({error:'You do not have permission for this company action.'},{status:403});
         role=member.role;
       }
       const logged=mutation&&['companies','inventory','register','clover','clover-not-tracked','payments','automation','waste','waste-shortcuts','waste-photo','run-out'].includes(family);
@@ -62,7 +64,7 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
       dispatched=true;
       const response=await handler(req);
       // Waste entries, run-out reports and delivery counts keep the device, level and any tapped name.
-      const kind=mutation&&response.ok&&role&&typeof companyId==='string'&&typeof body?.operationId==='string'?entryKind(new URL(req.url).pathname,body?.action):null;
+      const kind=mutation&&response.ok&&role&&typeof companyId==='string'&&typeof body?.operationId==='string'?entryKind(new URL(req.url).pathname,body?.action,body?.movement):null;
       if(kind)
         try{await recordEntryName({companyId:companyId as string,operationId:body!.operationId as string,kind,tapped:req.headers.get(STAFF_NAME_HEADER),deviceId:user.deviceId,level:role==='employee'?'staff':role as 'manager'|'owner'});}
         catch{console.error('The name for this entry could not be recorded.');}
