@@ -3,6 +3,8 @@ import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { database } from '@/db/raw';
 import { companyAccess } from '@/lib/company-access';
 import { cafeLevel, cappedRole, sessionLevel } from '@/lib/session-level';
+import { recentlyVerified } from '@/lib/auth';
+import { IDLE_LOCK_MS } from '@/lib/cafe-pins';
 import { samples } from '@/lib/pantry';
 import { z } from 'zod';
 async function handleGET() {
@@ -21,9 +23,25 @@ async function handleGET() {
       // A café device sees only the café it is signed in to.
       if (user.deviceCompanyId && row.id !== user.deviceCompanyId) return [];
       const role = cappedRole(row.role, cafeLevel(user, !!pins));
-      return role ? [{ ...row, role }] : [];
+      // PINs and devices are set up with the café's owner account and its password.
+      const canSetUp = !user.deviceId && row.role === 'owner';
+      return role ? [{ ...row, role, pins: !!pins, canSetUp }] : [];
     });
-    return Response.json({ companies }, { headers: { 'Cache-Control': 'no-store' } });
+    // What the screens need to show this sign-in: a café device and its level, or a password
+    // sign-in and whether its password was entered recently enough to set things up.
+    const session = user.deviceId
+      ? {
+          device: {
+            name: user.displayName,
+            kind: user.deviceKind,
+            level: user.level,
+            lockAt: user.deviceLockAt ?? null,
+            idleMs: IDLE_LOCK_MS[user.deviceKind ?? 'tablet'],
+          },
+          freshPassword: false,
+        }
+      : { device: null, freshPassword: recentlyVerified(user) };
+    return Response.json({ companies, session }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error(e);
     return Response.json({ error: 'Could not load companies. Please retry.' }, { status: 503 });

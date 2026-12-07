@@ -1,0 +1,191 @@
+// Uses the built site in a real browser to prove the café account screens (decision 0013,
+// step S3): setting up the café PINs and devices, the PIN pad, Lock, the idle lock, wrong-PIN
+// pauses, and that someone who knows only the password can't reach the owner's pages.
+// Run `pnpm build` first. Pass --shots=<folder> to keep screenshots.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { builtSite } from './built-site-simulator.mjs';
+
+const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.slice(8);
+if (shots) mkdirSync(shots, { recursive: true });
+const MANAGER = '4826',
+  OWNER = '739104';
+const site = await builtSite(),
+  { origin, refused, database } = site;
+let browser;
+try {
+  browser = await site.launch();
+  const problems = [];
+  const open = async (width, height) => {
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      viewport: { width, height },
+    });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => problems.push(error.message));
+    return page;
+  };
+  const shot = async (page, name) => {
+    if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+  };
+  // Names whatever sticks out, so a failure says where to look.
+  const noSideways = async (page, what) => {
+    const wide = await page.evaluate(() =>
+      document.documentElement.scrollWidth <= window.innerWidth
+        ? []
+        : [...document.querySelectorAll('body *')]
+            .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
+            .slice(0, 5)
+            .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`),
+    );
+    assert.deepEqual(wide, [], `${what}: no sideways scrolling`);
+  };
+  const level = (page) => page.locator('.device-level-name').first();
+  const typePin = async (page, pin) => {
+    for (const digit of pin)
+      await page.locator('.pin-pad-keys button', { hasText: new RegExp(`^${digit}$`) }).click();
+    await page.getByRole('button', { name: 'Unlock', exact: true }).last().click();
+  };
+
+  // --- Laptop: the owner signs in with the password, makes the café, then sets up PINs.
+  const laptop = await open(1440, 900);
+  await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
+  await site.signIn(laptop);
+  await laptop.getByLabel('Company name').fill('Access check café');
+  await laptop.getByRole('button', { name: 'Create company' }).last().click();
+  await laptop.getByRole('heading', { level: 1 }).first().waitFor();
+  await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
+  await laptop.getByRole('heading', { name: 'Devices & PINs' }).waitFor();
+  await shot(laptop, '1-laptop-devices-before');
+  await laptop.getByRole('button', { name: 'Set up PINs' }).click();
+  await laptop.getByRole('heading', { name: 'Create the café PINs' }).waitFor();
+  await laptop.getByLabel('Manager PIN (4 to 8 digits)').fill('1234');
+  await laptop.getByText('too easy to guess').waitFor();
+  await laptop.getByLabel('Manager PIN (4 to 8 digits)').fill(MANAGER);
+  await laptop.getByLabel('Manager PIN again').fill(MANAGER);
+  await laptop.getByLabel('Owner PIN (6 to 8 digits)').fill(OWNER);
+  await laptop.getByLabel('Owner PIN again').fill(OWNER);
+  await shot(laptop, '2-laptop-pins');
+  await laptop.getByRole('button', { name: 'Save PINs' }).click();
+  await laptop.getByRole('heading', { name: 'Where is Pantrack being used?' }).waitFor();
+  await laptop.getByRole('radio', { name: /My own phone or laptop/ }).click();
+  await laptop.getByLabel('Name for this device').fill("Owner's laptop");
+  await shot(laptop, '3-laptop-device-choice');
+  await laptop.getByRole('button', { name: 'Set up this device' }).click();
+  // Now a device: Staff until a PIN.
+  await level(laptop).waitFor();
+  assert.equal(await level(laptop).textContent(), 'Staff');
+  await laptop.getByRole('button', { name: 'Unlock' }).click();
+  await laptop.getByRole('heading', { name: 'Enter a PIN' }).waitFor();
+  await shot(laptop, '4-laptop-pin-pad');
+  await typePin(laptop, OWNER);
+  await laptop.locator('.device-level[data-level="owner"]').waitFor();
+  assert.equal(await level(laptop).textContent(), 'Owner');
+  await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
+  await laptop.getByText("Owner's laptop").waitFor();
+  await laptop.getByText('This device').waitFor();
+  await laptop.getByRole('heading', { name: 'Change the Owner PIN' }).waitFor();
+  await shot(laptop, '5-laptop-devices-owner');
+
+  // --- Tablet: signing in with the password at a café with PINs leads straight to setup.
+  const tablet = await open(820, 1180);
+  await tablet.goto(origin + '/', { waitUntil: 'networkidle' });
+  await site.signIn(tablet);
+  await tablet.getByRole('heading', { name: 'Where is Pantrack being used?' }).waitFor();
+  assert.equal(
+    await tablet.getByRole('button', { name: 'Not now' }).count(),
+    0,
+    'Not skippable once there are PINs',
+  );
+  await tablet.getByRole('radio', { name: /Café tablet/ }).click();
+  assert.equal(await tablet.getByLabel('Name for this device').inputValue(), 'Café tablet');
+  await shot(tablet, '6-tablet-choice');
+  await noSideways(tablet, 'tablet setup');
+  await tablet.getByRole('button', { name: 'Set up this device' }).click();
+  await level(tablet).waitFor();
+  assert.equal(await level(tablet).textContent(), 'Staff');
+  await shot(tablet, '7-tablet-staff');
+  // Wrong PINs say how many tries are left.
+  await tablet.getByRole('button', { name: 'Unlock' }).click();
+  await typePin(tablet, '5937');
+  await tablet.getByText('That PIN isn’t right. 4 tries left before a pause.').waitFor();
+  await shot(tablet, '8-tablet-wrong-pin');
+  await typePin(tablet, MANAGER);
+  await tablet.locator('.device-level[data-level="manager"]').waitFor();
+  assert.equal(await level(tablet).textContent(), 'Manager');
+  await noSideways(tablet, 'tablet manager');
+  await shot(tablet, '9-tablet-manager');
+  // Manager level doesn't have the owner's pages.
+  await tablet.goto(origin + '/devices', { waitUntil: 'networkidle' });
+  await tablet.getByRole('heading', { name: 'This page isn’t available' }).waitFor();
+  // Lock returns it to Staff at once.
+  await tablet.getByRole('button', { name: 'Lock' }).click();
+  await tablet.locator('.device-level[data-level="staff"]').waitFor();
+  // The idle lock: 5 minutes unused on a tablet.
+  await tablet.getByRole('button', { name: 'Unlock' }).click();
+  await typePin(tablet, MANAGER);
+  await tablet.locator('.device-level[data-level="manager"]').waitFor();
+  await database
+    .prepare("UPDATE cafe_devices SET level_active_at=? WHERE name='Café tablet'")
+    .bind(Date.now() - 6 * 60_000)
+    .run();
+  await tablet.reload({ waitUntil: 'load' });
+  await tablet.locator('.device-level[data-level="staff"]').waitFor();
+  // Five wrong PINs pause this device.
+  await tablet.getByRole('button', { name: 'Unlock' }).click();
+  for (let i = 0; i < 5; i++) await typePin(tablet, '5937');
+  await tablet.getByText(/Too many wrong PINs on this device\. Try again in 1 minute\./).waitFor();
+  assert.ok(await tablet.locator('.pin-pad-keys button').first().isDisabled());
+  await shot(tablet, '10-tablet-paused');
+
+  // --- The owner is told about the pause.
+  await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
+  await laptop.getByText(/Wrong PINs paused PIN entry once this week/).waitFor();
+  await shot(laptop, '11-laptop-home-notice');
+
+  // --- Phone: someone who knows only the password.
+  const phone = await open(390, 844);
+  await phone.goto(origin + '/', { waitUntil: 'networkidle' });
+  await site.signIn(phone);
+  await phone.getByRole('heading', { name: 'Where is Pantrack being used?' }).waitFor();
+  await noSideways(phone, 'phone setup');
+  await shot(phone, '12-phone-choice');
+  await phone.getByRole('radio', { name: /My own phone or laptop/ }).click();
+  await phone.getByRole('button', { name: 'Set up this device' }).click();
+  await level(phone).waitFor();
+  assert.equal(await level(phone).textContent(), 'Staff', 'The password alone opens Staff');
+  await phone.getByRole('button', { name: 'Unlock' }).click();
+  await phone.getByRole('heading', { name: 'Enter a PIN' }).waitFor();
+  await noSideways(phone, 'phone PIN pad');
+  await shot(phone, '13-phone-pin-pad');
+  await phone.keyboard.press('Escape');
+  await phone.goto(origin + '/devices', { waitUntil: 'load' });
+  await level(phone).waitFor();
+  assert.equal(await phone.getByRole('heading', { name: 'Change the Owner PIN' }).count(), 0);
+  // The server agrees: changing the Owner PIN from here is refused.
+  const refusedChange = await phone.evaluate(async () => {
+    const companies = await (await fetch('/api/companies')).json();
+    const response = await fetch('/api/devices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'changePin',
+        companyId: companies.companies[0].id,
+        level: 'owner',
+        pin: '840215',
+        currentOwnerPin: '000000',
+      }),
+    });
+    return response.status;
+  });
+  assert.equal(refusedChange, 403);
+
+  assert.deepEqual(problems, []);
+  assert.deepEqual(refused, []);
+  console.log(
+    'PASS: café account screens on the built site: setup, PIN pad, Lock, idle lock, pauses.',
+  );
+} finally {
+  await browser?.close();
+  await site.close();
+}

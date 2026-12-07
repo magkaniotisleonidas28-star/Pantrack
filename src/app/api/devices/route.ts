@@ -17,6 +17,7 @@ import {
   deviceActive,
   lockDevice,
   pinsStatus,
+  recentPinPauses,
   raiseDevice,
   setFirstPins,
   tryPin,
@@ -62,7 +63,11 @@ const reply = (body: unknown, status = 200, cookies: string[] = []) => {
 async function handleGET(req: Request) {
   const user = (await getChatGPTUser())!;
   const id = new URL(req.url).searchParams.get('companyId')!;
-  return reply({ devices: await listDevices(id, user.deviceId), pins: await pinsStatus(id) });
+  return reply({
+    devices: await listDevices(id, user.deviceId),
+    pins: await pinsStatus(id),
+    pauses: await recentPinPauses(id),
+  });
 }
 
 async function handlePOST(req: Request) {

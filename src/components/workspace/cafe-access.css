@@ -1,0 +1,308 @@
+/* Café account screens (decision 0013, step S3). */
+
+/* Setup, inside the sign-in frame. */
+.cafe-setup {
+  display: grid;
+  gap: 16px;
+}
+.cafe-setup-form {
+  display: grid;
+  gap: 16px;
+}
+.cafe-setup-form h1 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 0;
+}
+.cafe-setup-form > p {
+  margin: 0;
+  color: var(--auth-muted, var(--muted-foreground));
+  line-height: 1.5;
+}
+.cafe-setup-step {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.cafe-setup-pins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.cafe-setup-hint {
+  font-size: 13px;
+  min-height: 1.5em;
+}
+.cafe-setup-form button[type='submit'],
+.cafe-setup-form .pin-field input {
+  min-height: 44px;
+}
+.pin-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pin-field input[type='password'] {
+  letter-spacing: 0.2em;
+}
+.cafe-setup-choices {
+  display: grid;
+  gap: 12px;
+}
+.cafe-setup-choices > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--auth-line, var(--border));
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.cafe-setup-choices > button > svg,
+.cafe-setup-icons {
+  grid-row: span 2;
+  color: var(--auth-green, var(--primary));
+}
+.cafe-setup-icons {
+  display: flex;
+  gap: 4px;
+}
+.cafe-setup-choices > button span:not(.cafe-setup-icons) {
+  font-size: 13px;
+  color: var(--auth-muted, var(--muted-foreground));
+  line-height: 1.45;
+}
+.cafe-setup-choices > button.selected {
+  border-color: var(--auth-green, var(--primary));
+  box-shadow: 0 0 0 1px var(--auth-green, var(--primary));
+}
+.cafe-setup-choices > button:focus-visible {
+  outline: 2px solid var(--auth-green, var(--ring));
+  outline-offset: 2px;
+}
+.cafe-setup-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.cafe-setup-footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The PIN pad. */
+.pin-pad-dialog {
+  max-width: 360px;
+}
+.pin-pad {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.pin-pad-entry {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.pin-pad-dots {
+  display: flex;
+  gap: 12px;
+  min-height: 16px;
+}
+.pin-pad-dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--foreground);
+}
+.pin-pad-dots span.filled {
+  background: var(--foreground);
+}
+.pin-pad-message {
+  min-height: 2.8em;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.4;
+}
+.pin-pad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 12px;
+}
+.pin-pad-keys button {
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 24px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pin-pad-keys button.pin-pad-clear {
+  font-size: 14px;
+}
+.pin-pad-keys button:active:not(:disabled) {
+  background: var(--accent);
+}
+.pin-pad-keys button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pin-pad-keys button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.pin-pad-submit {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Level and Lock in the header. */
+.device-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.device-level-name {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.device-level[data-level='manager'] .device-level-name,
+.device-level[data-level='owner'] .device-level-name {
+  background: var(--foreground);
+  color: var(--background);
+  border-color: var(--foreground);
+}
+.device-level button {
+  min-height: 36px;
+}
+
+/* Owner notices and the Devices & PINs page. */
+.pin-pause-notice,
+.cafe-setup-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.pin-pause-notice > div,
+.cafe-setup-callout > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.pin-pause-notice span,
+.cafe-setup-callout span {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.devices-page .notice {
+  margin-bottom: 16px;
+}
+.devices-section {
+  margin-top: 32px;
+}
+.devices-section h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.devices-list,
+.devices-pauses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+.devices-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.devices-list li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.devices-list small,
+.devices-empty {
+  color: var(--muted-foreground);
+}
+.devices-list button {
+  min-height: 44px;
+}
+.device-current {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.devices-pauses li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.devices-pins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+}
+.devices-pins h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.change-pin {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  max-width: 360px;
+}
+.change-pin h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.change-pin p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.change-pin button {
+  min-height: 44px;
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .cafe-setup-pins,
+  .devices-pins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

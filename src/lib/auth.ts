@@ -20,6 +20,8 @@ export type AuthUser = {
   deviceId?: string;
   deviceCompanyId?: string;
   deviceKind?: 'tablet' | 'personal';
+  /** When a device opened by a PIN falls back to Staff, if nothing else happens first. */
+  deviceLockAt?: number;
 };
 
 const encoder = new TextEncoder();

@@ -426,6 +426,40 @@ sql.prepare("UPDATE cafe_pin_attempts SET at=at-? WHERE company_id='a'").run(61 
 r = await post({ action: 'unlock', pin: OWNER }, fresh);
 assert.deepEqual([r.status, r.body.level], [200, 'owner']);
 
+// --- What the screens are told: the owner sees the pauses by device; the café list
+// carries this sign-in's device, level and lock time, and who may set things up.
+r = await call('GET', { companyId: 'a' }, fresh);
+assert.ok(
+  r.body.pauses.some((p) => p.cafe),
+  'The café-wide pause is listed',
+);
+assert.ok(
+  r.body.pauses.some((p) => !p.cafe && p.device),
+  'Device pauses name the device',
+);
+globalThis.pinsHeaders = new Headers({ Cookie: fresh });
+let view = await (await m.companies.GET(new Request('https://app.local/api/companies'))).json();
+assert.equal(view.session.device.level, 'owner');
+assert.equal(view.session.device.kind, 'tablet');
+assert.equal(view.session.device.idleMs, 5 * 60_000);
+assert.ok(Math.abs(view.session.device.lockAt - (Date.now() + 5 * 60_000)) < 5000);
+assert.deepEqual(
+  view.companies.map((c) => [c.id, c.pins, c.canSetUp]),
+  [['a', true, false]],
+  'A device sets nothing up',
+);
+globalThis.pinsHeaders = new Headers({ Cookie: await passwordSession() });
+view = await (await m.companies.GET(new Request('https://app.local/api/companies'))).json();
+assert.equal(view.session.device, null);
+assert.equal(view.session.freshPassword, true);
+assert.deepEqual(
+  view.companies.map((c) => [c.id, c.role, c.pins, c.canSetUp]),
+  [
+    ['a', 'employee', true, true],
+    ['b', 'owner', false, true],
+  ],
+);
+
 // --- Changing PINs: Owner level; the Owner PIN also needs the current one.
 const NEW_MANAGER = '5937';
 assert.equal((await post({ action: 'unlock', pin: MANAGER }, tablet)).status, 200);

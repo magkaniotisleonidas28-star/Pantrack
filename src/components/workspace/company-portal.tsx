@@ -34,7 +34,9 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
 import { Building2, Plus, Pencil, Package, Users, ChevronDown } from 'lucide-react';
-type Company = { id: string; name: string; role: string };
+import { CafeSetup, DeviceLevelControl, type CafeSession } from './cafe-access';
+type Company = { id: string; name: string; role: string; pins?: boolean; canSetUp?: boolean };
+const NO_DEVICE: CafeSession = { device: null, freshPassword: false };
 
 export default function CompanyPortal({ email }: { email: string }) {
   const [companies, setCompanies] = useState<Company[]>([]),
@@ -46,7 +48,9 @@ export default function CompanyPortal({ email }: { email: string }) {
     [busy, setBusy] = useState(false),
     [dirty, setDirty] = useState(false),
     [pending, setPending] = useState(''),
-    [membersOpen, setMembersOpen] = useState(false);
+    [membersOpen, setMembersOpen] = useState(false),
+    [session, setSession] = useState<CafeSession>(NO_DEVICE),
+    [setupOpen, setSetupOpen] = useState(false);
   const createId = useRef(''),
     saving = useRef(false);
   const preference = 'pantry-company:' + email;
@@ -55,13 +59,18 @@ export default function CompanyPortal({ email }: { email: string }) {
     const currentRequest = beginRequest();
     return fetch('/api/companies')
       .then(async (response) => {
-        const data = (await response.json()) as { companies: Company[]; error?: string };
+        const data = (await response.json()) as {
+          companies: Company[];
+          session?: CafeSession;
+          error?: string;
+        };
         if (!response.ok) throw new Error(data.error);
         return data;
       })
       .then((data) => {
         if (!currentRequest()) return;
         setCompanies(data.companies);
+        setSession(data.session ?? NO_DEVICE);
         let saved = new URLSearchParams(location.search).get('company') || '';
         if (!saved)
           try {
@@ -179,24 +188,45 @@ export default function CompanyPortal({ email }: { email: string }) {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        {current.role === 'owner' && (
+        {current.role === 'owner' && !session.device && (
           <DropdownMenuItem onSelect={openRename}>
             <Pencil size={15} />
             Rename company
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => setMembersOpen(true)}>
-          <Users size={15} />
-          Members & ownership
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={openCreate}>
-          <Plus size={15} />
-          New company
-        </DropdownMenuItem>
+        {!session.device && (
+          <>
+            <DropdownMenuItem onSelect={() => setMembersOpen(true)}>
+              <Users size={15} />
+              Members & ownership
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openCreate}>
+              <Plus size={15} />
+              New company
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
   const headerControls = !loading && current && current.role !== 'employee';
+  // A café device shows its level with Unlock or Lock; the server decides the level.
+  const deviceControl = session.device && current && (
+    <DeviceLevelControl companyId={active} session={session} onChanged={() => void loadData()} />
+  );
+  // The café's owner account signed in with its password sets up PINs and this device. Once
+  // the café has PINs that is the only way past Staff, so it isn't skippable.
+  if (!loading && current && !session.device && current.canSetUp && (current.pins || setupOpen))
+    return (
+      <CafeSetup
+        companyId={current.id}
+        companyName={current.name}
+        hasPins={!!current.pins}
+        freshPassword={session.freshPassword}
+        email={email}
+        onCancel={current.pins ? undefined : () => setSetupOpen(false)}
+      />
+    );
   return (
     <>
       {!headerControls && (
@@ -227,7 +257,7 @@ export default function CompanyPortal({ email }: { email: string }) {
             </Select>
           </div>
           <div className="company-actions">
-            {current?.role === 'owner' && (
+            {current?.role === 'owner' && !session.device && (
               <Button
                 variant="ghost"
                 disabled={busy}
@@ -241,10 +271,12 @@ export default function CompanyPortal({ email }: { email: string }) {
                 Rename
               </Button>
             )}
-            <Button variant="outline" disabled={loading || busy} onClick={openCreate}>
-              <Plus size={16} />
-              New company
-            </Button>
+            {!session.device && (
+              <Button variant="outline" disabled={loading || busy} onClick={openCreate}>
+                <Plus size={16} />
+                New company
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -254,7 +286,7 @@ export default function CompanyPortal({ email }: { email: string }) {
         </div>
       ) : current ? (
         <>
-          {current.role === 'employee' && (
+          {current.role === 'employee' && !session.device && (
             <details className="membership-details">
               <summary>Members & ownership</summary>
               <MembersPanel key={active} companyId={active} owner={false} />
@@ -275,6 +307,7 @@ export default function CompanyPortal({ email }: { email: string }) {
               companyId={active}
               email={email}
               onDirtyChange={setDirty}
+              deviceControl={deviceControl}
             />
           ) : (
             <Workspace
@@ -285,6 +318,10 @@ export default function CompanyPortal({ email }: { email: string }) {
               companyMenu={companyMenu}
               role={current.role}
               onDirtyChange={setDirty}
+              cafeSession={session}
+              deviceControl={deviceControl}
+              onCafeSetup={() => setSetupOpen(true)}
+              onAccessChanged={() => void loadData()}
             />
           )}
         </>
