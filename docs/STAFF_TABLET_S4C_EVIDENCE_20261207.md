@@ -57,6 +57,24 @@ Run in this worktree with the source staged and unchanged throughout:
 | `pnpm products:check` | Passed |
 | `pnpm access:check` | Passed |
 
+## Development site release (hosted, 2026-12-07)
+
+The owner asked to preview these screens on the development site, after
+confirming the scope: these screens before review, #106–#108, and migrations
+0059–0060.
+- Candidate: `3fc7957`, uploaded as version `2a651524`, with the same settings
+  and secrets as the version it replaced (`7f003eee`); Clover sync off.
+- Before: full database export and restore point; a rehearsal on a copy kept
+  all 2,683 rows and matched a fresh database (471 schema objects).
+- Cutover: maintenance page 05:59:28–05:59:39 UTC (11 seconds); final export;
+  migrations applied; the after-export kept all 2,683 rows, added four empty
+  tables, matched a fresh database, ledger 61, integrity and foreign keys
+  clean.
+- After: pages, unknown addresses, security headers and signed-out API answers
+  checked from outside; the sign-in page loads in Chrome at laptop and phone
+  sizes with no errors.
+- Rollback: deploy `7f003eee` again (it ignores the new tables).
+
 ## Not covered
 
 - Counting stock by Staff (S5).
