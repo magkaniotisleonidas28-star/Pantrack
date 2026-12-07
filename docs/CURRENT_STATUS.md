@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Pilot setup guide (P6) — 2026-12-07
+
+A plain checklist for setting up the pilot café: the pilot site and its
+settings, the café account and PINs, the tablet, staff names, products, opening
+counts and recipes, the café's read-only Clover token and menu links, the first
+day, daily checks, and how to pause, disconnect or switch back
+([guide](PILOT_SETUP_GUIDE.md)). It says plainly that sales aren't imported at
+the pilot café yet. P6 is done once the owner has walked through it on the test
+café.
+
 ## Switching over to café accounts (S6) — 2026-12-07
 
 One setting, `PANTRACK_CAFE_ACCOUNTS`, now switches Pantrack to one account
