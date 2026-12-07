@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Count flags and undo (S5b) — 2026-12-07
+
+Staff counts saved after "Are you sure?" now appear on the manager's Home under
+"Counts to check", with who counted, what was counted and what was expected;
+managers keep them ("Looks right") or undo them. Any product's latest count can
+be undone from Inventory → Activity: a correcting count puts stock back where it
+would be without that count, later deliveries and sales still count, and both
+stay in the history. Managers and the owner only
+([evidence](COUNT_REVIEW_S5B_LOCAL_EVIDENCE_20261207.md)). Migration 0061.
+Local evidence only.
+
 ## Staff counting from Stock (S5a) — 2026-12-07
 
 Staff can now count stock without approval, from a Count button on each product

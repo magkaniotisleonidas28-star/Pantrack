@@ -386,6 +386,43 @@ try {
   await tablet.getByRole('heading', { level: 1, name: 'Recipes' }).waitFor();
   await tablet.getByRole('button', { name: 'Home' }).click();
 
+  // --- The manager's Home flags the count saved after "Are you sure?" (S5b).
+  await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
+  const flagsCard = laptop.locator('.count-flags');
+  await flagsCard.getByText('Counted 12 each; Pantrack expected 40 each.').waitFor();
+  await flagsCard.getByText(/^Maria/).waitFor();
+  // The 14 counted after it replaced it, so it can only be kept here.
+  await flagsCard.getByText('A later count replaced it.').waitFor();
+  await noSideways(laptop, 'laptop home with counts to check');
+  await shot(laptop, '27-laptop-counts-to-check');
+  await flagsCard.getByRole('button', { name: 'Looks right' }).click();
+  await flagsCard.waitFor({ state: 'detached' });
+  // Undo the latest count from the count history: stock goes back to 12, both counts stay.
+  await laptop.goto(origin + '/inventory/activity', { waitUntil: 'networkidle' });
+  await laptop.getByRole('heading', { name: 'Physical-count history' }).waitFor();
+  await laptop.getByRole('button', { name: 'Undo the count of Whole milk' }).click();
+  await shot(laptop, '28-laptop-undo-confirm');
+  await laptop.getByRole('button', { name: 'Yes, undo' }).click();
+  await laptop.getByText('Undone', { exact: true }).waitFor();
+  await laptop.getByText('Undoes the count of 14 each').waitFor();
+  await shot(laptop, '29-laptop-count-undone');
+  const milkNow = await database
+    .prepare(
+      "SELECT b.on_hand_minor FROM inventory_balances_exact b JOIN products p ON p.owner=b.company_id AND p.id=b.product_id WHERE json_extract(p.data,'$.name')='Whole milk'",
+    )
+    .first();
+  assert.equal(milkNow.on_hand_minor, '12', 'Back to before the 14 count');
+  const reviews = await database
+    .prepare('SELECT flagged,status FROM inventory_count_reviews ORDER BY flagged DESC')
+    .all();
+  assert.deepEqual(
+    reviews.results.map((r) => ({ ...r })),
+    [
+      { flagged: 1, status: 'kept' },
+      { flagged: 0, status: 'undone' },
+    ],
+  );
+
   // --- A forgotten Owner PIN is reset through the café's email, not the password.
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('button', { name: 'Forgot the Owner PIN?' }).click();

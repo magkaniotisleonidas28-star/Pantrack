@@ -1430,3 +1430,24 @@ export const cafeEntryNames=sqliteTable('cafe_entry_names',{
  check('cafe_entry_name_kind',sql`${t.kind} IN ('waste','run_out','delivery_count','count')`),
  check('cafe_entry_name_level',sql`${t.level} IN ('staff','manager','owner')`),
 ]);
+
+// Staff counts saved after "Are you sure?" are flagged on the manager's Home, and any count can
+// be undone with a correcting count (decision 0013, step S5b). One row per count reviewed.
+export const inventoryCountReviews=sqliteTable('inventory_count_reviews',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ countId:text('count_id').notNull(),
+ productId:text('product_id').notNull(),
+ flagged:integer('flagged').notNull().default(0),
+ status:text('status').notNull(),
+ undoCountId:text('undo_count_id'),
+ createdAt:text('created_at').notNull(),
+ reviewedAt:text('reviewed_at'),
+ reviewedBy:text('reviewed_by'),
+},t=>[
+ primaryKey({columns:[t.companyId,t.countId]}),
+ index('inventory_count_review_status').on(t.companyId,t.status),
+ foreignKey({columns:[t.companyId,t.countId],foreignColumns:[inventoryReconciliations.companyId,inventoryReconciliations.id]}),
+ check('inventory_count_review_status',sql`${t.status} IN ('open','kept','undone')`),
+ check('inventory_count_review_undo',sql`(${t.status}='undone')=(${t.undoCountId} IS NOT NULL)`),
+ check('inventory_count_review_reviewed',sql`(${t.status}='open')=(${t.reviewedAt} IS NULL)`),
+]);

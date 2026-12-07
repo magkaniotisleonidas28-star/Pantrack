@@ -16,6 +16,7 @@ import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
 import { money, type Order, type Product } from '@/lib/pantry';
 import { stockState, type StockState } from '@/lib/stock-status';
 import { timeAgo, unlinkedHeadline, type UnlinkedCloverSummary } from '@/lib/clover-unlinked';
+import { CountFlagsCard } from './count-review';
 import { useLevelTargets } from './use-level-targets';
 import './home-stock.css';
 
@@ -74,6 +75,7 @@ export default function HomePanel({
   const [paused, setPaused] = useState<number | null>(null);
   const [clover, setClover] = useState<Clover | null>(null);
   const [now] = useState(() => Date.now());
+  const [countsChanged, setCountsChanged] = useState(0);
   const canManage = role === 'owner' || role === 'manager';
   const id = encodeURIComponent(companyId);
   useEffect(() => {
@@ -95,7 +97,7 @@ export default function HomePanel({
     return () => {
       live = false;
     };
-  }, [id, canManage, role, refreshKey]);
+  }, [id, canManage, role, refreshKey, countsChanged]);
   const targets = useLevelTargets(companyId, refreshKey);
   const counts = useMemo(() => {
     const result: Record<StockState, number> = { setup: 0, out: 0, low: 0, count_due: 0, ok: 0 };
@@ -255,36 +257,48 @@ export default function HomePanel({
         ))}
       </div>
       <div className="home-columns">
-        <section className="home-card" aria-labelledby="home-todo">
-          <div className="home-card-head">
-            <h2 id="home-todo">To do</h2>
-            <span className="count">{todo.length}</span>
-          </div>
-          {loading ? (
-            <p className="muted">Loading…</p>
-          ) : todo.length ? (
-            <ul className="home-todo">
-              {todo.map((item) => (
-                <li key={item.key}>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <small>{item.detail}</small>
-                  </div>
-                  <span className="home-time">{item.time}</span>
-                  <Button size="sm" variant="outline" onClick={() => onNavigate(item.tab)}>
-                    {item.action} <ArrowRight size={14} />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="home-empty">
-              <CheckCircle2 size={30} aria-hidden="true" />
-              <strong>All caught up</strong>
-              <span>Nothing needs you right now.</span>
-            </div>
+        <div className="home-main">
+          {canManage && (
+            <CountFlagsCard
+              companyId={companyId}
+              productName={(productId) =>
+                products.find((p) => p.id === productId)?.name ?? 'A product'
+              }
+              refreshKey={refreshKey}
+              onChanged={() => setCountsChanged((n) => n + 1)}
+            />
           )}
-        </section>
+          <section className="home-card" aria-labelledby="home-todo">
+            <div className="home-card-head">
+              <h2 id="home-todo">To do</h2>
+              <span className="count">{todo.length}</span>
+            </div>
+            {loading ? (
+              <p className="muted">Loading…</p>
+            ) : todo.length ? (
+              <ul className="home-todo">
+                {todo.map((item) => (
+                  <li key={item.key}>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </div>
+                    <span className="home-time">{item.time}</span>
+                    <Button size="sm" variant="outline" onClick={() => onNavigate(item.tab)}>
+                      {item.action} <ArrowRight size={14} />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="home-empty">
+                <CheckCircle2 size={30} aria-hidden="true" />
+                <strong>All caught up</strong>
+                <span>Nothing needs you right now.</span>
+              </div>
+            )}
+          </section>
+        </div>
         <aside className="home-side">
           {role === 'owner' && (
             <section className="home-card" aria-labelledby="home-pos">

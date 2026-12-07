@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for staff counting from Stock.
+Updated: 2026-12-07 for count flags and undo.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Count flags and undo, step 5b (2026-12-07).** When staff save a count after
+"Are you sure?", your Home shows it under "Counts to check": what they counted,
+what Pantrack expected, and who it was. Tap "Looks right" to keep it, or Undo.
+You can also undo the latest count of any product from Inventory → Activity;
+stock goes back to before that count, and both stay in the history
+([record](COUNT_REVIEW_S5B_LOCAL_EVIDENCE_20261207.md)).
 
 **Staff counting, step 5a (2026-12-07).** On the tablet, Stock now has a Count
 button on each product. Staff tap their name once, type what's on the shelf
