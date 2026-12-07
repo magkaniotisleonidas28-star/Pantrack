@@ -157,15 +157,17 @@
   border-top: 1px solid var(--border);
 }
 .staff-stock li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   min-height: 64px;
   padding: 10px 4px;
   border-bottom: 1px solid var(--border);
 }
-.staff-stock li > div {
+.staff-stock-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.staff-stock-row > div {
+  flex: 1;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -178,6 +180,9 @@
 .staff-empty {
   color: var(--muted-foreground);
   font-size: 15px;
+}
+.staff-stock li.staff-empty {
+  display: block;
 }
 .staff-stock-amount {
   font-size: 17px !important;
@@ -241,6 +246,64 @@
   margin: 0;
 }
 
+/* Counting a product from the Stock list (S5a). */
+.staff-count-button,
+.staff-count-actions [data-slot='button'] {
+  min-height: 48px;
+  min-width: 96px;
+  font-size: 16px;
+}
+.staff-count {
+  margin: 12px 0 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card, var(--background));
+}
+.staff-count h3 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+.staff-count p {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.staff-count-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.staff-count-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.staff-count-fields small {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.staff-count-fields input {
+  min-height: 52px;
+  font-size: 20px;
+}
+.staff-count-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.staff-count .who-names {
+  margin-bottom: 12px;
+}
+.staff-count-saved {
+  margin: -8px 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 /* "Who's this?" */
 .who-dialog {
   max-width: 560px;
@@ -291,6 +354,13 @@
   }
   .staff-tile-icon {
     grid-row: span 2;
+  }
+  .staff-stock-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .staff-count-actions > [data-slot='button'] {
+    flex: 1;
   }
 }
 

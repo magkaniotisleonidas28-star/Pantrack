@@ -42,6 +42,11 @@ export type PackageStockInput = {
   effectiveAt: string;
   note: string;
   fromIncoming?: boolean;
+  /**
+   * Set for a count made at Staff level (decision 0013, step S5): a count far from what
+   * Pantrack expects is refused with code "far_off" until it comes back confirmed.
+   */
+  farOff?: { confirmed: boolean };
 };
 
 export type WasteReason = 'end_of_day' | 'spilled' | 'spoiled' | 'preparation_error' | 'other';
@@ -125,6 +130,11 @@ export type InventoryCountInput = {
   unitId: string;
   effectiveAt: string;
   note: string;
+  /**
+   * Set for a count made at Staff level (decision 0013, step S5): a count far from what
+   * Pantrack expects is refused with code "far_off" until it comes back confirmed.
+   */
+  farOff?: { confirmed: boolean };
 };
 
 export type RecipeAmountInput = {

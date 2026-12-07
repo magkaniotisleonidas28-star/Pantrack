@@ -301,17 +301,28 @@ const ACTIONS = {
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],
   'staff-names': ['add', 'remove', 'setEnabled'],
+  inventory: ['countExact', 'packageStockExact', 'movementExact', 'configureExact'],
   devices: ['register', 'disconnect', 'leave', 'setPins', 'changePin', 'unlock', 'lock', 'active'],
 };
 // What each level may do (decision 0013), written out rather than derived from the code.
 const ALLOWED = {
-  staff: ['read', 'recordWaste', 'countDeliveries', 'reportRunOut'],
-  manager: ['read', 'recordWaste', 'countDeliveries', 'reportRunOut', 'operate', 'pause'],
+  // Staff count stock without approval (decision 0013, step S5).
+  staff: ['read', 'recordWaste', 'countDeliveries', 'reportRunOut', 'countStock'],
+  manager: [
+    'read',
+    'recordWaste',
+    'countDeliveries',
+    'reportRunOut',
+    'countStock',
+    'operate',
+    'pause',
+  ],
   owner: [
     'read',
     'recordWaste',
     'countDeliveries',
     'reportRunOut',
+    'countStock',
     'operate',
     'pause',
     'integrations',

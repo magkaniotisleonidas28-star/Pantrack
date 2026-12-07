@@ -810,10 +810,11 @@ for (const family of families) {
       family + ' CSRF ' + action,
     );
     // Members parse input before permission checks; use a valid role mutation below.
+    // Staff may count stock (decision 0013, S5a): an empty count reaches input checks instead.
     if (family !== 'members')
       assert.equal(
         (await call(family, 'POST', body, cookies.employee)).status,
-        403,
+        family === 'inventory' && action === 'countExact' ? 400 : 403,
         family + ' employee ' + action,
       );
   }

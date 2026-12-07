@@ -461,7 +461,13 @@ try {
   globalThis.bug06User = { userId: 'manager', email: h.count.actor };
   assert.equal((await save({ ...h.count, companyId: 'b' })).status, 403);
   globalThis.bug06Role = 'employee';
-  assert.equal((await save(h.count)).status, 403);
+  // Staff may count since decision 0013 (S5a), but not receive or change stock otherwise.
+  assert.equal(
+    (await save({ ...h.count, action: 'movementExact', movement: 'receive' })).status,
+    403,
+  );
+  // A Staff resend of the saved count is the same count, not a second one.
+  assert.equal((await save(h.count)).status, 200);
   globalThis.bug06Role = 'manager';
   assert.deepEqual(
     h.snapshot(),
