@@ -102,16 +102,28 @@ try {
   await page.goto(origin + '/sales', { waitUntil: 'networkidle' });
   const attention = page.locator('.sales-attention');
   await page.getByRole('heading', { name: 'Needs your attention' }).waitFor();
-  await attention.getByText('An item isn’t linked to a recipe.').waitFor();
+  await attention.getByText('An item isn’t linked to a recipe').waitFor();
   await shot('1-sales-attention');
 
   // Five things need a manager: two paused sales, one that stopped, a duplicate and a correction.
   assert.equal(await attention.locator('.sales-attention-item').count(), 5);
-  await attention.getByText('Paused sale · Clover order HELD0ORDER1').waitFor();
-  await attention.getByText(/mark it Not tracked/).waitFor();
-  await attention.getByText('Paused sale · Entered by hand: Monday market').waitFor();
-  await attention.getByText('A sale didn’t finish · Clover order STUCK0ORDER').waitFor();
-  await attention.getByText('The same sale arrived twice with different details').waitFor();
+  const card = (text) => attention.locator('.sales-attention-item', { hasText: text });
+  await card('Clover order HELD0ORDER1').getByText('An item isn’t linked to a recipe').waitFor();
+  await card('Clover order HELD0ORDER1')
+    .getByText(/mark it Not tracked/)
+    .waitFor();
+  await card('Monday market')
+    .getByText(/By hand ·/)
+    .waitFor();
+  await card('Monday market').getByText('When it was sold needs confirming').waitFor();
+  await card('Clover order STUCK0ORDER').getByText('Stopped part way').waitFor();
+  await card('Arrived twice').getByText('Clover order DONE0ORDER1').waitFor();
+  await card('Put back on stock')
+    .getByText(/Refunded latte\. Check the amounts/)
+    .waitFor();
+  // Try again only where it can help: not for a sale whose time needs confirming.
+  assert.equal(await card('HELD0ORDER1').getByRole('button', { name: 'Try again' }).count(), 1);
+  assert.equal(await card('Monday market').getByRole('button', { name: 'Try again' }).count(), 0);
   // The correction names the product and shows millilitres, not internal amounts.
   await attention.getByText('Whole milk').waitFor();
   assert.equal(await attention.locator('.sales-correction input').inputValue(), '250');
@@ -122,6 +134,9 @@ try {
   await recent.getByText(/changed in Clover/).waitFor();
   await recent.getByText('Nothing to take: only Not tracked items').waitFor();
   await recent.getByText('Dismissed: nothing taken').waitFor();
+  // Sales waiting above aren't repeated under Recent sales.
+  assert.equal(await recent.getByText('HELD0ORDER1').count(), 0, 'Not listed twice');
+  assert.equal(await recent.getByText('Monday market').count(), 0);
   // No internal codes or technical words anywhere on the page.
   const text = await page.locator('main').innerText();
   for (const word of [

@@ -3,6 +3,17 @@
   display: grid;
   gap: 28px;
 }
+.sales-intro {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.sales-why {
+  font-weight: 600;
+  color: #9a6a12;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .sales-why {
+  color: #e6b866;
+}
 .sales-block-head {
   display: flex;
   flex-wrap: wrap;

@@ -53,10 +53,28 @@ assert.equal(
   'Each reason once',
 );
 assert.match(w.nextStepText('unknown_item'), /Not tracked/);
-assert.match(w.nextStepText('before_count_cutoff'), /dismiss/);
-assert.match(w.nextStepText('clover_custom_amount'), /Nothing was taken/);
+assert.equal(
+  w.nextStepText('before_count_cutoff'),
+  'A later count already includes it. Dismiss it.',
+);
+assert.match(w.nextStepText('clover_custom_amount'), /Check it in Clover/);
 assert.equal(w.holdReasonText('recipe_version_not_found'), 'Sold before its recipe was set up');
-assert.match(w.nextStepText('recipe_version_not_found'), /only count for sales after/);
+assert.equal(w.nextStepText('recipe_version_not_found'), 'Dismiss, or enter it again by hand.');
+// Hints stay short: a few words, one sentence or two.
+for (const reason of ['unknown_item', 'opening_count_required', 'clover_custom_amount', 'x'])
+  assert.ok(w.nextStepText(reason).split(' ').length <= 12, reason);
+// Try again shows only where fixing something can help.
+for (const reason of ['unknown_item', 'opening_count_required', 'invalid_quantity', 'x'])
+  assert.equal(w.canTryAgain(reason), true, reason);
+for (const reason of [
+  'before_count_cutoff',
+  'ambiguous_occurrence_time',
+  'recipe_version_not_found',
+  'required_choice_missing',
+  'clover_custom_amount',
+  'unknown_item,before_count_cutoff',
+])
+  assert.equal(w.canTryAgain(reason), false, reason);
 
 for (const [state, reason, text, tone] of [
   ['applied', 'inventory_applied', 'Taken off stock', 'good'],
@@ -74,18 +92,21 @@ for (const [state, reason, text, tone] of [
   assert.deepEqual(w.saleResult(state, reason), { text, tone }, `${state} ${reason}`);
 }
 
-assert.equal(
+assert.deepEqual(
   w.saleSource({ sourceKind: 'native', provider: 'clover', externalReference: '4H2AW0KE5DR9G' }),
-  'Clover order 4H2AW0KE5DR9G',
+  { name: 'Clover order 4H2AW0KE5DR9G', from: 'Clover' },
 );
-assert.equal(
+assert.deepEqual(
   w.saleSource({ sourceKind: 'manual', provider: 'manual', externalReference: 'Monday close' }),
-  'Entered by hand: Monday close',
+  { name: 'Monday close', from: 'By hand' },
 );
-assert.equal(
-  w.saleSource({ sourceKind: 'csv', externalReference: 'Till export' }),
-  'Register file: Till export',
-);
-assert.equal(w.saleSource({ sourceKind: 'bridge', externalReference: '' }), 'Imported');
+assert.deepEqual(w.saleSource({ sourceKind: 'csv', externalReference: 'Till export' }), {
+  name: 'Till export',
+  from: 'File',
+});
+assert.deepEqual(w.saleSource({ sourceKind: 'bridge', externalReference: '' }), {
+  name: 'Imported sales',
+  from: 'Imported',
+});
 assert.equal(w.isUnreadableClover('clover_custom_amount,unknown_item'), true);
 console.log('PASS: sale states, pause reasons and next steps read as plain words.');

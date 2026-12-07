@@ -54,27 +54,43 @@ export function holdReasonText(reasons: string | null | undefined) {
   ].join(' · ');
 }
 
-/** What a manager does next with a paused sale, by its reasons. */
+/** What to do with a paused sale, in a few words, by its reasons. */
 export function nextStepText(reasons: string | null | undefined) {
   const list = (reasons ?? '').split(',').filter(Boolean);
   const has = (...codes: string[]) => list.some((reason) => codes.includes(reason));
-  if (isUnreadableClover(reasons))
-    return 'Nothing was taken from stock. Check the order in Clover, then dismiss it or enter the sale by hand.';
+  if (isUnreadableClover(reasons)) return 'Check it in Clover, then dismiss or enter by hand.';
   if (has('unknown_item', 'unknown_modifier', 'unknown_variation'))
-    return 'Link it to a recipe, or mark it Not tracked, in the box at the top of this page. Then choose Try again.';
+    return 'Link it or mark it Not tracked above, then try again.';
   if (has('opening_count_required', 'inventory_not_configured'))
-    return 'Set up and count the ingredient in Inventory → Stock, then choose Try again.';
-  if (has('before_count_cutoff'))
-    return 'A stock count made after this sale already includes it, so dismiss it unless that count was wrong.';
-  if (has('ambiguous_occurrence_time')) return 'Enter when it was sold, then choose Confirm time.';
+    return 'Count the ingredient in Stock, then try again.';
+  if (has('before_count_cutoff')) return 'A later count already includes it. Dismiss it.';
+  if (has('ambiguous_occurrence_time')) return 'Enter when it was sold.';
   if (has('unit_incompatible', 'unit_unclassified'))
-    return 'Check the recipe’s units in Inventory → Recipes, then choose Try again.';
-  if (has('invalid_quantity')) return 'Count the ingredient, then choose Try again.';
+    return 'Fix the recipe’s units, then try again.';
+  if (has('invalid_quantity')) return 'Count the ingredient, then try again.';
   if (has('recipe_version_not_found', 'modifier_version_not_found'))
-    return 'Recipes only count for sales after they were set up. Dismiss it, or enter the sale by hand if its stock should come off.';
+    return 'Dismiss, or enter it again by hand.';
   if (has('required_choice_missing', 'ambiguous_preparation'))
-    return 'Check the order, enter it by hand with the right choice, then dismiss this one.';
-  return 'Check it, then choose Try again, or Dismiss to take nothing from stock.';
+    return 'Enter it by hand with the choice, then dismiss.';
+  return 'Try again, or dismiss it.';
+}
+
+/** Trying again helps only once something was fixed, not when the sale itself can't apply. */
+export function canTryAgain(reasons: string | null | undefined) {
+  const list = (reasons ?? '').split(',').filter(Boolean);
+  return !(
+    isUnreadableClover(reasons) ||
+    list.some((reason) =>
+      [
+        'before_count_cutoff',
+        'ambiguous_occurrence_time',
+        'recipe_version_not_found',
+        'modifier_version_not_found',
+        'required_choice_missing',
+        'ambiguous_preparation',
+      ].includes(reason),
+    )
+  );
 }
 
 export type SaleTone = 'good' | 'warn' | 'bad' | 'neutral';
@@ -100,7 +116,7 @@ export function saleResult(
   return { text: 'Needs a manager to check it', tone: 'warn' };
 }
 
-/** Where a sale came from, without internal codes. */
+/** A sale's name and where it came from, without internal codes. */
 export function saleSource(event: {
   sourceKind?: string;
   provider?: string;
@@ -108,8 +124,8 @@ export function saleSource(event: {
 }) {
   const reference = event.externalReference ?? '';
   if (event.sourceKind === 'native' || event.provider === 'clover')
-    return `Clover order ${reference.split(':').pop() ?? ''}`.trim();
-  if (event.sourceKind === 'csv') return `Register file: ${reference}`;
-  if (event.sourceKind === 'manual') return `Entered by hand: ${reference}`;
-  return reference ? `Imported: ${reference}` : 'Imported';
+    return { name: `Clover order ${reference.split(':').pop() ?? ''}`.trim(), from: 'Clover' };
+  if (event.sourceKind === 'csv') return { name: reference || 'Register file', from: 'File' };
+  if (event.sourceKind === 'manual') return { name: reference || 'Sales', from: 'By hand' };
+  return { name: reference || 'Imported sales', from: 'Imported' };
 }

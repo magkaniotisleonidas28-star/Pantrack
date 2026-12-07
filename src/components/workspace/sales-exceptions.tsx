@@ -11,7 +11,13 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import type { RecipeVersionView, ModifierVersionView } from '@/lib/inventory-management-contract';
 import { curatedUnit, formatCanonical, toCanonical } from '@/lib/inventory-quantities';
-import { holdReasonText, nextStepText, saleResult, saleSource } from '@/lib/sales-hold-labels';
+import {
+  canTryAgain,
+  holdReasonText,
+  nextStepText,
+  saleResult,
+  saleSource,
+} from '@/lib/sales-hold-labels';
 import './sales-review.css';
 
 export type SaleEvent = {
@@ -86,9 +92,9 @@ export function SaleRow({ event, children }: { event: SaleEvent; children?: Reac
   return (
     <li className="sale-row">
       <div>
-        <strong>{saleSource(event)}</strong>
+        <strong>{saleSource(event).name}</strong>
         <small>
-          {when(event.occurredAt)}
+          {saleSource(event).from} · {when(event.occurredAt)}
           {(event.revision ?? 1) > 1 ? ' · changed in Clover' : ''}
         </small>
       </div>
@@ -182,9 +188,9 @@ export default function SalesExceptions({
       if (!response.ok) throw new Error(result.error || 'That didn’t work. Try again.');
       setNotice(
         result.recovery === 'applied'
-          ? 'Checked: it was already taken off stock, and nothing was taken twice.'
+          ? 'Already taken off stock. Nothing was taken twice.'
           : result.recovery === 'not_applied'
-            ? 'Checked: nothing was taken off stock yet. Choose Try again to take it.'
+            ? 'Not taken off stock yet. Try again.'
             : result.recovery === 'already_complete'
               ? 'This sale was already done.'
               : 'Saved.',
@@ -285,11 +291,17 @@ export default function SalesExceptions({
     conflicts = (data?.conflicts ?? []).filter((c) => !c.resolved),
     corrections = (data?.corrections ?? []).filter((c) => c.status === 'pending'),
     dismissed = events.filter((e) => e.state === 'dismissed'),
-    recent = showAll ? events : events.slice(0, 10),
+    // Sales listed under "Needs your attention" aren't repeated below.
+    settled = events.filter((e) => !attention.includes(e)),
+    recent = showAll ? settled : settled.slice(0, 10),
     waiting = attention.length + conflicts.length + corrections.length;
 
   return (
     <section className="sales-entry sales-review">
+      <p className="sales-intro">
+        Each sale takes its recipe’s ingredients off stock. Paused sales take nothing until they’re
+        sorted out.
+      </p>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -311,34 +323,31 @@ export default function SalesExceptions({
             <p className="muted">Loading…</p>
           ) : !waiting ? (
             <p className="sales-clear">
-              <CircleCheck size={18} aria-hidden="true" /> Every sale is taken care of.
+              <CircleCheck size={18} aria-hidden="true" /> Nothing to sort out.
             </p>
           ) : (
             <ul className="sales-attention">
               {attention.map((item) => (
                 <li key={item.eventKey} className="sales-attention-item">
                   <div className="sales-attention-text">
-                    <strong>
-                      {item.state === 'held' ? 'Paused sale' : 'A sale didn’t finish'}
-                      {' · '}
-                      {saleSource(item)}
-                    </strong>
-                    <small>{when(item.occurredAt)}</small>
-                    {item.state === 'held' ? (
-                      <>
-                        <span>{holdReasonText(item.lastReason)}.</span>
-                        <span className="sales-next">{nextStepText(item.lastReason)}</span>
-                      </>
-                    ) : stalled(item) ? (
-                      <span className="sales-next">
-                        It stopped part way. Choose Check, and Pantrack finds out whether it was
-                        taken off stock, without taking anything twice.
-                      </span>
-                    ) : (
-                      <span className="sales-next">
-                        Nothing was taken from stock. Choose Try again.
-                      </span>
-                    )}
+                    <strong>{saleSource(item).name}</strong>
+                    <small>
+                      {saleSource(item).from} · {when(item.occurredAt)}
+                    </small>
+                    <span className="sales-why">
+                      {item.state === 'held'
+                        ? holdReasonText(item.lastReason)
+                        : stalled(item)
+                          ? 'Stopped part way'
+                          : 'Didn’t finish'}
+                    </span>
+                    <span className="sales-next">
+                      {item.state === 'held'
+                        ? nextStepText(item.lastReason)
+                        : stalled(item)
+                          ? 'Check whether it was taken off stock.'
+                          : 'Nothing was taken. Try again.'}
+                    </span>
                   </div>
                   <div className="sales-actions">
                     {stalled(item) && (
@@ -387,13 +396,15 @@ export default function SalesExceptions({
                       )}
                     {item.state === 'held' && (
                       <>
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void act({ action: 'replay', eventKey: item.eventKey })}
-                        >
-                          Try again
-                        </Button>
+                        {canTryAgain(item.lastReason) && (
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void act({ action: 'replay', eventKey: item.eventKey })}
+                          >
+                            Try again
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
@@ -410,11 +421,13 @@ export default function SalesExceptions({
               {conflicts.map((conflict) => (
                 <li key={conflict.conflictId} className="sales-attention-item">
                   <div className="sales-attention-text">
-                    <strong>The same sale arrived twice with different details</strong>
+                    <strong>
+                      {saleSource(events.find((e) => e.eventKey === conflict.eventKey) ?? {}).name}
+                    </strong>
                     <small>{when(conflict.receivedAt)}</small>
+                    <span className="sales-why">Arrived twice with different details</span>
                     <span className="sales-next">
-                      Only the first was used, so nothing was taken twice. Dismiss this once you’ve
-                      checked the sale.
+                      Only the first was used. Dismiss once checked.
                     </span>
                   </div>
                   <div className="sales-actions">
@@ -434,10 +447,18 @@ export default function SalesExceptions({
               {corrections.map((correction) => (
                 <li key={correction.correctionId} className="sales-attention-item">
                   <div className="sales-attention-text">
-                    <strong>Stock correction to confirm</strong>
-                    <span>{correction.reason}</span>
+                    <strong>
+                      {
+                        saleSource(events.find((e) => e.eventKey === correction.eventKey) ?? {})
+                          .name
+                      }
+                    </strong>
+                    <span className="sales-why">Put back on stock</span>
                     <span className="sales-next">
-                      Check each amount to put back on stock, then confirm. It’s all saved at once.
+                      {correction.reason && correction.reason !== REVIEWED
+                        ? correction.reason + '. '
+                        : ''}
+                      Check the amounts, then confirm.
                     </span>
                     <div className="sales-correction">
                       {correction.items.map((item) => (
@@ -518,10 +539,7 @@ export default function SalesExceptions({
 
         {canManage && entering && (
           <form className="sales-hand" onSubmit={enterSales}>
-            <p className="muted">
-              For sales that didn’t come from Clover. Pantrack takes each item’s ingredients off
-              stock.
-            </p>
+            <p className="muted">For sales not in Clover.</p>
             <div className="sales-hand-row">
               <label>
                 A name for these sales
@@ -532,7 +550,7 @@ export default function SalesExceptions({
                   value={reference}
                   onChange={(e) => setReference(e.target.value)}
                 />
-                <small>Each name is used once, so the same sales are never counted twice.</small>
+                <small>Use a new name each time.</small>
               </label>
               <label>
                 When they were sold
@@ -546,7 +564,7 @@ export default function SalesExceptions({
             </div>
             {source === 'recipe_csv' ? (
               <>
-                <p>From the file (any missing choices are paused for review):</p>
+                <p>From the file:</p>
                 <ul className="sales-file">
                   {recipes
                     .filter((r) => quantities[r.recipeId])
@@ -661,7 +679,7 @@ export default function SalesExceptions({
                     </div>
                   );
                 })}
-                <p className="muted">Use a separate line for each milk or other choice.</p>
+                <p className="muted">One line per milk or other choice.</p>
                 <div className="sales-hand-buttons">
                   <Button
                     type="button"
@@ -747,9 +765,7 @@ export default function SalesExceptions({
             )}
           </>
         ) : (
-          <p className="muted">
-            No sales yet. With Clover connected they appear here within 10 minutes of each sale.
-          </p>
+          <p className="muted">No sales yet.</p>
         )}
       </section>
 
@@ -757,8 +773,7 @@ export default function SalesExceptions({
         <details className="sales-block sales-dismissed">
           <summary>Dismissed sales ({dismissed.length})</summary>
           <p className="muted">
-            Nothing was taken from stock for these. Taking one off stock now uses today’s recipes
-            and counts, so check it first.
+            Nothing was taken for these. Check one before taking it off stock.
           </p>
           <ul className="sales-list">
             {dismissed.map((item) => (

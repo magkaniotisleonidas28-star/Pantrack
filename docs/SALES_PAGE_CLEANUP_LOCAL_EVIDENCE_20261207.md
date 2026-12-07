@@ -96,6 +96,28 @@ stock should come off." [`tests/sale-words.mjs`](../tests/sale-words.mjs)
 checks both. After this change `pnpm typecheck`, `pnpm test` (210 test suites),
 `pnpm build` and `pnpm sales:check` were run again and passed.
 
+## Owner feedback on the preview, round 1
+
+The owner found the page hard to follow and too wordy in places, for example
+"Recipes only count for sales after they were set up. Dismiss it, or enter the
+sale by hand if its stock should come off." Changes:
+
+- One line at the top says what the page is: "Each sale takes its recipe's
+  ingredients off stock. Paused sales take nothing until they're sorted out."
+- Each card is the sale's name, then where it came from and when ("By hand ·
+  Mon, Dec 7, 2:53 PM"), then the reason in bold, then a hint of a few words
+  ("Dismiss, or enter it again by hand."). Hints are at most 12 words.
+- **Try again** is shown only where fixing something can help, not for a sale
+  made before its recipe, before a later count, with its time to confirm, with
+  a missing choice or unreadable from Clover.
+- Paused sales aren't repeated under Recent sales.
+- Shorter wording throughout ("Nothing to sort out.", "For sales not in
+  Clover.", "Use a new name each time.").
+
+The tests check the hint length, when Try again shows, that paused sales
+aren't listed twice, and the new card wording. Full results are in the table
+above, from the run after this round.
+
 ## Not covered here
 
 - What was in each sale (items and options) isn't shown yet; the sales list
