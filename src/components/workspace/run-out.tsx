@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { staffTaskHeaders } from '@/lib/staff-task';
 import { PackageX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,7 @@ async function load(companyId: string): Promise<Listing | null> {
 async function send(body: Record<string, unknown>) {
   const response = await fetch('/api/inventory/run-out', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...staffTaskHeaders() },
     body: JSON.stringify(body),
   });
   const result = (await response.json().catch(() => ({}))) as {
@@ -50,13 +51,22 @@ const when = (iso: string) =>
 export function RunOutButton({
   companyId,
   products,
+  open: openProp,
+  onOpenChange,
+  hideButton = false,
 }: {
   companyId: string;
   products: ProductName[];
+  /** Opened from elsewhere, such as a tablet tile; give a new key for each opening. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideButton?: boolean;
 }) {
   const [listing, setListing] = useState<Listing | null>(null);
-  const [open, setOpen] = useState(false),
-    [search, setSearch] = useState(''),
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (value: boolean) => (onOpenChange ? onOpenChange(value) : setOpenState(value));
+  const [search, setSearch] = useState(''),
     [productId, setProductId] = useState(''),
     [note, setNote] = useState(''),
     [busy, setBusy] = useState(false),
@@ -119,16 +129,18 @@ export function RunOutButton({
   }
   return (
     <>
-      <Button
-        className="waste-entry-button run-out-button"
-        type="button"
-        variant="outline"
-        aria-label="We ran out"
-        onClick={start}
-      >
-        <PackageX size={16} />
-        <span className="waste-entry-label">We ran out</span>
-      </Button>
+      {!hideButton && (
+        <Button
+          className="waste-entry-button run-out-button"
+          type="button"
+          variant="outline"
+          aria-label="We ran out"
+          onClick={start}
+        >
+          <PackageX size={16} />
+          <span className="waste-entry-label">We ran out</span>
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
         <DialogContent className="run-out-dialog">
           <DialogTitle>What ran out?</DialogTitle>

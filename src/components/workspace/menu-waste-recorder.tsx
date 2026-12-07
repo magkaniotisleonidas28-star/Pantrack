@@ -37,7 +37,7 @@ type Held = {
     sourceId: string;
 };
 const itemKey = (i: Pick<MenuWasteItem, 'kind' | 'id'>) => JSON.stringify([i.kind, i.id]);
-function MenuWasteRecorderClient({ companyId, email, role, page, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange }: {
+function MenuWasteRecorderClient({ companyId, email, role, page, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange, onClosed }: {
     companyId: string;
     email: string;
     role: string;
@@ -52,6 +52,8 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
     onSection?: (v: WasteSection) => void;
     /** Lets the side menu show how many entries need review. */
     onHeldCountChange?: (count: number) => void;
+    /** The recording sheet closed (the café tablet ends the task then). */
+    onClosed?: () => void;
 }) {
     const storage = wasteStorageKey(companyId, email) + ':menu';
     const [restored] = useState(() => recoverMenuWaste(storage, companyId));
@@ -142,7 +144,7 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
     } if (dirty) {
         setDiscard(true);
         return;
-    } setOpen(false); reset(); }
+    } setOpen(false); reset(); onClosed?.(); }
     function markAmbiguous(attempt: Pending) {
         const uncertain:Pending={...attempt,ambiguous:true};
         setPending(uncertain);

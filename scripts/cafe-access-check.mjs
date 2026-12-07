@@ -158,6 +158,56 @@ try {
   await laptop.getByText(/On: the tablet asks/).waitFor();
   await shot(laptop, '16-laptop-staff-names');
 
+  // --- The café tablet's staff screen: tiles, "Who's this?", and recipes and stock.
+  await tablet.keyboard.press('Escape');
+  await tablet.goto(origin + '/', { waitUntil: 'load' });
+  await tablet.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  await tablet.getByText('You’ll be asked for your name as each task starts.').waitFor();
+  await noSideways(tablet, 'tablet staff home');
+  await shot(tablet, '17-tablet-staff-home');
+  // We ran out asks who it is, and the tapped name goes with the report.
+  await tablet.route('**/api/inventory/run-out?*', (route) =>
+    route.fulfill({ json: { open: [], stocked: ['sample-0'] } }),
+  );
+  const tappedNames = [];
+  tablet.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/inventory/run-out'))
+      tappedNames.push(r.headers()['x-pantrack-staff-name'] ?? null);
+  });
+  await tablet.locator('.staff-tile', { hasText: 'We ran out' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await shot(tablet, '18-tablet-who');
+  await tablet.getByRole('button', { name: 'Maria' }).click();
+  await tablet.getByRole('heading', { name: 'What ran out?' }).waitFor();
+  await tablet.getByText('Whole milk').click();
+  await tablet.getByRole('button', { name: 'Report it' }).click();
+  await tablet.waitForFunction(() => document.querySelector('.run-out-form [role]'));
+  assert.equal(tappedNames.length, 1);
+  assert.match(tappedNames[0], /^[0-9a-f-]{36}$/, 'The tapped name went with the report');
+  await tablet.keyboard.press('Escape');
+  // Skip sends "skip"; and the next task asks again.
+  await tablet.locator('.staff-tile', { hasText: 'We ran out' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await tablet.getByRole('button', { name: 'Skip' }).click();
+  await tablet.getByText('Whole milk').click();
+  await tablet.getByRole('button', { name: 'Report it' }).click();
+  await tablet.waitForFunction(() => document.querySelectorAll('.run-out-form [role]').length);
+  assert.deepEqual(tappedNames.slice(1), ['skip']);
+  await tablet.keyboard.press('Escape');
+  await tablet.unroute('**/api/inventory/run-out?*');
+  // Recipes and Stock, with no prices anywhere on the screen.
+  await tablet.locator('.staff-tile', { hasText: 'Stock' }).click();
+  await tablet.getByRole('heading', { level: 1, name: 'Stock' }).waitFor();
+  await tablet.getByText('Whole milk').waitFor();
+  assert.doesNotMatch(await tablet.locator('main').innerText(), /\$\d/, 'No prices shown');
+  await tablet.getByLabel('Search stock').fill('oat');
+  assert.equal(await tablet.locator('.staff-stock li').count(), 1);
+  await shot(tablet, '19-tablet-stock');
+  await tablet.getByRole('button', { name: 'Home' }).click();
+  await tablet.locator('.staff-tile', { hasText: 'Recipes' }).click();
+  await tablet.getByRole('heading', { level: 1, name: 'Recipes' }).waitFor();
+  await tablet.getByRole('button', { name: 'Home' }).click();
+
   // --- A forgotten Owner PIN is reset through the café's email, not the password.
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('button', { name: 'Forgot the Owner PIN?' }).click();
@@ -201,6 +251,9 @@ try {
   await phone.getByRole('button', { name: 'Set up this device' }).click();
   await level(phone).waitFor();
   assert.equal(await level(phone).textContent(), 'Staff', 'The password alone opens Staff');
+  await phone.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  await noSideways(phone, 'phone staff home');
+  await shot(phone, '20-phone-staff-home');
   await phone.getByRole('button', { name: 'Unlock' }).click();
   await phone.getByRole('heading', { name: 'Enter a PIN' }).waitFor();
   await noSideways(phone, 'phone PIN pad');

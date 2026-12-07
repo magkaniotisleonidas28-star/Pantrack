@@ -1,18 +1,398 @@
 'use client';
-import type {ReactNode} from 'react';
-import {useEffect,useState} from 'react';
+// The staff screen, made for a café tablet first (decision 0013, step S4c): big tiles for
+// Record waste, We ran out, Count a delivery, Recipes and Stock, usable with one hand. When
+// staff names are on, tasks start with "Who's this?" (or Skip); the name goes with that
+// task's entries only. Staff are never sent prices (S4a), so none can show here.
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Moon,
+  Package,
+  PackageX,
+  Search,
+  Sun,
+  Trash2,
+  Truck,
+  UserRound,
+} from 'lucide-react';
 import MenuWasteRecorder from './menu-waste-recorder';
 import StaffDeliveries from './delivery-count';
-import {RunOutButton} from './run-out';
-import {useWorkspaceTheme} from './workspace-theme';
-import {Button} from '@/components/ui/button';
-import {Moon,Sun,Trash2} from 'lucide-react';
-export default function EmployeeWorkspace({companyId,email,onDirtyChange,deviceControl}:{companyId:string;email:string;onDirtyChange:(dirty:boolean)=>void;deviceControl?:ReactNode}){
-  const [refresh,setRefresh]=useState(0),[page,setPage]=useState<'inventory'|'waste'|'deliveries'>('inventory'),[deliveriesEnabled,setDeliveriesEnabled]=useState(false),[wasteEnabled,setWasteEnabled]=useState(false),[wasteLaunch,setWasteLaunch]=useState(0);
-  const {theme,toggleTheme}=useWorkspaceTheme();
-  // Deliveries appear only while the fictional cart preview serves them (off by default).
-  useEffect(()=>{let live=true;fetch('/api/po-cart-deliveries?'+new URLSearchParams({companyId,view:'staff'}),{cache:'no-store'}).then(r=>{if(live)setDeliveriesEnabled(r.ok);},()=>{});return()=>{live=false;};},[companyId]);
-  const [data,setData]=useState<{products:{id:string;name:string;pack:string}[];records:{productId:string;onHand:number;settings:{unit:string}}[];recipes:{id:string;name:string;ingredients:{productId:string;quantity:number;unit:string}[]}[];events:{state:string;occurredAt:string}[]}|null>(null),[error,setError]=useState('');
-  useEffect(()=>{let live=true;async function load(){try{const values=await Promise.all(['workspace','inventory','sales','sales/events'].map(async name=>{const r=await fetch('/api/'+name+'?companyId='+encodeURIComponent(companyId));const d=await r.json() as NonNullable<typeof data> & {error?:string};if(!r.ok)throw new Error(d.error);return d;}));if(live)setData({products:values[0].products,records:values[1].records,recipes:values[2].recipes,events:values[3].events||[]});}catch(e){if(live)setError((e as Error).message);}}void load();return()=>{live=false;};},[companyId,refresh]);
-  return <main className="employee-workspace" data-workspace-theme={theme}><nav className="employee-section-nav" aria-label="Workspace sections"><Button variant="outline" aria-current={page==='inventory'?'page':undefined} onClick={()=>setPage('inventory')}>Inventory</Button>{wasteEnabled&&<Button variant="outline" aria-current={page==='waste'?'page':undefined} onClick={()=>setPage('waste')}>Waste</Button>}{deliveriesEnabled&&<Button variant="outline" aria-current={page==='deliveries'?'page':undefined} onClick={()=>setPage('deliveries')}>Deliveries</Button>}</nav><div className="employee-waste-actions">{deviceControl}<Button className="waste-entry-button" variant="outline" disabled={!wasteEnabled} onClick={()=>setWasteLaunch(n=>n+1)}><Trash2 size={16}/>Record waste</Button><RunOutButton companyId={companyId} products={data?.products??[]}/><Button type="button" variant="outline" aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'} onClick={toggleTheme}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</Button></div><MenuWasteRecorder companyId={companyId} email={email} role="employee" page={page==='waste'} launchCount={wasteLaunch} refreshKey={refresh} onSection={()=>setPage('waste')} onEnabledChange={setWasteEnabled} onDirtyChange={onDirtyChange} onSaved={()=>setRefresh(n=>n+1)}/>{page==='deliveries'&&<StaffDeliveries companyId={companyId}/>}{page==='inventory'&&<><h1>Company inventory, recipes & sales</h1><p>You can record café-item or ingredient waste when enabled. Counts, setup, and purchasing require a manager.</p>{error&&<p role="alert">{error}</p>}{!data&&!error&&<p>Loading…</p>}<h2>Catalog & stock</h2>{data?.products.map(p=>{const r=data.records.find(r=>r.productId===p.id);return <p key={p.id}><strong>{p.name}</strong> — {p.pack} — {r?r.onHand+' '+r.settings.unit:'No opening count'}</p>;})}<h2>Recipes</h2>{data?.recipes.map(r=><section key={r.id}><h3>{r.name}</h3>{r.ingredients.map(i=><p key={i.productId}>{data.products.find(p=>p.id===i.productId)?.name||i.productId}: {i.quantity} {i.unit}</p>)}</section>)}<h2>Recent sales status</h2>{data?.events.map((event,index)=><p key={index}><strong>{event.state}</strong> — {new Date(event.occurredAt).toLocaleString()}</p>)}{data&&!data.events.length&&<p>No exact sales events yet.</p>}</>}<a href="/auth/signout">Sign out</a></main>;
+import { RunOutButton } from './run-out';
+import { useWorkspaceTheme } from './workspace-theme';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { endStaffTask, startStaffTask } from '@/lib/staff-task';
+import './staff-home.css';
+
+type Product = { id: string; name: string; pack: string };
+type StockRecord = { productId: string; onHand: number; settings: { unit: string } };
+type Recipe = {
+  id: string;
+  name: string;
+  ingredients: { productId: string; quantity: number; unit: string }[];
+};
+type Data = { products: Product[]; records: StockRecord[]; recipes: Recipe[] };
+type Names = { enabled: boolean; names: { id: string; name: string }[] };
+type View = 'home' | 'recipes' | 'stock' | 'deliveries';
+type Task = 'waste' | 'run-out' | 'deliveries';
+
+/** "Who's this?": big name buttons and Skip. Nothing is remembered for the next person. */
+function WhoIsThis({
+  names,
+  open,
+  onPick,
+  onCancel,
+}: {
+  names: Names['names'];
+  open: boolean;
+  onPick: (tapped: string) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+      <DialogContent className="who-dialog">
+        <DialogTitle>Who’s this?</DialogTitle>
+        <DialogDescription>Tap your name so your manager knows who recorded it.</DialogDescription>
+        <div className="who-names">
+          {names.map((n) => (
+            <button type="button" key={n.id} onClick={() => onPick(n.id)}>
+              {n.name}
+            </button>
+          ))}
+        </div>
+        <Button type="button" variant="ghost" className="who-skip" onClick={() => onPick('skip')}>
+          Skip
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Tile({
+  icon,
+  label,
+  hint,
+  disabled,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="staff-tile" disabled={disabled} onClick={onClick}>
+      <span className="staff-tile-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <strong>{label}</strong>
+      <span className="staff-tile-hint">{hint}</span>
+    </button>
+  );
+}
+
+export default function EmployeeWorkspace({
+  companyId,
+  companyName,
+  email,
+  onDirtyChange,
+  deviceControl,
+}: {
+  companyId: string;
+  companyName?: string;
+  email: string;
+  onDirtyChange: (dirty: boolean) => void;
+  deviceControl?: ReactNode;
+}) {
+  const { theme, toggleTheme } = useWorkspaceTheme();
+  const [view, setView] = useState<View>('home'),
+    [refresh, setRefresh] = useState(0),
+    [data, setData] = useState<Data | null>(null),
+    [error, setError] = useState(''),
+    [names, setNames] = useState<Names>({ enabled: false, names: [] }),
+    [wasteEnabled, setWasteEnabled] = useState(false),
+    [deliveriesEnabled, setDeliveriesEnabled] = useState(false),
+    [wasteLaunch, setWasteLaunch] = useState(0),
+    [runOutLaunch, setRunOutLaunch] = useState(0),
+    [runOutOpen, setRunOutOpen] = useState(false),
+    [asking, setAsking] = useState<Task | null>(null),
+    [search, setSearch] = useState('');
+  // Stock, recipes and the name list; deliveries only while the cart preview serves them.
+  useEffect(() => {
+    let live = true;
+    const get = async <T,>(path: string) => {
+      const response = await fetch(path, { cache: 'no-store' });
+      const body = (await response.json()) as T & { error?: string };
+      if (!response.ok) throw new Error(body.error || 'Couldn’t load. Try again.');
+      return body;
+    };
+    const id = encodeURIComponent(companyId);
+    Promise.all([
+      get<{ products: Product[] }>('/api/workspace?companyId=' + id),
+      get<{ records: StockRecord[] }>('/api/inventory?companyId=' + id),
+      get<{ recipes: Recipe[] }>('/api/sales?companyId=' + id),
+      get<Names>('/api/staff-names?companyId=' + id),
+    ])
+      .then(([workspace, inventory, sales, staff]) => {
+        if (!live) return;
+        setData({
+          products: workspace.products,
+          records: inventory.records ?? [],
+          recipes: sales.recipes ?? [],
+        });
+        setNames({ enabled: staff.enabled, names: staff.names });
+        setError('');
+      })
+      .catch((e: Error) => {
+        if (live) setError(e.message);
+      });
+    fetch('/api/po-cart-deliveries?' + new URLSearchParams({ companyId, view: 'staff' }), {
+      cache: 'no-store',
+    }).then(
+      (response) => {
+        if (live) setDeliveriesEnabled(response.ok);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [companyId, refresh]);
+
+  const askNames = names.enabled && names.names.length > 0;
+  function begin(task: Task, tapped: string | null) {
+    startStaffTask(tapped);
+    setAsking(null);
+    if (task === 'waste') setWasteLaunch((n) => n + 1);
+    else if (task === 'run-out') {
+      setRunOutLaunch((n) => n + 1);
+      setRunOutOpen(true);
+    } else setView('deliveries');
+  }
+  function start(task: Task) {
+    endStaffTask();
+    if (askNames) setAsking(task);
+    else begin(task, null);
+  }
+  function go(next: View) {
+    // Leaving a task ends it, so the next person is asked again.
+    endStaffTask();
+    setSearch('');
+    setView(next);
+  }
+  const product = (id: string) => data?.products.find((p) => p.id === id);
+  const match = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
+
+  return (
+    <main className="staff-home" data-workspace-theme={theme}>
+      <header className="staff-home-top">
+        <div className="staff-home-cafe">
+          <strong>{companyName ?? 'Your café'}</strong>
+        </div>
+        <div className="staff-home-actions">
+          {deviceControl}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}{' '}
+          <button type="button" className="staff-retry" onClick={() => setRefresh((n) => n + 1)}>
+            Try again
+          </button>
+        </p>
+      )}
+
+      {view === 'home' && (
+        <section aria-labelledby="staff-home-title">
+          <h1 id="staff-home-title">What do you need to do?</h1>
+          <div className="staff-tiles">
+            <Tile
+              icon={<Trash2 size={28} />}
+              label="Record waste"
+              hint="Something thrown away, spoiled or dropped"
+              disabled={!wasteEnabled}
+              onClick={() => start('waste')}
+            />
+            <Tile
+              icon={<PackageX size={28} />}
+              label="We ran out"
+              hint="Tell a manager something is gone"
+              disabled={!data}
+              onClick={() => start('run-out')}
+            />
+            {deliveriesEnabled && (
+              <Tile
+                icon={<Truck size={28} />}
+                label="Count a delivery"
+                hint="Check what arrived"
+                onClick={() => start('deliveries')}
+              />
+            )}
+            <Tile
+              icon={<BookOpen size={28} />}
+              label="Recipes"
+              hint="How each drink and item is made"
+              onClick={() => go('recipes')}
+            />
+            <Tile
+              icon={<Package size={28} />}
+              label="Stock"
+              hint="What we have on the shelf"
+              onClick={() => go('stock')}
+            />
+          </div>
+          {askNames && (
+            <p className="staff-names-note">
+              <UserRound size={16} aria-hidden="true" /> You’ll be asked for your name as each task
+              starts.
+            </p>
+          )}
+        </section>
+      )}
+
+      {view !== 'home' && (
+        <div className="staff-view-top">
+          <Button type="button" variant="outline" className="staff-back" onClick={() => go('home')}>
+            <ArrowLeft size={18} aria-hidden="true" />
+            Home
+          </Button>
+          {(view === 'recipes' || view === 'stock') && (
+            <label className="staff-search">
+              <Search size={18} aria-hidden="true" />
+              <Input
+                aria-label={view === 'recipes' ? 'Search recipes' : 'Search stock'}
+                placeholder={view === 'recipes' ? 'Search recipes…' : 'Search stock…'}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          )}
+        </div>
+      )}
+
+      {view === 'recipes' && (
+        <section aria-labelledby="staff-recipes-title">
+          <h1 id="staff-recipes-title">Recipes</h1>
+          {!data ? (
+            <p role="status">Loading…</p>
+          ) : (
+            <div className="staff-cards">
+              {data.recipes
+                .filter((r) => match(r.name))
+                .map((recipe) => (
+                  <article className="staff-card" key={recipe.id}>
+                    <h2>{recipe.name}</h2>
+                    <ul>
+                      {recipe.ingredients.map((i) => (
+                        <li key={i.productId}>
+                          <span>{product(i.productId)?.name ?? 'An ingredient'}</span>
+                          <strong>
+                            {i.quantity.toLocaleString()} {i.unit}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                ))}
+              {!data.recipes.some((r) => match(r.name)) && (
+                <p className="staff-empty">
+                  {data.recipes.length ? 'No recipe matches.' : 'No recipes yet.'}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {view === 'stock' && (
+        <section aria-labelledby="staff-stock-title">
+          <h1 id="staff-stock-title">Stock</h1>
+          {!data ? (
+            <p role="status">Loading…</p>
+          ) : (
+            <ul className="staff-stock">
+              {data.products
+                .filter((p) => match(p.name))
+                .map((p) => {
+                  const record = data.records.find((r) => r.productId === p.id);
+                  return (
+                    <li key={p.id}>
+                      <div>
+                        <strong>{p.name}</strong>
+                        <span>{p.pack}</span>
+                      </div>
+                      <span className="staff-stock-amount">
+                        {record
+                          ? `${record.onHand.toLocaleString()} ${record.settings.unit}`
+                          : 'Not counted yet'}
+                      </span>
+                    </li>
+                  );
+                })}
+              {!data.products.some((p) => match(p.name)) && (
+                <li className="staff-empty">No product matches.</li>
+              )}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {view === 'deliveries' && (
+        <section aria-label="Count a delivery">
+          <StaffDeliveries companyId={companyId} />
+        </section>
+      )}
+
+      <MenuWasteRecorder
+        companyId={companyId}
+        email={email}
+        role="employee"
+        page={false}
+        launchCount={wasteLaunch}
+        refreshKey={refresh}
+        onEnabledChange={setWasteEnabled}
+        onDirtyChange={onDirtyChange}
+        onSaved={() => setRefresh((n) => n + 1)}
+        onClosed={endStaffTask}
+      />
+      {runOutLaunch > 0 && (
+        <RunOutButton
+          key={runOutLaunch}
+          companyId={companyId}
+          products={data?.products ?? []}
+          hideButton
+          open={runOutOpen}
+          onOpenChange={(open) => {
+            setRunOutOpen(open);
+            if (!open) endStaffTask();
+          }}
+        />
+      )}
+      <WhoIsThis
+        names={names.names}
+        open={asking !== null}
+        onPick={(tapped) => asking && begin(asking, tapped)}
+        onCancel={() => setAsking(null)}
+      />
+
+      <footer className="staff-home-footer">
+        <span>{email.split('@')[0]}</span>
+        <a href="/auth/signout">Sign out</a>
+      </footer>
+    </main>
+  );
 }

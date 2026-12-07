@@ -238,7 +238,8 @@ export default function CompanyPortal({ email }: { email: string }) {
     );
   return (
     <>
-      {!headerControls && (
+      {/* A café device shows its café in the staff screen's own header. */}
+      {!headerControls && !session.device && (
         <div className="company-bar">
           <div className="company-control">
             <Building2 size={19} />
@@ -314,6 +315,7 @@ export default function CompanyPortal({ email }: { email: string }) {
             <EmployeeWorkspace
               key={active}
               companyId={active}
+              companyName={current.name}
               email={email}
               onDirtyChange={setDirty}
               deviceControl={deviceControl}

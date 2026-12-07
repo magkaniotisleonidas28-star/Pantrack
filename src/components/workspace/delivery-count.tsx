@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {staffTaskHeaders} from '@/lib/staff-task';
 import {useRequestScope} from '@/hooks/use-request-scope';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -12,7 +13,7 @@ export type CountableOrder=Awaited<ReturnType<D1PoCartDeliveries['staff']>>['ord
 export class DeliveryRequestError extends Error {constructor(message:string,public status:number,public uncertain=false){super(message);}}
 export async function deliveryRequest<T>(query:Record<string,string>|null,body?:Record<string,unknown>):Promise<T>{
   const r=await fetch(body?'/api/po-cart-deliveries':`/api/po-cart-deliveries?${new URLSearchParams(query??{})}`,
-    body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+    body?{method:'POST',headers:{'Content-Type':'application/json',...staffTaskHeaders()},body:JSON.stringify(body)}:{cache:'no-store'});
   const data=await r.json().catch(()=>({})) as T&{error?:string;uncertain?:boolean;code?:string};
   if(!r.ok)throw new DeliveryRequestError(data.error??'Could not load deliveries.',r.status,!!data.uncertain||data.code==='storage_failure');
   return data;

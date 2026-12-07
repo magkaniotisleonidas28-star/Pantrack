@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Staff tablet screens (S4c) — 2026-12-07
+
+The staff screen is rebuilt for a café tablet: big tiles for Record waste, We
+ran out, Count a delivery (while deliveries are on), Recipes and Stock, with the
+level and Unlock at the top. When names are on, each task starts with "Who's
+this?" (big name buttons and Skip), and that name goes with the task's entries
+only. Recipes and Stock have search and no prices
+([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md)). No migration. On the
+development site for the owner's preview.
+
 ## Staff names (S4b) — 2026-12-07
 
 Managers and the owner keep a list of staff names (Settings → Staff names); the
