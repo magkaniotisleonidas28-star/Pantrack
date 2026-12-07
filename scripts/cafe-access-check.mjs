@@ -195,6 +195,65 @@ try {
   assert.deepEqual(tappedNames.slice(1), ['skip']);
   await tablet.keyboard.press('Escape');
   await tablet.unroute('**/api/inventory/run-out?*');
+  // On a device set to dark mode the staff screen keeps Pantrack's own colours: light
+  // unless Pantrack's dark mode is chosen (it used to take the device's near-black).
+  const darkDevice = await (
+    await browser.newContext({
+      ignoreHTTPSErrors: true,
+      colorScheme: 'dark',
+      storageState: await tablet.context().storageState(),
+      viewport: { width: 820, height: 1180 },
+    })
+  ).newPage();
+  darkDevice.on('pageerror', (error) => problems.push(error.message));
+  await darkDevice.goto(origin + '/', { waitUntil: 'load' });
+  await darkDevice.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  const colours = () =>
+    darkDevice.evaluate(() => {
+      const main = document.querySelector('main.staff-home');
+      const style = getComputedStyle(main);
+      const tile = main.querySelector('.staff-tile');
+      return [
+        style.backgroundColor,
+        getComputedStyle(main.querySelector('h1')).color,
+        getComputedStyle(tile).backgroundColor,
+        getComputedStyle(tile.querySelector('strong')).color,
+      ];
+    });
+  assert.deepEqual(
+    await colours(),
+    ['rgb(240, 242, 241)', 'rgb(23, 44, 38)', 'rgb(255, 255, 255)', 'rgb(23, 44, 38)'],
+    'Pantrack light: light page, white tiles, dark text',
+  );
+  await shot(darkDevice, '21-dark-device-pantrack-light');
+  await darkDevice.getByRole('button', { name: 'Switch to dark mode' }).click();
+  assert.deepEqual(
+    await colours(),
+    ['rgb(11, 23, 17)', 'rgb(234, 243, 236)', 'rgb(29, 42, 35)', 'rgb(234, 243, 236)'],
+    'Pantrack dark: dark page, dark-green tiles, light text',
+  );
+  // Buttons fade between colours, so wait for the Unlock button to settle.
+  await darkDevice.waitForFunction(
+    () => {
+      const button = [...document.querySelectorAll('.staff-home button')].find(
+        (b) => b.textContent === 'Unlock',
+      );
+      return getComputedStyle(button).backgroundColor === 'rgb(29, 42, 35)';
+    },
+    null,
+    { timeout: 3000 },
+  );
+  const unlockButton = await darkDevice.evaluate(() => {
+    const style = getComputedStyle(
+      [...document.querySelectorAll('.staff-home button')].find((b) => b.textContent === 'Unlock'),
+    );
+    return [style.backgroundColor, style.color];
+  });
+  assert.deepEqual(unlockButton, ['rgb(29, 42, 35)', 'rgb(234, 243, 236)'], 'Readable Unlock');
+  await shot(darkDevice, '22-dark-device-pantrack-dark');
+  await darkDevice.getByRole('button', { name: 'Switch to light mode' }).click();
+  await darkDevice.context().close();
+
   // Recipes and Stock, with no prices anywhere on the screen.
   await tablet.locator('.staff-tile', { hasText: 'Stock' }).click();
   await tablet.getByRole('heading', { level: 1, name: 'Stock' }).waitFor();

@@ -57,6 +57,17 @@ Run in this worktree with the source staged and unchanged throughout:
 | `pnpm products:check` | Passed |
 | `pnpm access:check` | Passed |
 
+## Fix after the owner's first look (2026-12-07)
+
+The owner reported "the staff screen is black". On a device in dark mode the new
+screen took the device's own dark colours: Pantrack light defined no card
+colours for it, so the tiles were near-black with dark text; the old staff
+screen's colour rules applied only to its container name. The screen now uses
+that name too and defines its light card colours, and in Pantrack dark its
+outline buttons are dark green with light text. `pnpm access:check` now opens
+the staff screen on a dark-mode device and checks the page, tile, text and
+Unlock button colours in Pantrack light and Pantrack dark.
+
 ## Development site release (hosted, 2026-12-07)
 
 The owner asked to preview these screens on the development site, after

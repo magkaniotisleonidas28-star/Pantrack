@@ -188,7 +188,9 @@ export default function EmployeeWorkspace({
   const match = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
 
   return (
-    <main className="staff-home" data-workspace-theme={theme}>
+    // "employee-workspace" carries Pantrack's light and dark colours (globals.css); without it
+    // the screen took the device's own dark colours.
+    <main className="employee-workspace staff-home" data-workspace-theme={theme}>
       <header className="staff-home-top">
         <div className="staff-home-cafe">
           <strong>{companyName ?? 'Your café'}</strong>

@@ -1,4 +1,12 @@
 /* The staff screen, café tablet first (decision 0013, step S4c). Big targets for one hand. */
+/* Pantrack light defines no card colours for this screen, so on a device in dark mode the
+   tiles took the device's near-black cards. Pantrack dark sets its own (globals.css). */
+.staff-home[data-workspace-theme='light'] {
+  --card: #fff;
+  --card-foreground: #172c26;
+  --popover: #fff;
+  --popover-foreground: #172c26;
+}
 .staff-home {
   max-width: 1100px;
   margin: 0 auto;
@@ -250,4 +258,12 @@
   .staff-tile-icon {
     grid-row: span 2;
   }
+}
+
+/* Pantrack dark: outline buttons (Unlock, theme, Home, Skip) in the same dark green as the
+   tiles, matching the café bar elsewhere; their default is pale with dim text here. */
+.staff-home[data-workspace-theme='dark'] [data-slot='button'][data-variant='outline'] {
+  background: #1d2a23;
+  border-color: #45604c;
+  color: #eaf3ec;
 }
