@@ -20,6 +20,7 @@ assert.deepEqual(pilotBuildProblems(pilot), []);
 assert.equal(pilot.name, 'pantrack-pilot');
 assert.equal(pilot.vars.CLOVER_ENVIRONMENT, 'production');
 assert.equal(pilot.vars.PANTRACK_CLOVER_SYNC_ENABLED, 'disabled');
+assert.equal(pilot.vars.PANTRACK_CAFE_ACCOUNTS, 'enabled', 'The pilot café uses one account');
 // The repository config holds no secrets or café details: only these settings.
 assert.deepEqual(Object.keys(pilot.vars).sort(), Object.keys(PILOT_VARS).sort());
 

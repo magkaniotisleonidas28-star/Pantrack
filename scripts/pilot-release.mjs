@@ -13,6 +13,8 @@ export const PILOT_VARS = {
   APP_ORIGIN: 'https://pilot.pantrack.app',
   PANTRACK_EXACT_INVENTORY_PREVIEW: 'enabled',
   PANTRACK_CLOVER_SYNC_ENABLED: 'disabled',
+  // One account per café with PINs (decision 0013, step S6).
+  PANTRACK_CAFE_ACCOUNTS: 'enabled',
   CLOVER_ENVIRONMENT: 'production',
 };
 /** CI jobs that must have passed for the exact commit. */

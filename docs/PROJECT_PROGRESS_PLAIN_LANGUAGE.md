@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for count flags and undo.
+Updated: 2026-12-07 for switching over to café accounts.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,14 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Switching over, step 6 (2026-12-07).** One switch now turns on "one account
+per café". With it on, a café without PINs is asked to set them up when you
+next sign in, and it can't be skipped. Invitations for separate accounts are
+turned off and hidden. Nothing is deleted, so turning the switch off puts
+things back as they were. It takes effect on the development and pilot sites
+at their next release
+([record](CAFE_SWITCH_OVER_S6_LOCAL_EVIDENCE_20261207.md)).
 
 **Count flags and undo, step 5b (2026-12-07).** When staff save a count after
 "Are you sure?", your Home shows it under "Counts to check": what they counted,

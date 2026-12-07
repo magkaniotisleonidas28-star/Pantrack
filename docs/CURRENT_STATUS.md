@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Switching over to café accounts (S6) — 2026-12-07
+
+One setting, `PANTRACK_CAFE_ACCOUNTS`, now switches Pantrack to one account
+per café. When it's on, a café without PINs sets them up at its owner's next
+sign-in (new and existing cafés alike) and can't put it off, and invitations
+are refused by the server and hidden. Existing members and invitations are kept
+untouched, so turning it off switches back. It is on in the development and
+pilot settings, taking effect at their next release
+([evidence](CAFE_SWITCH_OVER_S6_LOCAL_EVIDENCE_20261207.md)). No migration.
+Local evidence only.
+
 ## Count flags and undo (S5b) — 2026-12-07
 
 Staff counts saved after "Are you sure?" now appear on the manager's Home under

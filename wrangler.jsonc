@@ -7,6 +7,9 @@
   "vars": {
     "PANTRACK_EXACT_INVENTORY_PREVIEW": "enabled",
     "PANTRACK_CLOVER_SYNC_ENABLED": "disabled",
+    // One account per café with PINs (decision 0013, step S6). "disabled" switches back:
+    // PIN setup can be put off again and invitations return; no data changes either way.
+    "PANTRACK_CAFE_ACCOUNTS": "enabled",
   },
   "main": "src/worker.ts",
   // Clover pilot step P3: Pantrack checks Clover every 10 minutes. It does nothing
@@ -38,6 +41,7 @@
         "APP_ORIGIN": "https://pilot.pantrack.app",
         "PANTRACK_EXACT_INVENTORY_PREVIEW": "enabled",
         "PANTRACK_CLOVER_SYNC_ENABLED": "disabled",
+        "PANTRACK_CAFE_ACCOUNTS": "enabled",
         // Clover's live system, for the café's own token (decision 0014).
         "CLOVER_ENVIRONMENT": "production",
       },

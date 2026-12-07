@@ -2395,6 +2395,57 @@ assert.equal(
   400,
   'No owner invitation escalation',
 );
+// Step S6 (decision 0013): with café accounts on, invitations are neither made nor accepted;
+// members and invitations already there are kept, and switching off makes them work again.
+{
+  const waiting = await invite(accounts.other.email, 'employee');
+  const invitationsBefore = sql.prepare('SELECT * FROM company_invitations ORDER BY id').all(),
+    membersBefore = sql.prepare('SELECT * FROM memberships ORDER BY user_id,company_id').all();
+  globalThis.m2env.PANTRACK_CAFE_ACCOUNTS = 'enabled';
+  assert.equal(
+    (await (await call('companies', 'GET', null, cookies.owner)).json()).cafeAccounts,
+    true,
+  );
+  let r = await call(
+    'members',
+    'POST',
+    { action: 'invite', companyId: 'company-a', email: 'new@example.test', role: 'employee' },
+    cookies.owner,
+  );
+  assert.equal(r.status, 409, 'No new invitations');
+  assert.match((await r.json()).error, /each café uses one account/);
+  assert.equal((await accept(waiting.token, cookies.other)).status, 409, 'None accepted');
+  // Existing members are still listed and managed; nothing was removed or changed.
+  r = await call('members', 'GET', null, cookies.owner);
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    sql.prepare('SELECT * FROM company_invitations ORDER BY id').all(),
+    invitationsBefore,
+  );
+  assert.deepEqual(
+    sql.prepare('SELECT * FROM memberships ORDER BY user_id,company_id').all(),
+    membersBefore,
+  );
+  // Switched back: the same waiting invitation works.
+  globalThis.m2env.PANTRACK_CAFE_ACCOUNTS = 'disabled';
+  assert.equal(
+    (await (await call('companies', 'GET', null, cookies.owner)).json()).cafeAccounts,
+    false,
+  );
+  assert.equal((await accept(waiting.token, cookies.other)).status, 200, 'Switched back');
+  assert.equal(
+    (
+      await call(
+        'members',
+        'POST',
+        { action: 'remove', companyId: 'company-a', userId: accounts.other.id },
+        cookies.owner,
+      )
+    ).status,
+    200,
+  );
+  delete globalThis.m2env.PANTRACK_CAFE_ACCOUNTS;
+}
 assert.equal(
   (
     await call(
