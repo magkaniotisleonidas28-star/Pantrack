@@ -18,8 +18,8 @@ const LABELS: Record<string, string> = {
   unit_unclassified: 'An ingredient’s unit doesn’t match the recipe',
   invalid_quantity: 'It would take more than the stock on record',
   negative_modifier_result: 'An option would take a negative amount',
-  recipe_version_not_found: 'The recipe it was linked to has changed',
-  modifier_version_not_found: 'The option it was linked to has changed',
+  recipe_version_not_found: 'Sold before its recipe was set up',
+  modifier_version_not_found: 'Sold before one of its options was set up',
   stale_inventory: 'Stock changed while it was being applied',
   deleted_order_detail_unavailable: 'The order was deleted in Clover',
   partially_refunded: 'Partly refunded',
@@ -71,7 +71,7 @@ export function nextStepText(reasons: string | null | undefined) {
     return 'Check the recipe’s units in Inventory → Recipes, then choose Try again.';
   if (has('invalid_quantity')) return 'Count the ingredient, then choose Try again.';
   if (has('recipe_version_not_found', 'modifier_version_not_found'))
-    return 'Check how the item is linked to its recipe, then choose Try again.';
+    return 'Recipes only count for sales after they were set up. Dismiss it, or enter the sale by hand if its stock should come off.';
   if (has('required_choice_missing', 'ambiguous_preparation'))
     return 'Check the order, enter it by hand with the right choice, then dismiss this one.';
   return 'Check it, then choose Try again, or Dismiss to take nothing from stock.';

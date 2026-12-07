@@ -55,6 +55,8 @@ assert.equal(
 assert.match(w.nextStepText('unknown_item'), /Not tracked/);
 assert.match(w.nextStepText('before_count_cutoff'), /dismiss/);
 assert.match(w.nextStepText('clover_custom_amount'), /Nothing was taken/);
+assert.equal(w.holdReasonText('recipe_version_not_found'), 'Sold before its recipe was set up');
+assert.match(w.nextStepText('recipe_version_not_found'), /only count for sales after/);
 
 for (const [state, reason, text, tone] of [
   ['applied', 'inventory_applied', 'Taken off stock', 'good'],

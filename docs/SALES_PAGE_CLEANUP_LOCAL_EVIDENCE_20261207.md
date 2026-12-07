@@ -84,6 +84,18 @@ during the run, all passing on the first full run:
 | `pnpm switch:check` | passed |
 | `pnpm sales:check` | passed |
 
+## Local preview follow-up
+
+On a local preview with real sales made through the app (2026-12-07), sales
+timed before their recipe existed were paused with `recipe_version_not_found`,
+which the page called "The recipe it was linked to has changed". The server
+gives that reason when no recipe covered the time of the sale, so it now reads
+"Sold before its recipe was set up", with the next step "Recipes only count for
+sales after they were set up. Dismiss it, or enter the sale by hand if its
+stock should come off." [`tests/sale-words.mjs`](../tests/sale-words.mjs)
+checks both. After this change `pnpm typecheck`, `pnpm test` (210 test suites),
+`pnpm build` and `pnpm sales:check` were run again and passed.
+
 ## Not covered here
 
 - What was in each sale (items and options) isn't shown yet; the sales list
