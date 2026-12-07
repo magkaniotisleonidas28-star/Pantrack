@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## No prices for Staff (S4a) — 2026-12-06
+
+Staff never receive prices or costs from the server: the catalog leaves out
+each product's price for a Staff session, and reorder suggestions (which carry
+price estimates) are Manager and above. `tests/session-levels.mjs` gives the
+test café a product with an unmistakable price and checks every answer a Staff
+session can get for that price and for any price or cost field
+([evidence](STAFF_NO_PRICES_S4A_LOCAL_EVIDENCE_20261206.md)). No migration;
+local evidence only.
+
 ## Owner PIN reset by email (S3b) — 2026-12-06
 
 "Forgot the Owner PIN?" (on the PIN pad and the Owner PIN form) emails a

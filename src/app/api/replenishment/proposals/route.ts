@@ -168,5 +168,5 @@ async function handlePOST(req: Request): Promise<Response> {
   }
 }
 
-export const GET = withCompanyRoute('inventory', handleGET);
-export const POST = withCompanyRoute('inventory', handlePOST);
+export const GET = withCompanyRoute('replenishment', handleGET);
+export const POST = withCompanyRoute('replenishment', handlePOST);

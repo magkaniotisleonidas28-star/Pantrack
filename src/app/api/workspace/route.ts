@@ -25,6 +25,12 @@ const product = z.object({
   sample: z.boolean(),
 });
 
+/** A product as Staff may receive it: no price or price status. */
+function withoutPrice(product: Product) {
+  const { price: _price, priceKnown: _known, ...rest } = product;
+  return rest;
+}
+
 async function handleGET(req: Request) {
   const u = await getChatGPTUser();
   if (!u) return Response.json({ error: 'Please sign in again.' }, { status: 401 });
@@ -48,7 +54,10 @@ async function handleGET(req: Request) {
     return Response.json(
       {
         // Removed products stay out of every list; only the catalog can restore them.
-        products: all.filter((product) => !product.removedAt),
+        // Staff never receive prices (decision 0013): they are left out, not just hidden.
+        products: all
+          .filter((product) => !product.removedAt)
+          .map((product) => (employee ? withoutPrice(product) : product)),
         removedProducts: employee ? [] : all.filter((product) => product.removedAt),
         orders: employee ? [] : o.results.map((r) => JSON.parse(r.data)),
       },

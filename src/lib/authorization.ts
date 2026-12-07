@@ -8,10 +8,12 @@ export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spen
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'deliveries'|'run-out';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'deliveries'|'run-out';
 export function routePermission(family:Family,method:string,action?:string):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
+  // Reorder suggestions carry price estimates and are a manager's tool: never Staff (decision 0013).
+  if(family==='replenishment')return 'operate';
   // Devices: the owner lists and disconnects them and changes PINs; any device unlocks,
   // locks, reports use and signs itself out.
   // Setting up a device and the first PINs check the owner account and a fresh password

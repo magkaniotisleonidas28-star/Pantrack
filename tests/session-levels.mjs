@@ -50,8 +50,8 @@ const FAMILY = {
   'purchase-orders': 'purchasing',
   'purchasing-suppliers': 'purchasing',
   register: 'register',
-  'replenishment/proposals': 'inventory',
-  'replenishment/review': 'inventory',
+  'replenishment/proposals': 'replenishment',
+  'replenishment/review': 'replenishment',
   'sales/events': 'sales',
   sales: 'sales',
   'waste/entries': 'waste',
@@ -334,11 +334,41 @@ const call = async (route, method, body, user) => {
   try {
     json = await response.clone().json();
   } catch {}
-  return { status: response.status, error: json.error };
+  return { status: response.status, error: json.error, text: JSON.stringify(json) };
 };
 const silence = console.error;
 console.error = () => {};
 let checked = 0;
+// Staff never receive prices or costs (decision 0013). The café's catalog has a product with an
+// unmistakable price; no answer Staff can get may contain it, or any price or cost field.
+const PRICE = 98765;
+sql
+  .prepare('INSERT INTO products(owner,id,data) VALUES(?,?,?)')
+  .run(
+    'a',
+    'priced',
+    JSON.stringify({
+      id: 'priced',
+      name: 'Priced beans',
+      supplier: 'Roaster',
+      sku: 'R-1',
+      pack: 'bag',
+      unit: 'bag',
+      price: PRICE,
+      priceKnown: true,
+      category: 'Coffee',
+      url: '',
+      sample: false,
+    }),
+  );
+const MONEY =
+  /"(price|priceKnown|priceEstimate|unitPrice|[A-Za-z_]*[Cc]ost[A-Za-z_]*|total[A-Za-z_]*|spend[A-Za-z_]*)"\s*:/;
+let staffAnswers = 0;
+const noMoney = (result, what) => {
+  assert.ok(!result.text.includes(String(PRICE)), `${what}: a price was sent to Staff`);
+  assert.doesNotMatch(result.text, MONEY, `${what}: a price or cost field was sent to Staff`);
+  staffAnswers++;
+};
 try {
   for (const [route, family] of Object.entries(FAMILY)) {
     for (const method of methods[route]) {
@@ -360,13 +390,14 @@ try {
         for (const level of ['staff', 'manager', 'owner']) {
           const result = await call(route, method, body, { userId: 'u-cafe', level });
           const allowed = ALLOWED[level].includes(permission);
-          if (allowed)
+          if (allowed) {
             assert.notEqual(
               result.error,
               REFUSED,
               `${route} ${method} ${action ?? ''} passes at ${level}`,
             );
-          else {
+            if (level === 'staff') noMoney(result, `${route} ${method} ${action ?? ''}`);
+          } else {
             assert.equal(
               result.status,
               403,
@@ -378,11 +409,35 @@ try {
         }
         // A staff member's own account stays an employee even at Owner level.
         const employee = await call(route, method, body, { userId: 'u-staff', level: 'owner' });
-        if (ALLOWED.staff.includes(permission)) assert.notEqual(employee.error, REFUSED, route);
-        else assert.equal(employee.error, REFUSED, `${route} ${method} ${action ?? ''}: employee`);
+        if (ALLOWED.staff.includes(permission)) {
+          assert.notEqual(employee.error, REFUSED, route);
+          noMoney(employee, `${route} ${method} ${action ?? ''} (employee account)`);
+        } else
+          assert.equal(employee.error, REFUSED, `${route} ${method} ${action ?? ''}: employee`);
       }
     }
   }
+
+  // The price check above is real: the same catalog at Manager level carries the price.
+  const managerCatalog = await call(
+    'workspace',
+    'GET',
+    { companyId: 'a' },
+    { userId: 'u-cafe', level: 'manager' },
+  );
+  assert.ok(managerCatalog.text.includes(String(PRICE)), 'Managers see prices');
+  const staffCatalog = await call(
+    'workspace',
+    'GET',
+    { companyId: 'a' },
+    { userId: 'u-cafe', level: 'staff' },
+  );
+  assert.ok(staffCatalog.text.includes('Priced beans'), 'Staff see the product, without its price');
+  assert.ok(staffAnswers > 40, `checked ${staffAnswers} answers Staff can get`);
+
+  // Reorder suggestions carry price estimates: closed to Staff whatever the test data holds.
+  for (const method of ['GET', 'POST'])
+    assert.equal(m.permitted('employee', m.routePermission('replenishment', method)), false);
 
   // Decisions spelled out: what a Manager-level session on the café account may not do.
   for (const [family, method, action] of [
