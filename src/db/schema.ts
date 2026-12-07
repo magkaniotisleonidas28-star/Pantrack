@@ -1386,3 +1386,47 @@ export const cafePinResets=sqliteTable('cafe_pin_resets',{
  expiresAt:integer('expires_at').notNull(),
  usedAt:integer('used_at'),
 });
+
+// Café account step S4b (decision 0013): staff tap their name for waste, run-outs, delivery
+// counts and (S5) counts, with no PIN. A tapped name is a note, not proof. Managers and the
+// owner keep the list; the owner can switch names off.
+export const cafeStaffNames=sqliteTable('cafe_staff_names',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ id:text('id').notNull(),
+ name:text('name').notNull(),
+ // Lower-cased, trimmed name: one listed name per spelling.
+ nameKey:text('name_key').notNull(),
+ createdAt:integer('created_at').notNull(),
+ createdBy:text('created_by').notNull(),
+ removedAt:integer('removed_at'),
+ removedBy:text('removed_by'),
+},t=>[
+ primaryKey({columns:[t.companyId,t.id]}),
+ uniqueIndex('cafe_staff_name_listed').on(t.companyId,t.nameKey).where(sql`removed_at IS NULL`),
+]);
+
+export const cafeStaffSettings=sqliteTable('cafe_staff_settings',{
+ companyId:text('company_id').primaryKey().references(()=>companies.id),
+ namesEnabled:integer('names_enabled').notNull().default(1),
+ updatedAt:integer('updated_at').notNull(),
+ updatedBy:text('updated_by').notNull(),
+});
+
+// Who an entry says made it: the device, the level and any tapped name (copied, so renaming or
+// removing a name keeps the record). One row per entry, by the entry's operation id.
+export const cafeEntryNames=sqliteTable('cafe_entry_names',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ operationId:text('operation_id').notNull(),
+ kind:text('kind').notNull(),
+ staffNameId:text('staff_name_id'),
+ staffName:text('staff_name'),
+ skipped:integer('skipped').notNull().default(0),
+ deviceId:text('device_id'),
+ level:text('level').notNull(),
+ createdAt:integer('created_at').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.operationId]}),
+ index('cafe_entry_name_recent').on(t.companyId,t.createdAt),
+ check('cafe_entry_name_kind',sql`${t.kind} IN ('waste','run_out','delivery_count','count')`),
+ check('cafe_entry_name_level',sql`${t.level} IN ('staff','manager','owner')`),
+]);

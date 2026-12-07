@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Staff names (S4b) — 2026-12-07
+
+Managers and the owner keep a list of staff names (Settings → Staff names); the
+owner can switch names off. Every waste entry, run-out report and delivery
+count now records the device, the level and any name sent with it, once, through
+the shared route gate; Skip is recorded as skipped. Managers and the owner see
+recent entries with who made them; Staff see only the list
+([evidence](STAFF_NAMES_S4B_LOCAL_EVIDENCE_20261207.md)). Migration 0060. The
+tablet's "Who's this?" buttons come with S4c. Local evidence only.
+
 ## No prices for Staff (S4a) — 2026-12-06
 
 Staff never receive prices or costs from the server: the catalog leaves out

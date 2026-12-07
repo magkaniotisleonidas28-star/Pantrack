@@ -3,17 +3,20 @@ import {companyAccess} from '@/lib/company-access';
 import {audit,csrf} from '@/lib/auth';
 import {SessionUnavailableError,sessionUnavailableResponse} from '@/lib/auth-availability';
 import {z} from 'zod';
+import {entryKind,recordEntryName,STAFF_NAME_HEADER} from '@/lib/staff-names';
 export type Role='owner'|'manager'|'employee';
 export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spending'|'pause'|'recordWaste'|'countDeliveries'|'reportRunOut';
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'deliveries'|'run-out';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out';
 export function routePermission(family:Family,method:string,action?:string):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
   // Reorder suggestions carry price estimates and are a manager's tool: never Staff (decision 0013).
   if(family==='replenishment')return 'operate';
+  // Staff names: everyone reads the list; managers and the owner edit it; the owner switches names off.
+  if(family==='staff-names')return method==='GET'?'read':action==='setEnabled'?'members':'operate';
   // Devices: the owner lists and disconnects them and changes PINs; any device unlocks,
   // locks, reports use and signs itself out.
   // Setting up a device and the first PINs check the owner account and a fresh password
@@ -46,9 +49,11 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
       if(mutation&&!csrf(req))return Response.json({error:'Invalid request origin or content type.'},{status:403});
       const body=mutation?z.object({companyId:z.string().optional(),id:z.string().optional(),action:z.string().optional()}).passthrough().parse(await req.clone().json()):null;
       const companyId=mutation?(family==='companies'?body?.id:body?.companyId):new URL(req.url).searchParams.get('companyId');
+      let role:string|null=null;
       if(!(family==='companies'&&(!mutation||body?.action==='create'))){
         const member=await companyAccess(user,companyId);
         if(!member||!permitted(member.role,routePermission(family,req.method,body?.action)))return Response.json({error:'You do not have permission for this company action.'},{status:403});
+        role=member.role;
       }
       const logged=mutation&&['companies','inventory','register','clover','clover-not-tracked','payments','automation','waste','waste-shortcuts','waste-photo','run-out'].includes(family);
       const target=(family==='waste'||family==='waste-shortcuts')&&typeof body?.operationId==='string'
@@ -56,6 +61,11 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
       if(logged)await audit(typeof companyId==='string'?companyId:null,user.userId,family+'.attempt',target).run();
       dispatched=true;
       const response=await handler(req);
+      // Waste entries, run-out reports and delivery counts keep the device, level and any tapped name.
+      const kind=mutation&&response.ok&&role&&typeof companyId==='string'&&typeof body?.operationId==='string'?entryKind(new URL(req.url).pathname,body?.action):null;
+      if(kind)
+        try{await recordEntryName({companyId:companyId as string,operationId:body!.operationId as string,kind,tapped:req.headers.get(STAFF_NAME_HEADER),deviceId:user.deviceId,level:role==='employee'?'staff':role as 'manager'|'owner'});}
+        catch{console.error('The name for this entry could not be recorded.');}
       if(logged){
         try{await audit(typeof companyId==='string'?companyId:null,user.userId,family+(response.ok?'.succeeded':'.failed'),target).run();}
         catch{console.error('Company route outcome audit could not be recorded.');}
