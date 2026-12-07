@@ -65,6 +65,8 @@ export async function builtSite() {
     email: 'owner@example.test',
     email_confirmed_at: '2026-01-01T00:00:00Z',
   };
+  const emails = [];
+  let linkUsed = false;
   const simulator = new Miniflare({
     host: '127.0.0.1',
     port,
@@ -94,12 +96,31 @@ export async function builtSite() {
       PANTRACK_PO_DRAFT_PREVIEW: 'enabled',
       PANTRACK_CLOVER_SYNC_ENABLED: 'disabled',
     },
-    outboundService(request) {
+    async outboundService(request) {
       const url = new URL(request.url);
       if (url.hostname === 'local-check.supabase.co') {
         if (url.pathname === '/auth/v1/token')
           return SimulatedResponse.json({ access_token: 'local', expires_in: 3600, user: person });
         if (url.pathname === '/auth/v1/user') return SimulatedResponse.json(person);
+        // One-time email links (the Owner PIN reset): "sending" records the address, and the
+        // link with token hash 'local-check-pin-link' signs the person in once.
+        if (url.pathname === '/auth/v1/otp') {
+          const body = await request.json();
+          emails.push(body.email);
+          return SimulatedResponse.json({});
+        }
+        if (url.pathname === '/auth/v1/verify') {
+          const body = await request.json();
+          if (body.token_hash === 'local-check-pin-link' && body.type === 'email' && !linkUsed) {
+            linkUsed = true;
+            return SimulatedResponse.json({
+              access_token: 'local',
+              expires_in: 3600,
+              user: person,
+            });
+          }
+          return SimulatedResponse.json({ error: 'expired' }, { status: 403 });
+        }
       }
       refused.push(url.href);
       return new SimulatedResponse('Refused by the local check.', { status: 503 });
@@ -111,6 +132,7 @@ export async function builtSite() {
     origin,
     person,
     refused,
+    emails,
     database,
     launch: () => chromium.launch({ executablePath, headless: true }),
     async signIn(page) {

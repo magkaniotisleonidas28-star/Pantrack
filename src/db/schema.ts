@@ -1375,3 +1375,14 @@ export const cafePinAttempts=sqliteTable('cafe_pin_attempts',{
  index('cafe_pin_attempt_company').on(t.companyId,t.at),
  check('cafe_pin_attempt_outcome',sql`${t.outcome} IN ('pending','wrong','right')`),
 ]);
+
+// Café account step S3b (decision 0013): a forgotten Owner PIN is reset only through the
+// café's email. Opening the emailed link creates a sign-in; this row lets that sign-in, and
+// no other, choose a new Owner PIN once within a short time.
+export const cafePinResets=sqliteTable('cafe_pin_resets',{
+ sessionHash:text('session_hash').primaryKey(),
+ userId:text('user_id').notNull().references(()=>authUsers.id),
+ createdAt:integer('created_at').notNull(),
+ expiresAt:integer('expires_at').notNull(),
+ usedAt:integer('used_at'),
+});

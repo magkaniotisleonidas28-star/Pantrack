@@ -19,6 +19,7 @@ import {
   finishPasswordRecovery,
 } from '@/lib/auth-session-fence';
 import { deviceCookie, deviceSessionFromHeaders, disconnectDevice } from '@/lib/cafe-devices';
+import { grantPinReset } from '@/lib/cafe-pin-reset';
 import { database } from '@/db/raw';
 import {
   isValidNewPassword,
@@ -42,7 +43,8 @@ const input = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('verify'),
     token_hash: z.string().min(1).max(2000),
-    type: z.enum(['signup', 'recovery']),
+    // 'pin' is the café Owner PIN reset email (cafe-pin-reset.ts): an email sign-in.
+    type: z.enum(['signup', 'recovery', 'pin']),
   }),
   z.object({ action: z.literal('password'), password: newPassword }),
   z.object({ action: z.literal('reauthenticate'), password: z.string().min(1).max(1024) }),
@@ -155,10 +157,16 @@ export async function POST(req: Request) {
     const result =
       b.action === 'signin'
         ? await supabase('/token?grant_type=password', { email: b.email, password: b.password })
-        : await supabase('/verify', { token_hash: b.token_hash, type: b.type });
+        : await supabase('/verify', {
+            token_hash: b.token_hash,
+            type: b.type === 'pin' ? 'email' : b.type,
+          });
     const recovery = b.action === 'verify' && b.type === 'recovery';
     const fresh = await createSession(result, fence, recovery, session?.sessionHash);
-    return reply({ ok: true, recovery }, sessionCookie(fresh.token, fresh.seconds));
+    // Only the sign-in this email link made may choose a new Owner PIN, once, for a short time.
+    const pinReset = b.action === 'verify' && b.type === 'pin';
+    if (pinReset) await grantPinReset(await hash(fresh.token), fresh.user.userId);
+    return reply({ ok: true, recovery, pinReset }, sessionCookie(fresh.token, fresh.seconds));
   } catch (e) {
     if (e instanceof SessionUnavailableError) return sessionUnavailableResponse();
     return Response.json(

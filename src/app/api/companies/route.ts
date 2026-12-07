@@ -5,6 +5,7 @@ import { companyAccess } from '@/lib/company-access';
 import { cafeLevel, cappedRole, sessionLevel } from '@/lib/session-level';
 import { recentlyVerified } from '@/lib/auth';
 import { IDLE_LOCK_MS } from '@/lib/cafe-pins';
+import { pinResetUntil } from '@/lib/cafe-pin-reset';
 import { samples } from '@/lib/pantry';
 import { z } from 'zod';
 async function handleGET() {
@@ -40,7 +41,12 @@ async function handleGET() {
           },
           freshPassword: false,
         }
-      : { device: null, freshPassword: recentlyVerified(user) };
+      : {
+          device: null,
+          freshPassword: recentlyVerified(user),
+          // Set when this sign-in came from an Owner PIN reset email and may still use it.
+          pinResetUntil: await pinResetUntil(user.sessionHash),
+        };
     return Response.json({ companies, session }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error(e);

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-06 for the café sign-in screens.
+Updated: 2026-12-06 for resetting the Owner PIN by email.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Forgotten Owner PIN, step 3b (2026-12-06).** "Forgot the Owner PIN?" emails
+a link to the café's own email address. Opening it lets you choose a new Owner
+PIN in that browser, once, within 15 minutes. Knowing the password isn't
+enough. For the email to work you set one Supabase email template
+([record](CAFE_PIN_RESET_S3B_LOCAL_EVIDENCE_20261206.md)).
 
 **Café sign-in screens, step 3a (2026-12-06).** You approved these on the
 development site. After signing in with the café password you set the café

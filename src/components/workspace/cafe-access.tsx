@@ -37,6 +37,8 @@ export type CafeSession = {
     idleMs: number;
   };
   freshPassword: boolean;
+  /** Set for a sign-in made by an Owner PIN reset email, until it runs out or is used. */
+  pinResetUntil?: number | null;
 };
 
 const LEVEL_NAME = { staff: 'Staff', manager: 'Manager', owner: 'Owner' } as const;
@@ -88,6 +90,48 @@ function PinInput({
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, max))}
       />
     </label>
+  );
+}
+
+/**
+ * "Forgot the Owner PIN?": emails a one-time link to the café's owner account. Only that
+ * inbox can reset the Owner PIN; the password can't.
+ */
+function ForgotOwnerPin({ companyId }: { companyId: string }) {
+  const [state, setState] = useState<{ busy: boolean; text: string }>({ busy: false, text: '' });
+  async function send() {
+    setState({ busy: true, text: '' });
+    try {
+      const { ok, data } = await devices({ action: 'requestOwnerPinReset', companyId });
+      const sentTo = (data.sentTo as string[] | undefined)?.join(' and ');
+      setState({
+        busy: false,
+        text: ok
+          ? `We emailed a link to ${sentTo}. Open it within 15 minutes to choose a new Owner PIN.`
+          : data.error || 'Couldn’t send the email. Try again in a few minutes.',
+      });
+    } catch {
+      setState({
+        busy: false,
+        text: 'Couldn’t reach Pantrack. Check the connection and try again.',
+      });
+    }
+  }
+  return (
+    <div className="forgot-owner-pin">
+      {state.text ? (
+        <p role="status">{state.text}</p>
+      ) : (
+        <button
+          type="button"
+          className="forgot-owner-pin-link"
+          disabled={state.busy}
+          onClick={send}
+        >
+          {state.busy ? 'Sending…' : 'Forgot the Owner PIN?'}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -231,6 +275,7 @@ export function PinPad({
           >
             {busy ? 'Checking…' : 'Unlock'}
           </Button>
+          <ForgotOwnerPin companyId={companyId} />
         </form>
       </DialogContent>
     </Dialog>
@@ -321,6 +366,109 @@ export function DeviceLevelControl({
         }}
       />
     </div>
+  );
+}
+
+/**
+ * Opened from the Owner PIN reset email: choose a new Owner PIN. Only this sign-in can, once,
+ * within 15 minutes of opening the link.
+ */
+export function OwnerPinReset({
+  companyId,
+  companyName,
+  onDone,
+}: {
+  companyId: string;
+  companyName: string;
+  onDone: () => void;
+}) {
+  const [pin, setPin] = useState(''),
+    [again, setAgain] = useState(''),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false);
+  const problem =
+    (pin && pinProblem(pin, 'owner')) ||
+    (again && pin !== again ? 'The two PINs don’t match.' : '');
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (problem || !pin || pin !== again) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { ok, data } = await devices({ action: 'resetOwnerPin', companyId, pin });
+      if (!ok) throw new Error(data.error || 'Couldn’t change the Owner PIN.');
+      setPin('');
+      setAgain('');
+      setDone(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthShell>
+      <div className="cafe-setup">
+        {done ? (
+          <div className="cafe-setup-form" role="status">
+            <h1>Owner PIN changed</h1>
+            <p>
+              Devices that were open as Owner are back to Staff. Next, set up this browser as a café
+              tablet or your own device.
+            </p>
+            <Button type="button" className="auth-submit" onClick={onDone}>
+              Continue
+            </Button>
+          </div>
+        ) : (
+          <form className="cafe-setup-form" onSubmit={save}>
+            <h1>Choose a new Owner PIN</h1>
+            <p>
+              For {companyName}. It must be 6 to 8 digits and different from the Manager PIN. Only
+              this browser can do this, for 15 minutes after opening the email.
+            </p>
+            <div className="cafe-setup-pins">
+              <PinInput
+                id="reset-owner-pin"
+                label="New Owner PIN (6 to 8 digits)"
+                value={pin}
+                onChange={setPin}
+                max={8}
+                autoFocus
+              />
+              <PinInput
+                id="reset-owner-pin-again"
+                label="New Owner PIN again"
+                value={again}
+                onChange={setAgain}
+                max={8}
+              />
+            </div>
+            <p className="cafe-setup-hint" role="status" aria-live="polite">
+              {problem || 'Avoid easy ones such as 123456 or a birthday.'}
+            </p>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button
+              type="submit"
+              className="auth-submit"
+              disabled={busy || !!problem || !pin || pin !== again}
+            >
+              {busy ? 'Saving…' : 'Save new Owner PIN'}
+            </Button>
+          </form>
+        )}
+        <div className="cafe-setup-footer">
+          <a href="/auth/signout" target="_top">
+            Sign out
+          </a>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -723,6 +871,7 @@ function ChangePin({
           ? 'You’ll need the current Owner PIN.'
           : 'Do this when a manager leaves. Tell the other managers the new one.'}
       </p>
+      {level === 'owner' && <ForgotOwnerPin companyId={companyId} />}
       {level === 'owner' && (
         <PinInput
           id="owner-pin-current"

@@ -306,3 +306,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* "Forgot the Owner PIN?" */
+.forgot-owner-pin {
+  font-size: 14px;
+  text-align: center;
+}
+.forgot-owner-pin p {
+  margin: 0;
+  line-height: 1.45;
+}
+.forgot-owner-pin-link {
+  background: none;
+  border: 0;
+  padding: 8px 4px;
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.change-pin .forgot-owner-pin {
+  text-align: left;
+}
