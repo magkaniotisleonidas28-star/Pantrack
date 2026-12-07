@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for the Sales page cleanup.
+Updated: 2026-12-07 for the side menu.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Side menu grouped by job (2026-12-07).** Everything about your products is
+under Inventory (Stock, Products, Recipes, Usage, Count history), and
+everything about ordering is under Buying, including "What to buy". "Coming
+soon" items are gone from the menu
+([record](MENU_CLEANUP_LOCAL_EVIDENCE_20261207.md)).
 
 **Sales page cleanup (2026-12-07).** Sales now opens on "Needs your
 attention": paused sales and anything else to check, each saying what to do.

@@ -236,7 +236,7 @@ function DraftWorkspace({companyId,active,refreshKey=0,onEnabledChange,onDirtyCh
             <label className="po-wide">Delivery address<textarea name="address" required maxLength={1000} value={editor.address} onChange={e=>patch({address:e.target.value})}/>{fieldError('address')}</label></div>}
         </fieldset>
         <fieldset disabled={blocked} className="po-section"><legend>Order lines</legend>
-          {editor.source==='proposals'?(selected?<><p>Quantities and references are frozen from Inventory → Purchasing plan. Create a new draft to use changed proposals.</p><SavedLines snapshot={snapshot!}/></>:
+          {editor.source==='proposals'?(selected?<><p>Quantities and references are frozen from What to buy. Create a new draft to use changed proposals.</p><SavedLines snapshot={snapshot!}/></>:
             <><p>Choose proposals from one supplier/account/location group. Their quantities are preserved.</p>{choices.proposals.length===0&&<p>No eligible proposals. Prepare a purchasing plan in Inventory first.</p>}
               {choices.proposals.map(p=><label className="po-check" key={p.id}><input type="checkbox" checked={editor.proposalIds.includes(p.id)} onChange={e=>patch({proposalIds:e.target.checked?[...editor.proposalIds,p.id]:editor.proposalIds.filter(id=>id!==p.id)})}/>
                 <span>{p.name} · {p.packs} packs<small>{p.supplier_id} / {p.account_id} / {p.location_id} · revision {p.revision}</small></span></label>)}</>):

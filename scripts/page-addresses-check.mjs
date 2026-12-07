@@ -55,7 +55,7 @@ try {
   await site.signIn(page);
   await page.getByLabel('Company name').fill('Address check café');
   await page.getByRole('button', { name: 'Create company' }).last().click();
-  await at('/products', 'Product catalog');
+  await at('/products', 'Products');
 
   // Menu, sub-pages and the browser title.
   await menu('Home');
@@ -65,8 +65,49 @@ try {
   await section('Recipes');
   await at('/inventory/recipes', 'Recipes');
   assert.equal(await page.title(), 'Inventory / Recipes | Pantrack');
-  await section('Usage & accuracy');
-  await at('/inventory/usage', 'Usage & accuracy');
+  await section('Usage');
+  await at('/inventory/usage', 'Usage');
+  // Grouped by job: Products under Inventory, What to buy under Buying, nothing "coming soon".
+  await section('Products');
+  await at('/products', 'Products');
+  assert.equal(await page.title(), 'Inventory / Products | Pantrack');
+  await menu('What to buy');
+  await at('/inventory/purchasing-plan', 'What to buy');
+  assert.equal(await page.title(), 'What to buy | Pantrack');
+  assert.equal(
+    await page.locator('.sidebar-subsections button', { hasText: 'What to buy' }).count(),
+    0,
+    'Not under Inventory too',
+  );
+  const groups = await page
+    .locator('.sidebar-navigation')
+    .first()
+    .evaluate((nav) =>
+      [...nav.querySelectorAll('.sidebar-group')].map((group) => [
+        group.querySelector('.sidebar-group-heading')?.textContent ?? '',
+        group.querySelector('.sidebar-main-item')?.getAttribute('aria-label'),
+      ]),
+    );
+  const order = groups.map(([, name]) => name);
+  for (const [before, after] of [
+    ['Inventory', 'New order'],
+    ['New order', 'What to buy'],
+    ['What to buy', 'Order history'],
+  ])
+    assert.ok(order.indexOf(before) < order.indexOf(after), `${before} before ${after}`);
+  assert.equal(groups.find(([, name]) => name === 'New order')[0], 'Buying');
+  assert.ok(!order.includes('Product catalog'), 'Product catalog is under Inventory now');
+  assert.ok(!order.includes('Payment methods'), 'Hidden until card setup works');
+  await menu('Sales');
+  await at('/sales', 'Record sales');
+  assert.equal(
+    await page.locator('.sidebar-subsections button', { hasText: 'Insights' }).count(),
+    0,
+  );
+  assert.equal(await page.locator('.soon-badge:visible').count(), 0, 'No "Soon" in the menu');
+  await menu('Inventory');
+  await section('Usage');
+  await at('/inventory/usage', 'Usage');
   await menu('New order');
   await at('/orders/new', 'Create a new order');
 
@@ -75,11 +116,11 @@ try {
   await page.getByText('1 products across 1 suppliers').waitFor();
   loads = 0;
   await page.goBack();
-  await at('/inventory/usage', 'Usage & accuracy');
+  await at('/inventory/usage', 'Usage');
   await page.goBack();
-  await at('/inventory/recipes', 'Recipes');
+  await at('/inventory', 'Stock');
   await page.goForward();
-  await at('/inventory/usage', 'Usage & accuracy');
+  await at('/inventory/usage', 'Usage');
   await page.goForward();
   await at('/orders/new', 'Create a new order');
   await page.getByText('1 products across 1 suppliers').waitFor();
@@ -87,7 +128,7 @@ try {
   await page.getByRole('button', { name: 'Review order' }).first().click();
   await page.getByRole('dialog').waitFor();
   await page.goBack();
-  await at('/inventory/usage', 'Usage & accuracy');
+  await at('/inventory/usage', 'Usage');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.equal(loads, 0, 'Nothing was loaded again');
   // Pressing the same item twice adds nothing to go back through.
@@ -103,16 +144,16 @@ try {
     ['/orders/new', 'Create a new order'],
     ['/inventory', 'Stock'],
     ['/inventory/recipes', 'Recipes'],
-    ['/inventory/purchasing-plan', 'Purchasing plan'],
-    ['/inventory/usage', 'Usage & accuracy'],
-    ['/inventory/activity', 'Activity'],
+    ['/inventory/purchasing-plan', 'What to buy'],
+    ['/inventory/usage', 'Usage'],
+    ['/inventory/activity', 'Count history'],
     ['/sales', 'Record sales'],
     ['/sales/history', 'Sales history'],
     ['/sales/insights', 'Insights'],
     ['/waste', 'Waste'],
     ['/waste/item-setup', /./],
     ['/waste/review', /./],
-    ['/products', 'Product catalog'],
+    ['/products', 'Products'],
     ['/orders', 'Order history'],
     ['/purchase-orders', 'Purchase orders'],
     ['/suppliers', 'Suppliers'],

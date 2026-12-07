@@ -20,7 +20,7 @@ import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {useRequestScope} from '@/hooks/use-request-scope';
-import {Package,ShoppingBag,BookOpen,History,Truck,Search,ArrowRight,Download,Check,Leaf,AlertCircle} from 'lucide-react';
+import {Package,ShoppingBag,BookOpen,History,Truck,Search,ArrowRight,Download,Check,Leaf,AlertCircle,ClipboardList} from 'lucide-react';
 import {legacyInventorySections,exactInventorySections,supplierSections,salesSections,wasteSections,type InventorySection,type SupplierSection,type SalesSection,type InventoryMode} from './workspace-navigation';
 import SalesPanel from './sales-panel';
 import {openingPlace,workspaceHref,workspacePath,workspacePlace} from '@/lib/workspace-address';
@@ -52,6 +52,9 @@ const [inventoryDirty,setInventoryDirty]=useState(false);
 const [poEnabled,setPoEnabled]=useState<boolean|null>(null),[poDirty,setPoDirty]=useState(false);
 const [registryEnabled,setRegistryEnabled]=useState(false),[registryDirty,setRegistryDirty]=useState(false),[registryRefresh,setRegistryRefresh]=useState(0);
 const [limitsEnabled,setLimitsEnabled]=useState<boolean|null>(null),[limitsDirty,setLimitsDirty]=useState(false);
+// Payment methods shows in the menu only once card setup works (it said "coming soon" before).
+const [paymentsReady,setPaymentsReady]=useState(false);
+useEffect(()=>{if(role!=='owner')return;let live=true;fetch('/api/payments?companyId='+encodeURIComponent(companyId),{cache:'no-store'}).then(async r=>r.ok?(await r.json()) as {configured?:boolean}:null).then(body=>{if(live)setPaymentsReady(body?.configured===true);},()=>{});return()=>{live=false;};},[companyId,role]);
 const [weeklyEnabled,setWeeklyEnabled]=useState<boolean|null>(null),[weeklyDirty,setWeeklyDirty]=useState(false);
 const [wasteDirty,setWasteDirty]=useState(false),[inventoryRefresh,setInventoryRefresh]=useState(0);
 const [navigationOpen,setNavigationOpen]=useState(false);
@@ -72,23 +75,29 @@ const changeInventoryMode=useCallback((mode:InventoryMode)=>{setInventoryMode(mo
 // Menu groups: everyday work first, then buying, then settings.
 const navigation:Array<{value:string;label:string;icon:typeof Package;group:string}>=[
   {value:'home',label:'Home',icon:Home,group:'Today'},
-  {value:'order',label:'New order',icon:ShoppingBag,group:'Today'},
   {value:'inventory',label:'Inventory',icon:Package,group:'Today'},
   {value:'sales',label:'Sales',icon:Receipt,group:'Today'},
   ...(wasteEnabled?[{value:'waste',label:'Waste',icon:Trash2,group:'Today'}]:[]),
-  {value:'catalog',label:'Product catalog',icon:BookOpen,group:'Buying'},
+  {value:'order',label:'New order',icon:ShoppingBag,group:'Buying'},
+  {value:'what-to-buy',label:'What to buy',icon:ClipboardList,group:'Buying'},
   {value:'history',label:'Order history',icon:History,group:'Buying'},
   ...(poEnabled?[{value:'purchasing',label:'Purchase-order drafts',icon:ShoppingBag,group:'Buying'}]:[]),
   ...(weeklyEnabled?[{value:'weekly-drafts',label:'Weekly drafts',icon:CalendarClock,group:'Buying'}]:[]),
   {value:'suppliers',label:'Suppliers',icon:Truck,group:'Buying'},
   ...(role==='owner'&&limitsEnabled?[{value:'spending-limits',label:'Spending limits',icon:Gauge,group:'Settings'}]:[]),
   {value:'staff-names',label:'Staff names',icon:UserRound,group:'Settings'},
-  ...(role==='owner'?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'},{value:'setup',label:'Setup & register',icon:Check,group:'Settings'},{value:'devices',label:'Devices & PINs',icon:KeyRound,group:'Settings'}]:[]),
+  ...(role==='owner'&&paymentsReady?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'}]:[]),...(role==='owner'?[{value:'setup',label:'Setup & register',icon:Check,group:'Settings'},{value:'devices',label:'Devices & PINs',icon:KeyRound,group:'Settings'}]:[]),
 ];
-const subsections=tab==='inventory'?(inventoryMode==='exact'?exactInventorySections:legacyInventorySections):tab==='waste'?wasteSections.map(item=>item.id==='review'&&wasteHeld?{...item,label:`${item.label} (${wasteHeld})`}:item):tab==='suppliers'&&role==='owner'?supplierSections:tab==='sales'?salesSections:[];
-const activeSubsection=tab==='inventory'?inventorySection:tab==='waste'?wasteSection:tab==='sales'?salesSection:supplierSection;
+// Grouped by job (2026-12-07): Products (the catalog) sits under Inventory, and What to buy (the
+// purchasing plan) under Buying, so the menu item lit up is not always the page's own.
+const navTab=tab==='catalog'?'inventory':tab==='inventory'&&inventorySection==='plan'?'what-to-buy':tab;
+const inventoryMenu=(inventoryMode==='exact'?exactInventorySections:legacyInventorySections).filter(item=>item.id!=='plan').flatMap(item=>item.id==='stock'?[item,{id:'products',label:'Products'}]:[item]);
+// Unfinished pages ("coming soon") stay out of the menu.
+const ready=<T extends {id:string}>(items:readonly T[])=>items.filter(item=>!('soon' in item&&item.soon));
+const subsections=navTab==='inventory'?inventoryMenu:navTab==='waste'?wasteSections.map(item=>item.id==='review'&&wasteHeld?{...item,label:`${item.label} (${wasteHeld})`}:item):navTab==='sales'?ready(salesSections):[];
+const activeSubsection=tab==='catalog'?'products':navTab==='inventory'?inventorySection:navTab==='waste'?wasteSection:navTab==='sales'?salesSection:supplierSection;
 const placeSection=({inventory:inventorySection,waste:wasteSection,sales:salesSection,suppliers:role==='owner'?supplierSection:'vendors'} as Record<string,string>)[selectedTab];
-const activeLabel=[navigation.find(item=>item.value===tab)?.label,subsections.find(item=>item.id===activeSubsection)?.label].filter(Boolean).join(' / ');
+const activeLabel=[navigation.find(item=>item.value===navTab)?.label,subsections.find(item=>item.id===activeSubsection)?.label].filter(Boolean).join(' / ');
 // The address follows the page. Opening replaces the address it came with; later pages can be returned to.
 const addressOpened=useRef(false);
 useEffect(()=>{const place={page:selectedTab,section:placeSection};
@@ -103,11 +112,11 @@ useEffect(()=>{
     setTab(place.page);setNavigationOpen(false);setReview(false);setDetail(null);return true;}
   window.pantrackBack=back;return()=>{if(window.pantrackBack===back)delete window.pantrackBack;};
 },[role]);
-function chooseSubsection(id:string){if(tab==='inventory')setInventorySection(id as InventorySection);else if(tab==='waste')setWasteSection(id as WasteSection);else if(tab==='sales')setSalesSection(id as SalesSection);else setSupplierSection(id as SupplierSection);setNavigationOpen(false);}
+function chooseSubsection(id:string){if(navTab==='inventory'){if(id==='products')setTab('catalog');else{setTab('inventory');setInventorySection(id as InventorySection);}}else if(tab==='waste')setWasteSection(id as WasteSection);else if(tab==='sales')setSalesSection(id as SalesSection);else setSupplierSection(id as SupplierSection);setNavigationOpen(false);}
 function renderNavigation(mobile=false){return <nav aria-label="Workspace sections" className="sidebar-navigation">{navigation.map(({value,label,icon:Icon,group},index)=><div className="sidebar-group" key={value}>
   {group!==navigation[index-1]?.group&&<div className="sidebar-group-heading" aria-hidden="true"><span className="sidebar-item-label">{group}</span></div>}
-  <button type="button" className="sidebar-main-item" aria-label={label} title={label} aria-current={tab===value&&!subsections.length?'page':undefined} data-active={tab===value} onClick={event=>{if(!mobile)event.currentTarget.focus();setTab(value);if(mobile&&value!=='inventory'&&value!=='waste'&&value!=='sales'&&!(value==='suppliers'&&role==='owner'))setNavigationOpen(false);}}><Icon size={18}/><span className="sidebar-item-label">{label}</span>{value==='history'&&orders.length>0&&<span className="count sidebar-item-label">{orders.length}</span>}</button>
-  {tab===value&&subsections.length>0&&<div className="sidebar-subsections">{subsections.map(item=><button type="button" key={item.id} aria-current={activeSubsection===item.id?'page':undefined} onClick={()=>chooseSubsection(item.id)}>{item.label}{'soon' in item&&item.soon&&<span className="soon-badge">Soon</span>}</button>)}</div>}
+  <button type="button" className="sidebar-main-item" aria-label={label} title={label} aria-current={navTab===value&&!subsections.length?'page':undefined} data-active={navTab===value} onClick={event=>{if(!mobile)event.currentTarget.focus();if(value==='what-to-buy'){setTab('inventory');setInventorySection('plan');}else{setTab(value);if(value==='inventory'&&inventorySection==='plan')setInventorySection('stock');}if(mobile&&value!=='inventory'&&value!=='waste'&&value!=='sales')setNavigationOpen(false);}}><Icon size={18}/><span className="sidebar-item-label">{label}</span>{value==='history'&&orders.length>0&&<span className="count sidebar-item-label">{orders.length}</span>}</button>
+  {navTab===value&&subsections.length>0&&<div className="sidebar-subsections">{subsections.map(item=><button type="button" key={item.id} aria-current={activeSubsection===item.id?'page':undefined} onClick={()=>chooseSubsection(item.id)}>{item.label}{'soon' in item&&item.soon&&<span className="soon-badge">Soon</span>}</button>)}</div>}
 </div>)}</nav>;}
 const [removing,setRemoving]=useState<Order|null>(null);
 useEffect(()=>{onDirtyChange(inventoryDirty||wasteDirty||poDirty||registryDirty||limitsDirty||weeklyDirty||Object.values(qty).some(n=>n>0));},[qty,wasteDirty,poDirty,registryDirty,limitsDirty,weeklyDirty,inventoryDirty,onDirtyChange]);
@@ -123,7 +132,7 @@ const shown=orderable.filter(p=>(category==='All products'||p.category===categor
 function openReview(){setError('');setReview(true);}
 async function prepare(){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{if(!key.current)key.current=crypto.randomUUID();const d=await request(companyId,{action:'prepare',id:key.current,items:items.map(p=>({id:p.id,quantity:p.quantity}))});setOrders(o=>[d.order,...o.filter(x=>x.id!==d.order.id)]);setQty({});key.current='';setReview(false);setDetail(d.order);setNotice('Order saved. Nothing has been sent to suppliers.');setTab('history');}catch(e){setError((e as Error).message);}finally{lock.current=false;setBusy(false);}}
 async function saveProduct(e:React.FormEvent){e.preventDefault();if(!editing||busy)return;setBusy(true);setError('');try{await request(companyId,{action:'product',product:editing});setProducts(p=>[...p.filter(x=>x.id!==editing.id),editing]);setEditing(null);setInventoryRefresh(n=>n+1);setNotice('Product saved to your catalog.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-// Removing hides a product everywhere except Product catalog and past records.
+// Removing hides a product everywhere except Products and past records.
 async function reloadCatalog(){const data=await request(companyId);setProducts(data.products);setRemovedProducts(data.removedProducts??[]);setInventoryRefresh(n=>n+1);return data;}
 function dropFromDraft(ids:string[]){setQty(q=>{const next={...q};let changed=false;for(const id of ids)if(next[id]){delete next[id];changed=true;}if(changed)key.current='';return changed?next:q;});}
 async function removeProduct(product:Product){await request(companyId,{action:'removeProduct',id:product.id});dropFromDraft([product.id]);await reloadCatalog();setNotice(product.name+' removed. You can restore it from Removed products.');}

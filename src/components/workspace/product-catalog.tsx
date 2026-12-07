@@ -85,7 +85,7 @@ export default function ProductCatalog({
     <section className="product-catalog">
       <div className="page-heading">
         <div>
-          <h1>Product catalog</h1>
+          <h1>Products</h1>
         </div>
         <div className="inventory-actions">
           {onWasteSetup && (

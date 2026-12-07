@@ -1,9 +1,9 @@
 export const inventorySections = [
   { id: 'stock', label: 'Stock' },
   { id: 'recipes', label: 'Recipes' },
-  { id: 'plan', label: 'Purchasing plan' },
-  { id: 'usage', label: 'Usage & accuracy' },
-  { id: 'activity', label: 'Activity' },
+  { id: 'plan', label: 'What to buy' },
+  { id: 'usage', label: 'Usage' },
+  { id: 'activity', label: 'Count history' },
 ] as const;
 // Usage & accuracy (R1b) reads exact stock history, so the older stock mode does not offer it.
 export const legacyInventorySections = inventorySections.filter((item) => item.id !== 'usage');
