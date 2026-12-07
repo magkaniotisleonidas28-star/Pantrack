@@ -100,6 +100,10 @@ confirming the scope: these screens before review, #106–#108, and migrations
   checked from outside; the sign-in page loads in Chrome at laptop and phone
   sizes with no errors.
 - Rollback: deploy `7f003eee` again (it ignores the new tables).
+- Two code-only updates followed, each with the same settings and no
+  migration: the dark-mode fix `757dfc9` as `f7193986` (06:20 UTC) and the
+  owner's review changes `1edf200` as `2d986f5f` (17:30 UTC). The owner then
+  said the screens look good.
 
 ## Not covered
 

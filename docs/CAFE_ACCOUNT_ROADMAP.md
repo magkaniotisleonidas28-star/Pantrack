@@ -18,8 +18,8 @@ S4 is in three parts, chosen by the owner on 2026-12-06: S4a no prices for Staff
 built ([evidence](STAFF_NO_PRICES_S4A_LOCAL_EVIDENCE_20261206.md), local); S4b the
 name list built ([evidence](STAFF_NAMES_S4B_LOCAL_EVIDENCE_20261207.md), local,
 migration 0060); S4c the tablet screens built
-([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md), on the development site for the
-owner's preview). S5, counting without approval, is next.
+([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md), approved by the owner on the
+development site). S5, counting without approval, is next.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

@@ -18,8 +18,8 @@ ran out, Count a delivery (while deliveries are on), Recipes and Stock, with the
 level and Unlock at the top. When names are on, each task starts with "Who's
 this?" (big name buttons and Skip), and that name goes with the task's entries
 only. Recipes and Stock have search and no prices
-([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md)). No migration. On the
-development site for the owner's preview.
+([evidence](STAFF_TABLET_S4C_EVIDENCE_20261207.md)). No migration. Approved
+by the owner on the development site (version `2d986f5f`).
 
 ## Staff names (S4b) — 2026-12-07
 
