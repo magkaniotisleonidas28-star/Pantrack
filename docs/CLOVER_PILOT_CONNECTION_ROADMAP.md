@@ -43,6 +43,9 @@ The pilot site's read-only check was recorded the same day
 ([evidence](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md#pilot-site-read-only-check--2026-12-06)):
 it runs `main` at `ce68936` with all 59 migrations applied. It has no Clover
 settings yet.
+P6's [pilot setup guide](PILOT_SETUP_GUIDE.md) was written on 2026-12-07, with
+the café account setup (PINs, tablet, staff names) added. P6 is done once the
+owner has walked through it on the test café.
 
 | Step | Outcome | Schema? | Done when |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for switching over to café accounts.
+Updated: 2026-12-07 for the pilot setup guide.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Pilot setup guide, step P6 (2026-12-07).** A step-by-step checklist for
+setting up the pilot café, from the café account and tablet to products,
+recipes and Clover, with daily checks and how to pause
+([guide](PILOT_SETUP_GUIDE.md)). Try it once on the test café and tell me what
+was unclear.
 
 **Switching over, step 6 (2026-12-07).** One switch now turns on "one account
 per café". With it on, a café without PINs is asked to set them up when you
