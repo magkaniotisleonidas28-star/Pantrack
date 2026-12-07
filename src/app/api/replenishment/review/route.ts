@@ -52,4 +52,4 @@ async function handleGET(req: Request): Promise<Response> {
   }
 }
 
-export const GET = withCompanyRoute('inventory', handleGET);
+export const GET = withCompanyRoute('replenishment', handleGET);

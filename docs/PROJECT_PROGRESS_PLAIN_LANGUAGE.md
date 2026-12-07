@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-06 for resetting the Owner PIN by email.
+Updated: 2026-12-06 for no prices for Staff.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**No prices for Staff, step 4a (2026-12-06).** At Staff level, Pantrack no
+longer sends product prices at all, so they can't be found even by someone
+looking behind the screen. Reorder suggestions, which carry price estimates,
+are for managers and the owner only
+([record](STAFF_NO_PRICES_S4A_LOCAL_EVIDENCE_20261206.md)).
 
 **Forgotten Owner PIN, step 3b (2026-12-06).** "Forgot the Owner PIN?" emails
 a link to the café's own email address. Opening it lets you choose a new Owner

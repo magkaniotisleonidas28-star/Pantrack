@@ -13,7 +13,11 @@ S3 is split in two: S3a sign-in screens built and approved by the owner
 ([evidence](CAFE_SCREENS_S3A_LOCAL_EVIDENCE_20261206.md), on the development
 site since 2026-12-05); S3b, resetting the Owner PIN by email, built
 ([evidence](CAFE_PIN_RESET_S3B_LOCAL_EVIDENCE_20261206.md), local, migration 0059;
-the owner sets one Supabase email template). S4 staff screens is next.
+the owner sets one Supabase email template).
+S4 is in three parts, chosen by the owner on 2026-12-06: S4a no prices for Staff
+built ([evidence](STAFF_NO_PRICES_S4A_LOCAL_EVIDENCE_20261206.md), local); S4b the
+name list (asked each time a task starts, Skip allowed, owner can switch names
+off) is next; then S4c the tablet screens, previewed before review.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and
