@@ -6,7 +6,7 @@ import { useRequestScope } from '@/hooks/use-request-scope';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { InventoryManagementView } from '@/lib/inventory-management-contract';
-import SalesExceptions from './sales-exceptions';
+import SalesExceptions, { SaleRow, type SaleEvent } from './sales-exceptions';
 import {
   CloverStatusPill,
   CloverUnlinkedBanner,
@@ -17,23 +17,7 @@ import { salesSections, type SalesSection } from './workspace-navigation';
 
 type Recipe = { id: string; name: string };
 type SalesImport = { reference: string; created: string };
-type SalesEvent = {
-  eventKey: string;
-  state: string;
-  occurredAt: string;
-  provider?: string;
-  externalReference?: string;
-};
-
-const stateLabels: Record<string, string> = {
-  received: 'Received',
-  processing: 'Processing',
-  applied: 'Stock updated',
-  held: 'Needs review',
-  failed: 'Failed',
-  dismissed: 'Dismissed',
-  superseded: 'Replaced',
-};
+type SalesEvent = SaleEvent;
 
 const upcoming = [
   {
@@ -67,12 +51,14 @@ export default function SalesPanel({
   companyId,
   role,
   section,
+  products = [],
   onInventoryChanged,
   onSection,
 }: {
   companyId: string;
   role: string;
   section: SalesSection;
+  products?: Array<{ id: string; name: string }>;
   onInventoryChanged: () => void;
   onSection?: (section: SalesSection) => void;
 }) {
@@ -253,6 +239,7 @@ export default function SalesPanel({
           companyId={companyId}
           role={role}
           recipes={exactRecipes}
+          productName={(productId) => products.find((p) => p.id === productId)?.name ?? 'A product'}
           onInventoryReload={async () => {
             onInventoryChanged();
             await load();
@@ -321,19 +308,9 @@ export default function SalesPanel({
         <div className="catalog-card">
           {exact ? (
             events.length ? (
-              <ul className="sales-history">
+              <ul className="sales-list">
                 {events.map((event) => (
-                  <li key={event.eventKey}>
-                    <span>
-                      <strong>{stateLabels[event.state] ?? event.state}</strong>
-                      {(event.provider || event.externalReference) && (
-                        <small>
-                          {[event.provider, event.externalReference].filter(Boolean).join(' · ')}
-                        </small>
-                      )}
-                    </span>
-                    <small>{new Date(event.occurredAt).toLocaleString()}</small>
-                  </li>
+                  <SaleRow event={event} key={event.eventKey} />
                 ))}
               </ul>
             ) : (

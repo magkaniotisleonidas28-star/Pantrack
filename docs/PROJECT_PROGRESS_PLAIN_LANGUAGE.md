@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for the pilot setup guide.
+Updated: 2026-12-07 for the Sales page cleanup.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Sales page cleanup (2026-12-07).** Sales now opens on "Needs your
+attention": paused sales and anything else to check, each saying what to do.
+Below that, recent sales in plain words, such as "Taken off stock" or "Paused:
+An item isn't linked to a recipe". The technical form is gone; entering sales
+by hand is behind a button
+([record](SALES_PAGE_CLEANUP_LOCAL_EVIDENCE_20261207.md)).
 
 **Pilot setup guide, step P6 (2026-12-07).** A step-by-step checklist for
 setting up the pilot café, from the café account and tablet to products,

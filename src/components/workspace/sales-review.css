@@ -1,0 +1,159 @@
+/* The Sales page: what needs attention, then recent sales (Sales and menu cleanup). */
+.sales-review {
+  display: grid;
+  gap: 28px;
+}
+.sales-intro {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.sales-why {
+  font-weight: 600;
+  color: #9a6a12;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .sales-why {
+  color: #e6b866;
+}
+.sales-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sales-block-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.sales-block-head .count {
+  margin-right: auto;
+}
+.sales-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.sales-attention,
+.sales-list,
+.sales-file {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sales-attention-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid #d8a13a;
+  border-radius: 10px;
+}
+.sales-attention-text {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.sales-attention-text small,
+.sale-row small {
+  color: var(--muted-foreground);
+}
+.sales-next {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.sales-actions,
+.sales-hand-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sales-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.sales-time input {
+  width: auto;
+}
+.sales-correction {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.sales-correction label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sales-correction-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.sales-correction small {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.sale-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sale-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sales-hand {
+  display: grid;
+  gap: 14px;
+  max-width: 780px;
+  padding: 18px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sales-hand-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.sales-hand label,
+.sales-file-picker {
+  display: grid;
+  gap: 6px;
+}
+.sales-hand small {
+  color: var(--muted-foreground);
+}
+.sales-dismissed summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .sale-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .sales-attention-item {
+    padding: 12px;
+  }
+}

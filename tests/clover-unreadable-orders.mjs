@@ -220,7 +220,7 @@ assert.throws(
 assert.equal(holdReasonText('clover_custom_amount'), 'Custom amount with no menu item');
 assert.equal(
   holdReasonText('unknown_item,clover_sold_by_weight'),
-  'unknown_item · Item sold by weight or a part quantity',
+  'An item isn’t linked to a recipe · Item sold by weight or a part quantity',
 );
 assert.equal(isUnreadableClover('clover_order_too_large'), true);
 assert.equal(isUnreadableClover('unknown_item'), false);

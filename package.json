@@ -23,6 +23,7 @@
     "products:check": "node scripts/product-removal-check.mjs",
     "access:check": "node scripts/cafe-access-check.mjs",
     "switch:check": "node scripts/cafe-switch-check.mjs",
+    "sales:check": "node scripts/sales-page-check.mjs",
     "local:setup": "node scripts/local-setup.mjs",
     "db:migrate:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --config wrangler.local.jsonc --persist-to .wrangler/state",
     "db:reset:local": "node scripts/reset-local-db.mjs",
