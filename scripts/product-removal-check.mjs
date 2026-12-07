@@ -29,7 +29,7 @@ try {
   await site.signIn(page);
   await page.getByLabel('Company name').fill('Removal check café');
   await page.getByRole('button', { name: 'Create company' }).last().click();
-  await page.getByRole('heading', { level: 1, name: 'Product catalog' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'Products' }).waitFor();
   await page.locator('.catalog-product-row').first().waitFor();
   assert.equal((await rows()).length, 12, 'A new café starts with 12 sample products');
   await page.getByText('12 sample products').waitFor();

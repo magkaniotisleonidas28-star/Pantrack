@@ -233,10 +233,9 @@ export async function runA8Scenario({ origin, appRoot, evidenceRoot, executableP
       await page.goto(
         origin + '/signin-with-chatgpt?return_to=' + encodeURIComponent('/?company=' + companyId),
       );
-      // Inventory sections are chosen in the workspace side menu.
+      // The purchasing plan is "What to buy", under Buying in the side menu (2026-12-07).
       const sections = page.getByRole('navigation', { name: 'Workspace sections' }).first();
-      await sections.getByRole('button', { name: 'Inventory', exact: true }).click();
-      await sections.getByRole('button', { name: 'Purchasing plan', exact: true }).click();
+      await sections.getByRole('button', { name: 'What to buy', exact: true }).click();
     }
     await openPlan();
     await page.locator('summary').filter({ hasText: 'Clover review' }).click();

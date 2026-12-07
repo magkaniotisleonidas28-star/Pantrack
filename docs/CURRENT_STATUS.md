@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Side menu grouped by job — 2026-12-07
+
+The side menu now follows the work: Today has Home, Inventory (Stock, Products,
+Recipes, Usage, Count history), Sales and Waste; Buying has New order, What to
+buy, Order history, Purchase-order drafts, Weekly drafts and Suppliers. Nothing
+"coming soon" shows in the menu, and Payment methods appears only once card
+setup works ([evidence](MENU_CLEANUP_LOCAL_EVIDENCE_20261207.md)). No server
+change. Local evidence only.
+
 ## Sales page cleanup — 2026-12-07
 
 The Sales page now starts with what needs a manager (paused sales, sales that

@@ -157,7 +157,7 @@ export default function StockEntry({companyId,products,view,initialProductId,onR
        <ChoiceField compact label="Choose an item type" value={isNew?'new':'existing'} onChange={value=>{chooseProduct(value==='new'?'new':'');touch();}} options={[{value:'existing',label:'Existing item'},{value:'new',label:'New item'}]}/>
        {isNew?<>
          <label>Item name<Input required maxLength={150} placeholder="e.g. Oat milk or espresso beans" value={name} onChange={e=>setName(e.target.value)} onBlur={()=>{if(!packagingTouched)applyGuess(name);}}/></label>
-         <details className="task-disclosure"><summary>Add supplier details (optional)</summary><div className="task-field-pair"><label>Supplier<Input maxLength={100} value={supplier} onChange={e=>setSupplier(e.target.value)}/></label><label>Supplier SKU<Input maxLength={100} value={sku} onChange={e=>setSku(e.target.value)}/></label></div><p className="task-help">Add a price later in Product catalog.</p></details>
+         <details className="task-disclosure"><summary>Add supplier details (optional)</summary><div className="task-field-pair"><label>Supplier<Input maxLength={100} value={supplier} onChange={e=>setSupplier(e.target.value)}/></label><label>Supplier SKU<Input maxLength={100} value={sku} onChange={e=>setSku(e.target.value)}/></label></div><p className="task-help">Add a price later in Products.</p></details>
        </>:<label>Catalog item<select required value={productId} onChange={e=>chooseProduct(e.target.value)}><option value="">Choose an item</option>{products.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}
      </TaskSection>
      {record&&<TaskSection title="Stock update">

@@ -46,7 +46,11 @@ const menu = [...source.matchAll(/\{value:'([a-z-]+)',label:'[^']+',icon:\w+,gro
   (m) => m[1],
 );
 assert.ok(menu.length >= 13);
-for (const page of menu) assert.ok(page === 'home' || a.workspacePath({ page }) !== '/', page);
+// A menu item can open a section of another page (2026-12-07: What to buy is Inventory's plan).
+const opens = { 'what-to-buy': { page: 'inventory', section: 'plan' } };
+assert.equal(a.workspacePath(opens['what-to-buy']), '/inventory/purchasing-plan');
+for (const page of menu)
+  assert.ok(page === 'home' || a.workspacePath(opens[page] ?? { page }) !== '/', page);
 
 assert.equal(a.workspacePath({ page: 'inventory', section: 'stock' }), '/inventory');
 assert.equal(a.workspacePath({ page: 'inventory', section: 'made-up' }), '/inventory');
