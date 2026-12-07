@@ -1793,6 +1793,8 @@ export class D1InventoryManagementService implements InventoryManagementService 
     input: InventoryCountInput,
     prefix: D1PreparedStatement[] = [],
     canonical = false,
+    // Run after the count in the same batch, each guarded by changes()=1 (step S5b's undo).
+    suffix: D1PreparedStatement[] = [],
   ) {
     await this.product(input.companyId, input.productId);
     if (
@@ -1881,7 +1883,8 @@ export class D1InventoryManagementService implements InventoryManagementService 
     // A Staff count far from what Pantrack expects asks "Are you sure?" first (decision 0013):
     // more than 25% and more than one everyday unit off. That unit is one item for things
     // counted one by one (a carton), and one bought pack for weights and volumes (a bag).
-    if (input.farOff && !opening && !input.farOff.confirmed) {
+    let flagged = false;
+    if (input.farOff && !opening) {
       const config =
         row.dimension === 'count'
           ? null
@@ -1901,7 +1904,8 @@ export class D1InventoryManagementService implements InventoryManagementService 
             ),
         size = (value: bigint) => (value < ZERO ? -value : value),
         expected = readCanonical(before);
-      if (size(variance) * BigInt(4) > size(expected) && size(variance) > pack)
+      flagged = size(variance) * BigInt(4) > size(expected) && size(variance) > pack;
+      if (flagged && !input.farOff.confirmed)
         throw new InventoryManagementError(
           'far_off',
           `Pantrack expected about ${formatInUnit(before, stockUnit)} ${stockUnit.label}, and this count says ${formatInUnit(measured, stockUnit)}. Count again, or save it if it's right.`,
@@ -1999,6 +2003,17 @@ export class D1InventoryManagementService implements InventoryManagementService 
               JSON.stringify(legacyRecord),
               legacyRecord.version,
             ),
+      // A Staff count saved after "Are you sure?" is flagged on the manager's Home (S5b).
+      ...(flagged
+        ? [
+            this.db
+              .prepare(
+                "INSERT INTO inventory_count_reviews(company_id,count_id,product_id,flagged,status,created_at) SELECT ?,?,?,1,'open',? WHERE changes()=1",
+              )
+              .bind(input.companyId, id, input.productId, at),
+          ]
+        : []),
+      ...suffix,
     ]);
     const committed = await storedCount();
     if (!committed)
@@ -2647,7 +2662,7 @@ export class D1InventoryManagementService implements InventoryManagementService 
       .all<BalanceRow>();
     const reconciliations = await this.db
       .prepare(
-        `SELECT id,product_id,dimension,measured_minor,estimate_before_minor,variance_minor,effective_at,recorded_at,actor,note,opening FROM inventory_reconciliations WHERE company_id=? AND dimension IS NOT NULL AND measured_minor IS NOT NULL ORDER BY effective_at DESC,id`,
+        `SELECT r.id,r.product_id,r.dimension,r.measured_minor,r.estimate_before_minor,r.variance_minor,r.effective_at,r.recorded_at,r.actor,r.note,r.opening,v.flagged,v.status AS review_status FROM inventory_reconciliations r LEFT JOIN inventory_count_reviews v ON v.company_id=r.company_id AND v.count_id=r.id WHERE r.company_id=? AND r.dimension IS NOT NULL AND r.measured_minor IS NOT NULL ORDER BY r.effective_at DESC,r.id`,
       )
       .bind(companyId)
       .all<{
@@ -2662,7 +2677,17 @@ export class D1InventoryManagementService implements InventoryManagementService 
         actor: string;
         note: string;
         opening: number;
+        flagged: number | null;
+        review_status: 'open' | 'kept' | 'undone' | null;
       }>();
+    // Only a product's latest count can be undone; a later count already replaced older ones.
+    const latestCount = new Set<string>(),
+      seenProducts = new Set<string>();
+    for (const row of reconciliations.results)
+      if (!seenProducts.has(row.product_id)) {
+        seenProducts.add(row.product_id);
+        latestCount.add(row.id);
+      }
     const recipes = await this.db
       .prepare(
         'SELECT recipe_id,id,version,status,name,active_from,active_to FROM recipe_versions WHERE company_id=? AND legacy=0 ORDER BY recipe_id,version DESC',
@@ -2787,6 +2812,10 @@ export class D1InventoryManagementService implements InventoryManagementService 
         actor: row.actor,
         note: row.note,
         opening: Boolean(row.opening),
+        ...(row.review_status
+          ? { review: { flagged: row.flagged === 1, status: row.review_status } }
+          : {}),
+        canUndo: !row.opening && latestCount.has(row.id) && row.review_status !== 'undone',
       })),
       legacyRecipeIds: legacyRecipes.results.map((row) => row.recipe_id),
       legacyRecipes: legacyRecipes.results.map((row) => ({

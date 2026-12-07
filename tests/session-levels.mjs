@@ -35,6 +35,7 @@ const FAMILY = {
   'inventory/levels': 'inventory',
   inventory: 'inventory',
   'inventory/run-out': 'run-out',
+  'inventory/count-review': 'count-review',
   'inventory/usage': 'inventory',
   payments: 'payments',
   'po-cart-authorizations': 'purchasing',
@@ -297,6 +298,7 @@ const REFUSED = 'You do not have permission for this company action.';
 const ACTIONS = {
   deliveries: ['count', 'approve'],
   'run-out': ['report', 'confirm'],
+  'count-review': ['keep', 'undo'],
   automation: ['run', 'pause', 'save'],
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],

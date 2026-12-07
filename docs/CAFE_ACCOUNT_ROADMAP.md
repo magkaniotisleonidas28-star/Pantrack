@@ -22,7 +22,9 @@ migration 0060); S4c the tablet screens built
 development site). S5 is in two parts: S5a, Staff counting from the Stock
 button with "Are you sure?" for far-off counts, built
 ([evidence](STAFF_COUNTS_S5A_LOCAL_EVIDENCE_20261207.md), local); S5b, the flag
-on the manager's Home and undo, is next.
+on the manager's Home and undo, built
+([evidence](COUNT_REVIEW_S5B_LOCAL_EVIDENCE_20261207.md), local, migration 0061).
+S6, switching over, is next.
 
 Each step is one reviewable outcome, with tests and an evidence record. All
 of it is local until the owner approves a release. Supplier submission and

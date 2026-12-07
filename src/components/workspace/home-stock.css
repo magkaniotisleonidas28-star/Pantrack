@@ -279,6 +279,75 @@
   gap: 16px;
   align-items: stretch;
 }
+.home-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.home-main > .home-card:last-child {
+  flex: 1;
+}
+/* Counts to check (decision 0013, step S5b). */
+.count-flags {
+  border-color: #e7c98a;
+}
+.count-flags .home-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.count-flags > .home-small {
+  margin: 0 0 8px;
+}
+.count-flags-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.count-flags-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #edf1ee;
+}
+.count-flags-list li > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.count-flags-list strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.count-flags-list span,
+.count-flags-list small {
+  font-size: 13px;
+  color: #5b6a62;
+}
+.count-flags-actions,
+.count-undo-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.count-undo-confirm > span {
+  font-size: 13px;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .count-flags {
+  border-color: #7a6431;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .count-flags-list li {
+  border-color: #2c4136;
+}
+.sidebar-workspace[data-workspace-theme='dark']
+  :is(.count-flags-list span, .count-flags-list small) {
+  color: #b3c7b8;
+}
 .home-side {
   display: flex;
   flex-direction: column;

@@ -236,6 +236,10 @@ export type InventoryReconciliationView = {
   actor: string;
   note: string;
   opening: boolean;
+  /** Flagged on the manager's Home, kept, or undone (decision 0013, step S5b). */
+  review?: { flagged: boolean; status: 'open' | 'kept' | 'undone' };
+  /** The product's latest count, not an opening count, and not already undone. */
+  canUndo?: boolean;
 };
 
 export type RecipeVersionView = {
