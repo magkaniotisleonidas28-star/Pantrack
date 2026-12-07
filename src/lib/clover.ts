@@ -7,6 +7,7 @@ import {
   clearCloverAccessRefused,
   recordCloverAccessRemoved,
 } from '@/lib/clover-access';
+import { pilotTokenFor, pilotTokenSecret, type PilotTokenSecret } from '@/lib/clover-pilot-token';
 import { z } from 'zod';
 import { appOrigin } from '@/lib/auth';
 export const cloverOrigin = appOrigin;
@@ -125,13 +126,34 @@ export async function cloverConnection(companyId: string) {
     .first<Connection>();
 }
 
-export async function cloverTokenExpirations(connection: Connection) {
-  const token = tokens.parse(
-    JSON.parse(await decrypt(connection.secret, 'clover:' + connection.company_id)),
-  );
+type CloverTokens = z.infer<typeof tokens>;
+/**
+ * What a connection's encrypted secret holds: Clover sign-in (OAuth) tokens, or
+ * for the pilot café only, the fingerprint of its own read-only token
+ * (decision 0014). The pilot token itself is never stored.
+ */
+export type StoredCloverAuth =
+  | { kind: 'oauth'; tokens: CloverTokens }
+  | { kind: 'pilot_token'; secret: PilotTokenSecret };
+
+export async function storedCloverAuth(connection: Connection): Promise<StoredCloverAuth> {
+  const stored = JSON.parse(
+    await decrypt(connection.secret, 'clover:' + connection.company_id),
+  ) as unknown;
+  const pilot = pilotTokenSecret.safeParse(stored);
+  return pilot.success
+    ? { kind: 'pilot_token', secret: pilot.data }
+    : { kind: 'oauth', tokens: tokens.parse(stored) };
+}
+
+/** How a connection signs in to Clover, with token expiry times for Clover sign-in. */
+export async function cloverAuthSummary(connection: Connection) {
+  const auth = await storedCloverAuth(connection);
+  if (auth.kind === 'pilot_token') return { authKind: auth.kind };
   return {
-    accessTokenExpiresAt: new Date(token.access_token_expiration * 1000).toISOString(),
-    refreshTokenExpiresAt: new Date(token.refresh_token_expiration * 1000).toISOString(),
+    authKind: auth.kind,
+    accessTokenExpiresAt: new Date(auth.tokens.access_token_expiration * 1000).toISOString(),
+    refreshTokenExpiresAt: new Date(auth.tokens.refresh_token_expiration * 1000).toISOString(),
   };
 }
 
@@ -173,21 +195,30 @@ export async function withClover<T>(
     const config = cloverConfig();
     if (c.environment !== config.environment)
       throw new UserFacingError('Clover environment changed. Disconnect and reconnect.');
-    const scope = 'clover:' + companyId;
-    let t = tokens.parse(JSON.parse(await decrypt(c.secret, scope)));
-    if (t.access_token_expiration * 1000 < Date.now() + 60000) {
-      if (t.refresh_token_expiration * 1000 < Date.now()) throw new CloverAccessRefused();
-      t = await refreshTokens(t.refresh_token);
-      const saved = await db
-        .prepare('UPDATE clover_connections SET secret=? WHERE company_id=? AND lease_until=?')
-        .bind(await encrypt(JSON.stringify(t), scope), companyId, lease)
-        .run();
-      if ((saved.meta?.changes ?? (saved as unknown as { changes: number }).changes) !== 1)
-        throw new UserFacingError('Clover token rotation could not be saved.');
+    const scope = 'clover:' + companyId,
+      auth = await storedCloverAuth(c);
+    let accessToken: string;
+    if (auth.kind === 'pilot_token') {
+      // The café's own token has no refresh. A changed or removed pilot secret
+      // stops here, before any Clover request (decision 0014).
+      accessToken = await pilotTokenFor(companyId, c.merchant_id, auth.secret);
+    } else {
+      let t = auth.tokens;
+      if (t.access_token_expiration * 1000 < Date.now() + 60000) {
+        if (t.refresh_token_expiration * 1000 < Date.now()) throw new CloverAccessRefused();
+        t = await refreshTokens(t.refresh_token);
+        const saved = await db
+          .prepare('UPDATE clover_connections SET secret=? WHERE company_id=? AND lease_until=?')
+          .bind(await encrypt(JSON.stringify(t), scope), companyId, lease)
+          .run();
+        if ((saved.meta?.changes ?? (saved as unknown as { changes: number }).changes) !== 1)
+          throw new UserFacingError('Clover token rotation could not be saved.');
+      }
+      accessToken = t.access_token;
     }
     let result: T;
     try {
-      result = await fn(c, t.access_token);
+      result = await fn(c, accessToken);
     } catch (error) {
       // A current access token that Clover rejects has been revoked.
       if (error instanceof CloverHttpError && error.status === 401) throw new CloverAccessRefused();

@@ -25,4 +25,32 @@
       "migrations_dir": "drizzle",
     },
   ],
+  "env": {
+    // The pilot site, pilot.pantrack.app (decision 0012). Built with
+    // CLOUDFLARE_ENV=pilot and released only with `pnpm deploy:pilot`, with the
+    // owner's go-ahead. Secrets are entered in Cloudflare and are never here.
+    "pilot": {
+      "name": "pantrack-pilot",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "pilot.pantrack.app", "custom_domain": true }],
+      "vars": {
+        "APP_ORIGIN": "https://pilot.pantrack.app",
+        "PANTRACK_EXACT_INVENTORY_PREVIEW": "enabled",
+        "PANTRACK_CLOVER_SYNC_ENABLED": "disabled",
+        // Clover's live system, for the café's own token (decision 0014).
+        "CLOVER_ENVIRONMENT": "production",
+      },
+      // No automatic Clover check on the pilot until sales import is turned on.
+      "triggers": { "crons": [] },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "pantrack-pilot-db",
+          "database_id": "38089397-e15d-4314-a677-510b1475cf08",
+          "migrations_dir": "drizzle",
+        },
+      ],
+    },
+  },
 }

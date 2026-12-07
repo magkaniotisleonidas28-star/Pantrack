@@ -11,6 +11,52 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Repeatable pilot releases — 2026-12-06
+
+The pilot site, `pilot.pantrack.app`, was released by hand from a temporary
+folder. It now has a checked-in `pilot` environment in `wrangler.jsonc`:
+- Worker `pantrack-pilot` on its custom domain;
+- database `pantrack-pilot-db`;
+- settings: sync `disabled` and `CLOVER_ENVIRONMENT=production`;
+- no schedule.
+
+It also has `pnpm deploy:pilot`
+([roadmap](CLOVER_PILOT_CONNECTION_ROADMAP.md#what-pantracks-pilot-site-needs)).
+By default it is a dry run.
+- **Before releasing,** it requires:
+  - the commit is on `main`;
+  - CI passed on Ubuntu and Windows;
+  - the built config targets only the pilot;
+  - no unapplied pilot migrations.
+- **With `--deploy`,** it uploads a version tagged with the commit, serves it
+  at 100% and checks Cloudflare serves it.
+
+`tests/pilot-release.mjs` covers the config and the checks. A dry run against
+the pilot passed and changed nothing. No release was made.
+
+## Clover P6a: the pilot café's own Clover token — 2026-12-06
+
+[Decision 0014](decisions/0014-clover-pilot-merchant-token.md), accepted by
+the owner, amends decision 0012 for the pilot café until its live Clover app is
+approved ([evidence](CLOVER_P6A_PILOT_TOKEN_LOCAL_EVIDENCE_20261206.md)):
+- **The token is a pilot-site secret.** The café's read-only Clover token, its
+  Pantrack company and its Clover merchant are three secrets on the pilot site.
+  Pantrack keeps only a fingerprint of the token.
+- **Connect with café's Clover token (owner only).**
+  - Pantrack checks the merchant and read access to Orders, Inventory and
+    Payments.
+  - A wrong merchant or a missing permission is refused, and nothing is saved.
+  - A changed or removed token stops reads until the owner clicks **Verify
+    again**.
+- **Check recent paid orders.** It reads 5 orders, with lines, modifiers,
+  payments and how Pantrack would read each. Nothing is recorded.
+- **Unchanged:**
+  - Clover sign-in;
+  - sync stays off;
+  - no sales starting point is set.
+
+No migration. Local evidence only; no Clover account was contacted.
+
 ## Café PINs (S2b) — 2026-12-04
 
 A café can set a shared Manager PIN (4–8 digits) and an Owner PIN (6–8), kept
