@@ -7,6 +7,7 @@ import { recentlyVerified } from '@/lib/auth';
 import { IDLE_LOCK_MS } from '@/lib/cafe-pins';
 import { pinResetUntil } from '@/lib/cafe-pin-reset';
 import { samples } from '@/lib/pantry';
+import { cafeAccountsEnabled } from '@/lib/cafe-accounts';
 import { z } from 'zod';
 async function handleGET() {
   const user = await getChatGPTUser();
@@ -47,7 +48,11 @@ async function handleGET() {
           // Set when this sign-in came from an Owner PIN reset email and may still use it.
           pinResetUntil: await pinResetUntil(user.sessionHash),
         };
-    return Response.json({ companies, session }, { headers: { 'Cache-Control': 'no-store' } });
+    // Café accounts on: a café without PINs sets them up at its owner's sign-in (step S6).
+    return Response.json(
+      { companies, session, cafeAccounts: cafeAccountsEnabled() },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch (e) {
     console.error(e);
     return Response.json({ error: 'Could not load companies. Please retry.' }, { status: 503 });
@@ -119,8 +124,14 @@ async function handlePOST(req: Request) {
       .first<{ id: string; name: string; role: string; pins: number }>();
     if (!company) return Response.json({ company: null });
     const { pins, ...shown } = company;
+    // The same details as the café list, so a new café goes straight to its PIN setup.
     return Response.json({
-      company: { ...shown, role: cappedRole(shown.role, cafeLevel(user, !!pins)) },
+      company: {
+        ...shown,
+        role: cappedRole(shown.role, cafeLevel(user, !!pins)),
+        pins: !!pins,
+        canSetUp: !user.deviceId && shown.role === 'owner',
+      },
     });
   } catch (e) {
     console.error(e);

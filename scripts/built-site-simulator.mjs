@@ -18,7 +18,8 @@ const { Miniflare, Response: SimulatedResponse } = createRequire(
   createRequire(import.meta.url).resolve('wrangler/package.json'),
 )('miniflare');
 
-export async function builtSite() {
+/** `bindings` adds or replaces server settings, such as PANTRACK_CAFE_ACCOUNTS (step S6). */
+export async function builtSite({ bindings = {} } = {}) {
   const server = resolve('dist/server');
   assert.ok(existsSync(server + '/index.js'), 'Run pnpm build first.');
   const executablePath = [
@@ -95,6 +96,7 @@ export async function builtSite() {
       PANTRACK_EXACT_INVENTORY_PREVIEW: 'enabled',
       PANTRACK_PO_DRAFT_PREVIEW: 'enabled',
       PANTRACK_CLOVER_SYNC_ENABLED: 'disabled',
+      ...bindings,
     },
     async outboundService(request) {
       const url = new URL(request.url);

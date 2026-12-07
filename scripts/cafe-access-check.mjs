@@ -82,6 +82,8 @@ try {
   await shot(laptop, '1-laptop-devices-before');
   await laptop.getByRole('button', { name: 'Set up PINs' }).click();
   await laptop.getByRole('heading', { name: 'Create the café PINs' }).waitFor();
+  // Café accounts are off here (step S6 switched back): PIN setup can still be put off.
+  assert.equal(await laptop.getByRole('button', { name: 'Not now' }).count(), 1);
   await laptop.getByLabel('Manager PIN (4 to 8 digits)').fill('1234');
   await laptop.getByText('too easy to guess').waitFor();
   await laptop.getByLabel('Manager PIN (4 to 8 digits)').fill(MANAGER);

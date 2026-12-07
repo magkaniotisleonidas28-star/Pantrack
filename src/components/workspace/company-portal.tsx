@@ -50,7 +50,9 @@ export default function CompanyPortal({ email }: { email: string }) {
     [pending, setPending] = useState(''),
     [membersOpen, setMembersOpen] = useState(false),
     [session, setSession] = useState<CafeSession>(NO_DEVICE),
-    [setupOpen, setSetupOpen] = useState(false);
+    [setupOpen, setSetupOpen] = useState(false),
+    // Café accounts on (step S6): PIN setup can't be skipped and invitations are hidden.
+    [cafeAccounts, setCafeAccounts] = useState(false);
   const createId = useRef(''),
     saving = useRef(false);
   const preference = 'pantry-company:' + email;
@@ -62,6 +64,7 @@ export default function CompanyPortal({ email }: { email: string }) {
         const data = (await response.json()) as {
           companies: Company[];
           session?: CafeSession;
+          cafeAccounts?: boolean;
           error?: string;
         };
         if (!response.ok) throw new Error(data.error);
@@ -71,6 +74,7 @@ export default function CompanyPortal({ email }: { email: string }) {
         if (!currentRequest()) return;
         setCompanies(data.companies);
         setSession(data.session ?? NO_DEVICE);
+        setCafeAccounts(data.cafeAccounts === true);
         let saved = new URLSearchParams(location.search).get('company') || '';
         if (!saved)
           try {
@@ -224,8 +228,10 @@ export default function CompanyPortal({ email }: { email: string }) {
       />
     );
   // The café's owner account signed in with its password sets up PINs and this device. Once
-  // the café has PINs that is the only way past Staff, so it isn't skippable.
-  if (!loading && current && !session.device && current.canSetUp && (current.pins || setupOpen))
+  // the café has PINs that is the only way past Staff, so it isn't skippable. With café
+  // accounts on (step S6) a café without PINs sets them up now too, new or existing.
+  const setupRequired = !!current?.pins || cafeAccounts;
+  if (!loading && current && !session.device && current.canSetUp && (setupRequired || setupOpen))
     return (
       <CafeSetup
         companyId={current.id}
@@ -233,7 +239,7 @@ export default function CompanyPortal({ email }: { email: string }) {
         hasPins={!!current.pins}
         freshPassword={session.freshPassword}
         email={email}
-        onCancel={current.pins ? undefined : () => setSetupOpen(false)}
+        onCancel={setupRequired ? undefined : () => setSetupOpen(false)}
       />
     );
   return (
@@ -299,7 +305,12 @@ export default function CompanyPortal({ email }: { email: string }) {
           {current.role === 'employee' && !session.device && (
             <details className="membership-details">
               <summary>Members & ownership</summary>
-              <MembersPanel key={active} companyId={active} owner={false} />
+              <MembersPanel
+                key={active}
+                companyId={active}
+                owner={false}
+                invitations={!cafeAccounts}
+              />
             </details>
           )}
           <Dialog open={membersOpen} onOpenChange={setMembersOpen}>
@@ -308,7 +319,12 @@ export default function CompanyPortal({ email }: { email: string }) {
               <DialogDescription>
                 Who can use {current.name}, and what each person can do.
               </DialogDescription>
-              <MembersPanel key={active} companyId={active} owner={current.role === 'owner'} />
+              <MembersPanel
+                key={active}
+                companyId={active}
+                owner={current.role === 'owner'}
+                invitations={!cafeAccounts}
+              />
             </DialogContent>
           </Dialog>
           {current.role === 'employee' ? (

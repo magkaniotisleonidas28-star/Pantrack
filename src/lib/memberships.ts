@@ -3,6 +3,7 @@ import { audit, hash, randomToken, recentlyVerified, type AuthUser } from '@/lib
 import { companyAccess } from '@/lib/company-access';
 import { sessionLevel } from '@/lib/session-level';
 import { z } from 'zod';
+import { cafeAccountsEnabled } from '@/lib/cafe-accounts';
 export const membershipInput = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('invite'),
@@ -61,6 +62,11 @@ export class MembershipError extends Error {
 export async function mutateMembership(user: AuthUser, b: z.infer<typeof membershipInput>) {
   const db = database(),
     now = Date.now();
+  // With café accounts on, a café has one account; nobody joins by invitation (step S6).
+  if ((b.action === 'accept' || b.action === 'invite') && cafeAccountsEnabled())
+    throw new MembershipError(
+      'Invitations are off: each café uses one account, with PINs for managers and the owner.',
+    );
   if (b.action === 'accept') {
     const tokenHash = await hash(b.token);
     // Consuming the token fires an atomic database trigger which creates membership
