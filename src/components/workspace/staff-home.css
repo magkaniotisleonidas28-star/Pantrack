@@ -1,0 +1,303 @@
+/* The staff screen, café tablet first (decision 0013, step S4c). Big targets for one hand. */
+/* Pantrack light defines no card colours for this screen, so on a device in dark mode the
+   tiles took the device's near-black cards. Pantrack dark sets its own (globals.css). */
+.staff-home[data-workspace-theme='light'] {
+  --card: #fff;
+  --card-foreground: #172c26;
+  --popover: #fff;
+  --popover-foreground: #172c26;
+}
+.staff-home {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+.staff-home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.staff-home-cafe strong {
+  font-size: 18px;
+}
+.staff-home-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.staff-home-actions > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.staff-home h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  margin: 0 0 20px;
+}
+.staff-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+.staff-tile {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 150px;
+  padding: 20px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card, var(--background));
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.staff-tile strong {
+  font-size: 20px;
+}
+.staff-tile-hint {
+  font-size: 15px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+.staff-tile-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.staff-tile:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.staff-tile:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.staff-tile:focus-visible,
+.who-names button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.staff-names-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.staff-view-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.staff-back {
+  min-height: 48px;
+  font-size: 16px;
+}
+.staff-search {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 460px;
+}
+.staff-search > svg {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  color: var(--muted-foreground);
+}
+.staff-search input {
+  min-height: 48px;
+  padding-left: 42px;
+  font-size: 16px;
+}
+.staff-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.staff-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.staff-card h2 {
+  font-size: 19px;
+  margin: 0 0 12px;
+}
+.staff-card ul,
+.staff-stock {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.staff-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 16px;
+}
+.staff-stock {
+  border-top: 1px solid var(--border);
+}
+.staff-stock li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.staff-stock li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.staff-stock li strong {
+  font-size: 17px;
+}
+.staff-stock li span,
+.staff-empty {
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+.staff-stock-amount {
+  font-size: 17px !important;
+  color: var(--foreground) !important;
+  white-space: nowrap;
+}
+.staff-retry {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.staff-home-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.staff-home-footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The task in progress, in the space under the tiles. */
+.staff-task {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card, var(--background));
+  scroll-margin: 16px;
+}
+.staff-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.staff-task-head h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.staff-task-close {
+  min-height: 48px;
+  font-size: 16px;
+}
+.staff-who > p {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+.staff-task .run-out-form,
+.staff-task .menu-waste-embedded {
+  margin: 0;
+}
+
+/* "Who's this?" */
+.who-dialog {
+  max-width: 560px;
+}
+.who-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.who-names button {
+  min-height: 64px;
+  padding: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.who-names button:active {
+  background: var(--accent);
+}
+.who-skip {
+  min-height: 48px;
+  justify-self: center;
+}
+
+@media (max-width: 600px) {
+  .staff-home {
+    padding: 16px 16px 32px;
+  }
+  .staff-home h1 {
+    font-size: 24px;
+  }
+  .staff-tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .staff-tile {
+    min-height: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+  .staff-tile-icon {
+    grid-row: span 2;
+  }
+}
+
+/* Pantrack dark: outline buttons (Unlock, theme, Home, Skip) in the same dark green as the
+   tiles, matching the café bar elsewhere; their default is pale with dim text here. */
+.staff-home[data-workspace-theme='dark'] [data-slot='button'][data-variant='outline'] {
+  background: #1d2a23;
+  border-color: #45604c;
+  color: #eaf3ec;
+}

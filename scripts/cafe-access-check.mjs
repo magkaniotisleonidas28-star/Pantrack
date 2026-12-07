@@ -158,6 +158,141 @@ try {
   await laptop.getByText(/On: the tablet asks/).waitFor();
   await shot(laptop, '16-laptop-staff-names');
 
+  // --- The café tablet's staff screen: tiles, "Who's this?", and recipes and stock.
+  await tablet.keyboard.press('Escape');
+  await tablet.goto(origin + '/', { waitUntil: 'load' });
+  await tablet.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  await tablet.getByText('You’ll be asked for your name as each task starts.').waitFor();
+  await noSideways(tablet, 'tablet staff home');
+  await shot(tablet, '17-tablet-staff-home');
+  // We ran out asks who it is, and the tapped name goes with the report.
+  await tablet.route('**/api/inventory/run-out?*', (route) =>
+    route.fulfill({ json: { open: [], stocked: ['sample-0'] } }),
+  );
+  const tappedNames = [];
+  tablet.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/inventory/run-out'))
+      tappedNames.push(r.headers()['x-pantrack-staff-name'] ?? null);
+  });
+  await tablet.locator('.staff-tile', { hasText: 'We ran out' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await shot(tablet, '18-tablet-who');
+  await tablet.getByRole('button', { name: 'Maria' }).click();
+  await tablet.getByRole('heading', { name: 'What ran out?' }).waitFor();
+  // It opens in the space under the tiles, not as a pop-up, without the old explanation.
+  assert.equal(await tablet.getByRole('dialog').count(), 0, 'No pop-up');
+  const below = await tablet.evaluate(() => {
+    const tiles = document.querySelector('.staff-tiles').getBoundingClientRect();
+    const task = document.querySelector('.staff-task').getBoundingClientRect();
+    return task.top >= tiles.bottom;
+  });
+  assert.ok(below, 'The task opens under the tiles');
+  assert.equal(await tablet.getByText('Tell your manager something is gone').count(), 0);
+  await shot(tablet, '18b-tablet-run-out-below');
+  await tablet.getByText('Whole milk').click();
+  await tablet.getByRole('button', { name: 'Report it' }).click();
+  await tablet.waitForFunction(() => document.querySelector('.run-out-form [role]'));
+  assert.equal(tappedNames.length, 1);
+  assert.match(tappedNames[0], /^[0-9a-f-]{36}$/, 'The tapped name went with the report');
+  await tablet.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0, 'Close ends the task');
+  // Skip sends "skip"; and the next task asks again.
+  await tablet.locator('.staff-tile', { hasText: 'We ran out' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await tablet.getByRole('button', { name: 'Skip' }).click();
+  await tablet.getByText('Whole milk').click();
+  await tablet.getByRole('button', { name: 'Report it' }).click();
+  await tablet.waitForFunction(() => document.querySelectorAll('.run-out-form [role]').length);
+  assert.deepEqual(tappedNames.slice(1), ['skip']);
+  // The form's own Cancel (Done after a saved report) closes the task too.
+  await tablet
+    .locator('.run-out-actions')
+    .getByRole('button', { name: /Cancel|Done/ })
+    .click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0);
+  await tablet.unroute('**/api/inventory/run-out?*');
+  // Record waste opens in the same place: asks who, then the waste list, with no side sheet.
+  await tablet.locator('.staff-tile', { hasText: 'Record waste' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await tablet.getByRole('button', { name: 'Skip' }).click();
+  await tablet.getByRole('heading', { name: 'Record waste' }).waitFor();
+  await tablet.locator('.staff-task .menu-waste-embedded').waitFor();
+  assert.equal(await tablet.getByRole('dialog').count(), 0, 'No side sheet');
+  await shot(tablet, '18c-tablet-waste-below');
+  await tablet.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0);
+  // On a device set to dark mode the staff screen keeps Pantrack's own colours: light
+  // unless Pantrack's dark mode is chosen (it used to take the device's near-black).
+  const darkDevice = await (
+    await browser.newContext({
+      ignoreHTTPSErrors: true,
+      colorScheme: 'dark',
+      storageState: await tablet.context().storageState(),
+      viewport: { width: 820, height: 1180 },
+    })
+  ).newPage();
+  darkDevice.on('pageerror', (error) => problems.push(error.message));
+  await darkDevice.goto(origin + '/', { waitUntil: 'load' });
+  await darkDevice.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  const colours = () =>
+    darkDevice.evaluate(() => {
+      const main = document.querySelector('main.staff-home');
+      const style = getComputedStyle(main);
+      const tile = main.querySelector('.staff-tile');
+      return [
+        style.backgroundColor,
+        getComputedStyle(main.querySelector('h1')).color,
+        getComputedStyle(tile).backgroundColor,
+        getComputedStyle(tile.querySelector('strong')).color,
+      ];
+    });
+  assert.deepEqual(
+    await colours(),
+    ['rgb(240, 242, 241)', 'rgb(23, 44, 38)', 'rgb(255, 255, 255)', 'rgb(23, 44, 38)'],
+    'Pantrack light: light page, white tiles, dark text',
+  );
+  await shot(darkDevice, '21-dark-device-pantrack-light');
+  await darkDevice.getByRole('button', { name: 'Switch to dark mode' }).click();
+  assert.deepEqual(
+    await colours(),
+    ['rgb(11, 23, 17)', 'rgb(234, 243, 236)', 'rgb(29, 42, 35)', 'rgb(234, 243, 236)'],
+    'Pantrack dark: dark page, dark-green tiles, light text',
+  );
+  // Buttons fade between colours, so wait for the Unlock button to settle.
+  await darkDevice.waitForFunction(
+    () => {
+      const button = [...document.querySelectorAll('.staff-home button')].find(
+        (b) => b.textContent === 'Unlock',
+      );
+      return getComputedStyle(button).backgroundColor === 'rgb(29, 42, 35)';
+    },
+    null,
+    { timeout: 3000 },
+  );
+  const unlockButton = await darkDevice.evaluate(() => {
+    const style = getComputedStyle(
+      [...document.querySelectorAll('.staff-home button')].find((b) => b.textContent === 'Unlock'),
+    );
+    return [style.backgroundColor, style.color];
+  });
+  assert.deepEqual(unlockButton, ['rgb(29, 42, 35)', 'rgb(234, 243, 236)'], 'Readable Unlock');
+  await shot(darkDevice, '22-dark-device-pantrack-dark');
+  await darkDevice.getByRole('button', { name: 'Switch to light mode' }).click();
+  await darkDevice.context().close();
+
+  // Recipes and Stock, with no prices anywhere on the screen.
+  await tablet.locator('.staff-tile', { hasText: 'Stock' }).click();
+  await tablet.getByRole('heading', { level: 1, name: 'Stock' }).waitFor();
+  await tablet.getByText('Whole milk').waitFor();
+  assert.doesNotMatch(await tablet.locator('main').innerText(), /\$\d/, 'No prices shown');
+  await tablet.getByLabel('Search stock').fill('oat');
+  assert.equal(await tablet.locator('.staff-stock li').count(), 1);
+  await shot(tablet, '19-tablet-stock');
+  await tablet.getByRole('button', { name: 'Home' }).click();
+  await tablet.locator('.staff-tile', { hasText: 'Recipes' }).click();
+  await tablet.getByRole('heading', { level: 1, name: 'Recipes' }).waitFor();
+  await tablet.getByRole('button', { name: 'Home' }).click();
+
   // --- A forgotten Owner PIN is reset through the café's email, not the password.
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('button', { name: 'Forgot the Owner PIN?' }).click();
@@ -201,6 +336,9 @@ try {
   await phone.getByRole('button', { name: 'Set up this device' }).click();
   await level(phone).waitFor();
   assert.equal(await level(phone).textContent(), 'Staff', 'The password alone opens Staff');
+  await phone.getByRole('heading', { name: 'What do you need to do?' }).waitFor();
+  await noSideways(phone, 'phone staff home');
+  await shot(phone, '20-phone-staff-home');
   await phone.getByRole('button', { name: 'Unlock' }).click();
   await phone.getByRole('heading', { name: 'Enter a PIN' }).waitFor();
   await noSideways(phone, 'phone PIN pad');

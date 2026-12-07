@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { staffTaskHeaders } from '@/lib/staff-task';
 import { PackageX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { RunOutReportView } from '@/lib/run-out-contract';
 import './run-out.css';
 
@@ -28,7 +29,7 @@ async function load(companyId: string): Promise<Listing | null> {
 async function send(body: Record<string, unknown>) {
   const response = await fetch('/api/inventory/run-out', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...staffTaskHeaders() },
     body: JSON.stringify(body),
   });
   const result = (await response.json().catch(() => ({}))) as {
@@ -50,13 +51,25 @@ const when = (iso: string) =>
 export function RunOutButton({
   companyId,
   products,
+  open: openProp,
+  onOpenChange,
+  hideButton = false,
+  embedded = false,
 }: {
   companyId: string;
   products: ProductName[];
+  /** Opened from elsewhere, such as a tablet tile; give a new key for each opening. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideButton?: boolean;
+  /** Shown in the page, such as the café tablet's task area, instead of a pop-up. */
+  embedded?: boolean;
 }) {
   const [listing, setListing] = useState<Listing | null>(null);
-  const [open, setOpen] = useState(false),
-    [search, setSearch] = useState(''),
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (value: boolean) => (onOpenChange ? onOpenChange(value) : setOpenState(value));
+  const [search, setSearch] = useState(''),
     [productId, setProductId] = useState(''),
     [note, setNote] = useState(''),
     [busy, setBusy] = useState(false),
@@ -70,7 +83,12 @@ export function RunOutButton({
     window.addEventListener(CHANGED, refresh);
     return () => window.removeEventListener(CHANGED, refresh);
   }, [refresh]);
-  if (!listing) return null;
+  if (!listing)
+    return embedded ? (
+      <p className="run-out-loading" role="status">
+        Loading…
+      </p>
+    ) : null;
   const name = (id: string) => products.find((p) => p.id === id)?.name ?? id;
   const choices = listing.stocked
     .map((id) => ({ id, name: name(id) }))
@@ -117,74 +135,80 @@ export function RunOutButton({
       setBusy(false);
     }
   }
+  const form = (
+    <form onSubmit={submit} className="run-out-form">
+      <Input
+        type="search"
+        placeholder="Search products…"
+        aria-label="Find the product that ran out"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <fieldset>
+        <legend className="sr-only">Product</legend>
+        {choices.map((p) => (
+          <label key={p.id} data-selected={productId === p.id}>
+            <input
+              type="radio"
+              name="run-out-product"
+              value={p.id}
+              checked={productId === p.id}
+              onChange={() => setProductId(p.id)}
+            />
+            <span>{p.name}</span>
+            {reported(p.id) && <small>Already reported</small>}
+          </label>
+        ))}
+        {!choices.length && <p className="run-out-empty">No products match.</p>}
+      </fieldset>
+      <label className="run-out-note">
+        Note (optional)
+        <Input
+          value={note}
+          maxLength={200}
+          placeholder="For example: back fridge is empty too"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      {message && (
+        <p role={message.kind === 'error' ? 'alert' : 'status'} data-kind={message.kind}>
+          {message.text}
+        </p>
+      )}
+      <div className="run-out-actions">
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+          {message?.kind === 'ok' ? 'Done' : 'Cancel'}
+        </Button>
+        <Button type="submit" disabled={!productId || busy}>
+          {busy ? 'Sending…' : 'Report it'}
+        </Button>
+      </div>
+    </form>
+  );
   return (
     <>
-      <Button
-        className="waste-entry-button run-out-button"
-        type="button"
-        variant="outline"
-        aria-label="We ran out"
-        onClick={start}
-      >
-        <PackageX size={16} />
-        <span className="waste-entry-label">We ran out</span>
-      </Button>
-      <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
-        <DialogContent className="run-out-dialog">
-          <DialogTitle>What ran out?</DialogTitle>
-          <DialogDescription>
-            Tell your manager something is gone. This doesn’t change stock; a manager confirms it.
-          </DialogDescription>
-          <form onSubmit={submit} className="run-out-form">
-            <Input
-              type="search"
-              placeholder="Search products…"
-              aria-label="Find the product that ran out"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <fieldset>
-              <legend className="sr-only">Product</legend>
-              {choices.map((p) => (
-                <label key={p.id} data-selected={productId === p.id}>
-                  <input
-                    type="radio"
-                    name="run-out-product"
-                    value={p.id}
-                    checked={productId === p.id}
-                    onChange={() => setProductId(p.id)}
-                  />
-                  <span>{p.name}</span>
-                  {reported(p.id) && <small>Already reported</small>}
-                </label>
-              ))}
-              {!choices.length && <p className="run-out-empty">No products match.</p>}
-            </fieldset>
-            <label className="run-out-note">
-              Note (optional)
-              <Input
-                value={note}
-                maxLength={200}
-                placeholder="For example: back fridge is empty too"
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </label>
-            {message && (
-              <p role={message.kind === 'error' ? 'alert' : 'status'} data-kind={message.kind}>
-                {message.text}
-              </p>
-            )}
-            <div className="run-out-actions">
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
-                {message?.kind === 'ok' ? 'Done' : 'Cancel'}
-              </Button>
-              <Button type="submit" disabled={!productId || busy}>
-                {busy ? 'Sending…' : 'Report it'}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {!hideButton && (
+        <Button
+          className="waste-entry-button run-out-button"
+          type="button"
+          variant="outline"
+          aria-label="We ran out"
+          onClick={start}
+        >
+          <PackageX size={16} />
+          <span className="waste-entry-label">We ran out</span>
+        </Button>
+      )}
+      {embedded ? (
+        <div className="run-out-embedded">{form}</div>
+      ) : (
+        <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
+          <DialogContent className="run-out-dialog" aria-describedby={undefined}>
+            <DialogTitle>What ran out?</DialogTitle>
+            {form}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

@@ -359,9 +359,8 @@ export async function runA8Scenario({ origin, appRoot, evidenceRoot, executableP
     await page.goto(
       origin + '/signin-with-chatgpt?return_to=' + encodeURIComponent('/?company=' + companyId),
     );
-    await page
-      .getByRole('heading', { name: 'Company inventory, recipes & sales', exact: true })
-      .waitFor();
+    // The staff screen (café account S4c) has loaded; the review sections must not be there.
+    await page.getByRole('heading', { name: 'What do you need to do?', exact: true }).waitFor();
     assert.equal(await page.locator('summary').filter({ hasText: 'Clover review' }).count(), 0);
     assert.equal(
       await page.getByRole('heading', { name: 'Saved review proposals', exact: true }).count(),

@@ -37,7 +37,7 @@ type Held = {
     sourceId: string;
 };
 const itemKey = (i: Pick<MenuWasteItem, 'kind' | 'id'>) => JSON.stringify([i.kind, i.id]);
-function MenuWasteRecorderClient({ companyId, email, role, page, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange }: {
+function MenuWasteRecorderClient({ companyId, email, role, page, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange, onClosed, embedded = false }: {
     companyId: string;
     email: string;
     role: string;
@@ -52,6 +52,10 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
     onSection?: (v: WasteSection) => void;
     /** Lets the side menu show how many entries need review. */
     onHeldCountChange?: (count: number) => void;
+    /** The recording sheet closed (the café tablet ends the task then). */
+    onClosed?: () => void;
+    /** Shown in the page, such as the café tablet's task area, instead of the side sheet. */
+    embedded?: boolean;
 }) {
     const storage = wasteStorageKey(companyId, email) + ':menu';
     const [restored] = useState(() => recoverMenuWaste(storage, companyId));
@@ -142,7 +146,7 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
     } if (dirty) {
         setDiscard(true);
         return;
-    } setOpen(false); reset(); }
+    } setOpen(false); reset(); onClosed?.(); }
     function markAmbiguous(attempt: Pending) {
         const uncertain:Pending={...attempt,ambiguous:true};
         setPending(uncertain);
@@ -279,7 +283,8 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
  </div>;
     return <>
   {(enabled || pending) && page && <section className="menu-waste-page task-form"><div className="page-heading"><div><h1>Waste</h1></div><Button type="button" variant="ghost" disabled={loading||frozen} onClick={()=>{setError('');void load();}}><RefreshCw size={16}/>Refresh</Button></div>{body}</section>}
-  <Sheet open={open && !page} onOpenChange={close}><SheetContent className="waste-sheet" showCloseButton={!frozen}><SheetTitle>Record café-item waste</SheetTitle><SheetDescription>Ready-made food and recipe-based drinks.</SheetDescription>{onSection && <Button variant="outline" disabled={busy} onClick={() => { setOpen(false); onSection('record'); }}>Open Waste page</Button>}{body}</SheetContent></Sheet>
+  {(enabled || pending) && embedded && <section className="menu-waste-embedded task-form">{body}</section>}
+  <Sheet open={open && !page && !embedded} onOpenChange={close}><SheetContent className="waste-sheet" showCloseButton={!frozen}><SheetTitle>Record café-item waste</SheetTitle><SheetDescription>Ready-made food and recipe-based drinks.</SheetDescription>{onSection && <Button variant="outline" disabled={busy} onClick={() => { setOpen(false); onSection('record'); }}>Open Waste page</Button>}{body}</SheetContent></Sheet>
   <WasteRecorder companyId={companyId} email={email} role={role} showButton={false} launchCount={ingredientLaunch} onDirtyChange={setIngredientDirty} onSaved={onSaved} prefill={ingredientPrefill} onEntrySaved={saved => { const suggestion = ingredientSuggestion; if (suggestion && saved.productId === suggestion.productId) markSuggestion(suggestion.operationId, suggestion.ref, (suggestion.amount === '' || saved.amount === suggestion.amount) && saved.reason === suggestion.reason ? 'confirmed' : 'edited'); setIngredientSuggestion(null); }}/>
   <AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent className="waste-discard-dialog"><AlertDialogTitle>Discard this unfinished entry?</AlertDialogTitle><AlertDialogDescription>No waste has been saved. Your order draft stays in place.</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel>Keep entry</AlertDialogCancel><AlertDialogAction onClick={() => { reset(); setOpen(false); }}>Discard entry</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  </>;

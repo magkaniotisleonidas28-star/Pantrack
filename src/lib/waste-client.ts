@@ -1,4 +1,5 @@
 import type { ShortcutSubmission, WasteSubmission } from './waste-contract';
+import { staffTaskHeaders } from './staff-task';
 
 export type PendingWasteSave =
   { kind: 'waste'; request: WasteSubmission } | { kind: 'shortcuts'; request: ShortcutSubmission };
@@ -30,7 +31,7 @@ export async function sendSaveRequest(
   try {
     const response = await send(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...staffTaskHeaders() },
       body: JSON.stringify(request),
     });
     const body = (await response.json()) as {

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for staff names.
+Updated: 2026-12-07 for the staff tablet screens.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Staff tablet screens, step 4c (2026-12-07).** At Staff level the tablet now
+shows big buttons: Record waste, We ran out, Count a delivery, Recipes and
+Stock. Before recording, it asks "Who's this?" with big name buttons and Skip.
+Recipes and Stock are easy to search and never show prices
+([record](STAFF_TABLET_S4C_EVIDENCE_20261207.md)).
 
 **Staff names, step 4b (2026-12-07).** A new Settings page, Staff names, where
 managers and you add or remove names, and you can switch names off. Pantrack now
