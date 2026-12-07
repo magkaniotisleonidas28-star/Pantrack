@@ -1,10 +1,10 @@
 'use client';
 // The staff screen, made for a café tablet first (decision 0013, step S4c): big tiles for
-// Record waste, We ran out, Count a delivery, Recipes and Stock, usable with one hand. When
-// staff names are on, tasks start with "Who's this?" (or Skip); the name goes with that
-// task's entries only. Staff are never sent prices (S4a), so none can show here.
+// Record waste, We ran out, Count a delivery, Recipes and Stock, usable with one hand. A task
+// opens in the space under the tiles; when staff names are on it starts there with "Who's
+// this?" (or Skip), and the name goes with that task's entries only. Staff are never sent prices (S4a), so none can show here.
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -16,6 +16,7 @@ import {
   Trash2,
   Truck,
   UserRound,
+  X,
 } from 'lucide-react';
 import MenuWasteRecorder from './menu-waste-recorder';
 import StaffDeliveries from './delivery-count';
@@ -23,7 +24,6 @@ import { RunOutButton } from './run-out';
 import { useWorkspaceTheme } from './workspace-theme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { endStaffTask, startStaffTask } from '@/lib/staff-task';
 import './staff-home.css';
 
@@ -36,40 +36,13 @@ type Recipe = {
 };
 type Data = { products: Product[]; records: StockRecord[]; recipes: Recipe[] };
 type Names = { enabled: boolean; names: { id: string; name: string }[] };
-type View = 'home' | 'recipes' | 'stock' | 'deliveries';
+type View = 'home' | 'recipes' | 'stock';
 type Task = 'waste' | 'run-out' | 'deliveries';
-
-/** "Who's this?": big name buttons and Skip. Nothing is remembered for the next person. */
-function WhoIsThis({
-  names,
-  open,
-  onPick,
-  onCancel,
-}: {
-  names: Names['names'];
-  open: boolean;
-  onPick: (tapped: string) => void;
-  onCancel: () => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="who-dialog">
-        <DialogTitle>Who’s this?</DialogTitle>
-        <DialogDescription>Tap your name so your manager knows who recorded it.</DialogDescription>
-        <div className="who-names">
-          {names.map((n) => (
-            <button type="button" key={n.id} onClick={() => onPick(n.id)}>
-              {n.name}
-            </button>
-          ))}
-        </div>
-        <Button type="button" variant="ghost" className="who-skip" onClick={() => onPick('skip')}>
-          Skip
-        </Button>
-      </DialogContent>
-    </Dialog>
-  );
-}
+const TASK_TITLE: Record<Task, string> = {
+  waste: 'Record waste',
+  'run-out': 'What ran out?',
+  deliveries: 'Count a delivery',
+};
 
 function Tile({
   icon,
@@ -118,9 +91,10 @@ export default function EmployeeWorkspace({
     [deliveriesEnabled, setDeliveriesEnabled] = useState(false),
     [wasteLaunch, setWasteLaunch] = useState(0),
     [runOutLaunch, setRunOutLaunch] = useState(0),
-    [runOutOpen, setRunOutOpen] = useState(false),
-    [asking, setAsking] = useState<Task | null>(null),
+    [task, setTask] = useState<Task | null>(null),
+    [asking, setAsking] = useState(false),
     [search, setSearch] = useState('');
+  const taskArea = useRef<HTMLElement>(null);
   // Stock, recipes and the name list; deliveries only while the cart preview serves them.
   useEffect(() => {
     let live = true;
@@ -164,23 +138,30 @@ export default function EmployeeWorkspace({
   }, [companyId, refresh]);
 
   const askNames = names.enabled && names.names.length > 0;
-  function begin(task: Task, tapped: string | null) {
+  function begin(tapped: string | null) {
     startStaffTask(tapped);
-    setAsking(null);
-    if (task === 'waste') setWasteLaunch((n) => n + 1);
-    else if (task === 'run-out') {
-      setRunOutLaunch((n) => n + 1);
-      setRunOutOpen(true);
-    } else setView('deliveries');
+    setAsking(false);
+    setRunOutLaunch((n) => n + 1);
+    setWasteLaunch((n) => n + 1);
   }
-  function start(task: Task) {
+  function start(next: Task) {
     endStaffTask();
-    if (askNames) setAsking(task);
-    else begin(task, null);
+    setTask(next);
+    if (askNames) setAsking(true);
+    else begin(null);
+    // The task opens in the space under the tiles; bring it into view.
+    requestAnimationFrame(() =>
+      taskArea.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+    );
+  }
+  function closeTask() {
+    // Ending a task forgets the name, so the next person is asked again.
+    endStaffTask();
+    setTask(null);
+    setAsking(false);
   }
   function go(next: View) {
-    // Leaving a task ends it, so the next person is asked again.
-    endStaffTask();
+    closeTask();
     setSearch('');
     setView(next);
   }
@@ -353,43 +334,74 @@ export default function EmployeeWorkspace({
         </section>
       )}
 
-      {view === 'deliveries' && (
-        <section aria-label="Count a delivery">
+      {/* The task in progress, in the space under the tiles. The waste recorder stays in place
+          so it can say whether waste is on. */}
+      <section
+        ref={taskArea}
+        className={task && view === 'home' ? 'staff-task' : 'staff-task-idle'}
+        aria-label={task ? TASK_TITLE[task] : undefined}
+      >
+        {task && view === 'home' && (
+          <header className="staff-task-head">
+            <h2>{asking ? 'Who’s this?' : TASK_TITLE[task]}</h2>
+            <Button
+              type="button"
+              variant="outline"
+              className="staff-task-close"
+              onClick={closeTask}
+            >
+              <X size={18} aria-hidden="true" />
+              Close
+            </Button>
+          </header>
+        )}
+        {task && view === 'home' && asking && (
+          <div className="staff-who">
+            <p>Tap your name so your manager knows who recorded it.</p>
+            <div className="who-names">
+              {names.names.map((n) => (
+                <button type="button" key={n.id} onClick={() => begin(n.id)}>
+                  {n.name}
+                </button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              className="who-skip"
+              onClick={() => begin('skip')}
+            >
+              Skip
+            </Button>
+          </div>
+        )}
+        {task === 'run-out' && view === 'home' && !asking && (
+          <RunOutButton
+            key={runOutLaunch}
+            companyId={companyId}
+            products={data?.products ?? []}
+            hideButton
+            embedded
+            open
+            onOpenChange={(open) => !open && closeTask()}
+          />
+        )}
+        {task === 'deliveries' && view === 'home' && !asking && (
           <StaffDeliveries companyId={companyId} />
-        </section>
-      )}
-
-      <MenuWasteRecorder
-        companyId={companyId}
-        email={email}
-        role="employee"
-        page={false}
-        launchCount={wasteLaunch}
-        refreshKey={refresh}
-        onEnabledChange={setWasteEnabled}
-        onDirtyChange={onDirtyChange}
-        onSaved={() => setRefresh((n) => n + 1)}
-        onClosed={endStaffTask}
-      />
-      {runOutLaunch > 0 && (
-        <RunOutButton
-          key={runOutLaunch}
+        )}
+        <MenuWasteRecorder
+          key={'waste-' + wasteLaunch}
           companyId={companyId}
-          products={data?.products ?? []}
-          hideButton
-          open={runOutOpen}
-          onOpenChange={(open) => {
-            setRunOutOpen(open);
-            if (!open) endStaffTask();
-          }}
+          email={email}
+          role="employee"
+          page={false}
+          embedded={task === 'waste' && view === 'home' && !asking}
+          refreshKey={refresh}
+          onEnabledChange={setWasteEnabled}
+          onDirtyChange={onDirtyChange}
+          onSaved={() => setRefresh((n) => n + 1)}
         />
-      )}
-      <WhoIsThis
-        names={names.names}
-        open={asking !== null}
-        onPick={(tapped) => asking && begin(asking, tapped)}
-        onCancel={() => setAsking(null)}
-      />
+      </section>
 
       <footer className="staff-home-footer">
         <span>{email.split('@')[0]}</span>

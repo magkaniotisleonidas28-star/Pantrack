@@ -179,12 +179,23 @@ try {
   await shot(tablet, '18-tablet-who');
   await tablet.getByRole('button', { name: 'Maria' }).click();
   await tablet.getByRole('heading', { name: 'What ran out?' }).waitFor();
+  // It opens in the space under the tiles, not as a pop-up, without the old explanation.
+  assert.equal(await tablet.getByRole('dialog').count(), 0, 'No pop-up');
+  const below = await tablet.evaluate(() => {
+    const tiles = document.querySelector('.staff-tiles').getBoundingClientRect();
+    const task = document.querySelector('.staff-task').getBoundingClientRect();
+    return task.top >= tiles.bottom;
+  });
+  assert.ok(below, 'The task opens under the tiles');
+  assert.equal(await tablet.getByText('Tell your manager something is gone').count(), 0);
+  await shot(tablet, '18b-tablet-run-out-below');
   await tablet.getByText('Whole milk').click();
   await tablet.getByRole('button', { name: 'Report it' }).click();
   await tablet.waitForFunction(() => document.querySelector('.run-out-form [role]'));
   assert.equal(tappedNames.length, 1);
   assert.match(tappedNames[0], /^[0-9a-f-]{36}$/, 'The tapped name went with the report');
-  await tablet.keyboard.press('Escape');
+  await tablet.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0, 'Close ends the task');
   // Skip sends "skip"; and the next task asks again.
   await tablet.locator('.staff-tile', { hasText: 'We ran out' }).click();
   await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
@@ -193,8 +204,23 @@ try {
   await tablet.getByRole('button', { name: 'Report it' }).click();
   await tablet.waitForFunction(() => document.querySelectorAll('.run-out-form [role]').length);
   assert.deepEqual(tappedNames.slice(1), ['skip']);
-  await tablet.keyboard.press('Escape');
+  // The form's own Cancel (Done after a saved report) closes the task too.
+  await tablet
+    .locator('.run-out-actions')
+    .getByRole('button', { name: /Cancel|Done/ })
+    .click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0);
   await tablet.unroute('**/api/inventory/run-out?*');
+  // Record waste opens in the same place: asks who, then the waste list, with no side sheet.
+  await tablet.locator('.staff-tile', { hasText: 'Record waste' }).click();
+  await tablet.getByRole('heading', { name: 'Who’s this?' }).waitFor();
+  await tablet.getByRole('button', { name: 'Skip' }).click();
+  await tablet.getByRole('heading', { name: 'Record waste' }).waitFor();
+  await tablet.locator('.staff-task .menu-waste-embedded').waitFor();
+  assert.equal(await tablet.getByRole('dialog').count(), 0, 'No side sheet');
+  await shot(tablet, '18c-tablet-waste-below');
+  await tablet.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await tablet.locator('.staff-task').count(), 0);
   // On a device set to dark mode the staff screen keeps Pantrack's own colours: light
   // unless Pantrack's dark mode is chosen (it used to take the device's near-black).
   const darkDevice = await (

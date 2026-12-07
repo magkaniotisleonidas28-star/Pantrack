@@ -207,6 +207,40 @@
   text-underline-offset: 3px;
 }
 
+/* The task in progress, in the space under the tiles. */
+.staff-task {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card, var(--background));
+  scroll-margin: 16px;
+}
+.staff-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.staff-task-head h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.staff-task-close {
+  min-height: 48px;
+  font-size: 16px;
+}
+.staff-who > p {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+.staff-task .run-out-form,
+.staff-task .menu-waste-embedded {
+  margin: 0;
+}
+
 /* "Who's this?" */
 .who-dialog {
   max-width: 560px;

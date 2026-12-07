@@ -68,6 +68,21 @@ outline buttons are dark green with light text. `pnpm access:check` now opens
 the staff screen on a dark-mode device and checks the page, tile, text and
 Unlock button colours in Pantrack light and Pantrack dark.
 
+## Changes from the owner's review (2026-12-07)
+
+The owner said the screens looked good and asked for two changes:
+- **Tasks open in the space under the tiles** instead of a pop-up or a side
+  sheet. Record waste, We ran out and Count a delivery now open in a panel
+  below the tiles, which asks "Who's this?" first when names are on, then shows
+  the task, with Close. The waste recorder and "We ran out" gained an in-page
+  option (`embedded`) for this; elsewhere they open as before.
+- **"We ran out" no longer says** "Tell your manager something is gone. This
+  doesn't change stock; a manager confirms it." (removed everywhere).
+
+`pnpm access:check` now checks that the task opens below the tiles with no
+pop-up and without that sentence, that waste opens there with no side sheet,
+and that Close (or the form's own Cancel) ends the task.
+
 ## Development site release (hosted, 2026-12-07)
 
 The owner asked to preview these screens on the development site, after
