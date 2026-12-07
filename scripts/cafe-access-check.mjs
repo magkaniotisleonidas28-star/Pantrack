@@ -11,7 +11,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const MANAGER = '4826',
   OWNER = '739104';
 const site = await builtSite(),
-  { origin, refused, database } = site;
+  { origin, refused, emails, database } = site;
 let browser;
 try {
   browser = await site.launch();
@@ -142,6 +142,38 @@ try {
   await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
   await laptop.getByText(/Wrong PINs paused PIN entry once this week/).waitFor();
   await shot(laptop, '11-laptop-home-notice');
+
+  // --- A forgotten Owner PIN is reset through the café's email, not the password.
+  await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
+  await laptop.getByRole('button', { name: 'Forgot the Owner PIN?' }).click();
+  await laptop.getByText(/We emailed a link to o•••@example\.test/).waitFor();
+  assert.deepEqual(emails, ['owner@example.test'], 'Sent to the café’s own email');
+  await shot(laptop, '14-laptop-forgot-sent');
+  // The email's link, opened in a new browser.
+  const inbox = await open(1440, 900);
+  await inbox.goto(origin + '/auth/callback?token_hash=local-check-pin-link&type=pin', {
+    waitUntil: 'networkidle',
+  });
+  await inbox.getByRole('heading', { name: 'Reset the Owner PIN' }).waitFor();
+  await inbox.getByRole('button', { name: 'Confirm and continue' }).click();
+  await inbox.getByRole('heading', { name: 'Choose a new Owner PIN' }).waitFor();
+  await inbox.getByLabel('New Owner PIN (6 to 8 digits)').fill(MANAGER + '00');
+  await inbox.getByLabel('New Owner PIN again').fill('840215');
+  await inbox.getByText('The two PINs don’t match.').waitFor();
+  await inbox.getByLabel('New Owner PIN (6 to 8 digits)').fill('840215');
+  await shot(inbox, '15-inbox-new-owner-pin');
+  await inbox.getByRole('button', { name: 'Save new Owner PIN' }).click();
+  await inbox.getByRole('heading', { name: 'Owner PIN changed' }).waitFor();
+  await inbox.getByRole('button', { name: 'Continue' }).click();
+  await inbox.getByRole('heading', { name: 'Where is Pantrack being used?' }).waitFor();
+  // The laptop was open as Owner with the old PIN: it is back to Staff, and the new PIN works.
+  await laptop.reload({ waitUntil: 'load' });
+  await laptop.locator('.device-level[data-level="staff"]').waitFor();
+  await laptop.getByRole('button', { name: 'Unlock' }).click();
+  await typePin(laptop, OWNER);
+  await laptop.getByText(/That PIN isn’t right/).waitFor();
+  await typePin(laptop, '840215');
+  await laptop.locator('.device-level[data-level="owner"]').waitFor();
 
   // --- Phone: someone who knows only the password.
   const phone = await open(390, 844);

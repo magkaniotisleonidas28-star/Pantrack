@@ -11,6 +11,17 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Owner PIN reset by email (S3b) — 2026-12-06
+
+"Forgot the Owner PIN?" (on the PIN pad and the Owner PIN form) emails a
+one-time link to the café's own account email, at most 3 times an hour per
+café. Opening it signs that browser in and lets that sign-in alone choose a new
+Owner PIN, once, within 15 minutes; the password can't. Devices open as Owner
+go back to Staff ([evidence](CAFE_PIN_RESET_S3B_LOCAL_EVIDENCE_20261206.md)).
+Migration 0059 adds one table. Needs the Supabase "Magic Link" email template
+from [M2 setup](M2_SETUP.md#supabase-dashboard-configuration). Local evidence
+only.
+
 ## Café sign-in screens (S3a) — 2026-12-06
 
 The café account now has screens. The café's owner account, signed in with its

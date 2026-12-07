@@ -34,7 +34,7 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
 import { Building2, Plus, Pencil, Package, Users, ChevronDown } from 'lucide-react';
-import { CafeSetup, DeviceLevelControl, type CafeSession } from './cafe-access';
+import { CafeSetup, DeviceLevelControl, OwnerPinReset, type CafeSession } from './cafe-access';
 type Company = { id: string; name: string; role: string; pins?: boolean; canSetUp?: boolean };
 const NO_DEVICE: CafeSession = { device: null, freshPassword: false };
 
@@ -214,6 +214,15 @@ export default function CompanyPortal({ email }: { email: string }) {
   const deviceControl = session.device && current && (
     <DeviceLevelControl companyId={active} session={session} onChanged={() => void loadData()} />
   );
+  // Opened from an Owner PIN reset email: choose the new Owner PIN first.
+  if (!loading && current && session.pinResetUntil && current.canSetUp && current.pins)
+    return (
+      <OwnerPinReset
+        companyId={current.id}
+        companyName={current.name}
+        onDone={() => void loadData()}
+      />
+    );
   // The café's owner account signed in with its password sets up PINs and this device. Once
   // the café has PINs that is the only way past Staff, so it isn't skippable.
   if (!loading && current && !session.device && current.canSetUp && (current.pins || setupOpen))

@@ -23,6 +23,7 @@ import {
   tryPin,
   type TryResult,
 } from '@/lib/cafe-pins';
+import { requestOwnerPinReset } from '@/lib/cafe-pin-reset';
 
 // Café devices and PINs (decision 0013, steps S2a and S2b). Setting up a device, or the
 // café's first PINs, needs a password sign-in from the last few minutes on the café's owner
@@ -52,6 +53,8 @@ const input = z.discriminatedUnion('action', [
   z.object({ action: z.literal('unlock'), companyId, pin }),
   z.object({ action: z.literal('lock'), companyId }),
   z.object({ action: z.literal('active'), companyId }),
+  z.object({ action: z.literal('requestOwnerPinReset'), companyId }),
+  z.object({ action: z.literal('resetOwnerPin'), companyId, pin }),
 ]);
 
 const reply = (body: unknown, status = 200, cookies: string[] = []) => {
@@ -115,6 +118,24 @@ async function handlePOST(req: Request) {
         if (check.status !== 'right') return tried(check);
       }
       await changePin({ companyId: b.companyId, actor: user.userId, level: b.level, pin: b.pin });
+      return reply({ ok: true });
+    }
+    if (b.action === 'requestOwnerPinReset') {
+      // Anyone at the café may ask; the email goes only to the café's owner account.
+      return reply(await requestOwnerPinReset({ companyId: b.companyId, actor: user.userId }));
+    }
+    if (b.action === 'resetOwnerPin') {
+      // Only the sign-in made by the emailed link, on the café's owner account.
+      const access = await companyAccess(user, b.companyId);
+      if (user.deviceId || !user.sessionHash || access?.memberRole !== 'owner')
+        return reply({ error: 'Open the link in the reset email to choose a new Owner PIN.' }, 403);
+      await changePin({
+        companyId: b.companyId,
+        actor: user.userId,
+        level: 'owner',
+        pin: b.pin,
+        resetSession: user.sessionHash,
+      });
       return reply({ ok: true });
     }
     if (b.action === 'setPins') {

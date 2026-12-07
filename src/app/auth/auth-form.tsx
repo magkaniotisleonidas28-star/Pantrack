@@ -83,8 +83,11 @@ function PasswordField({
 
 export default function AuthForm({
   mode = 'signin',
+  pinReset = false,
 }: {
   mode?: 'signin' | 'signout' | 'callback';
+  /** The link is the café Owner PIN reset email. */
+  pinReset?: boolean;
 }) {
   const [action, setAction] = useState<Action>('signin'),
     [email, setEmail] = useState(''),
@@ -219,11 +222,15 @@ export default function AuthForm({
       </form>
     );
 
-  if (mode === 'callback' && !recovery)
+  if (mode === 'callback' && !recovery) {
     return (
       <form onSubmit={submit} className="auth-form">
-        <h1>Confirm your email</h1>
-        <p className="auth-lead">Press the button to finish. This link only works once.</p>
+        <h1>{pinReset ? 'Reset the Owner PIN' : 'Confirm your email'}</h1>
+        <p className="auth-lead">
+          {pinReset
+            ? 'Press the button to choose a new Owner PIN in this browser. This link only works once.'
+            : 'Press the button to finish. This link only works once.'}
+        </p>
         {noticeBox}
         <Button className="auth-submit" disabled={busy}>
           {busy ? 'Confirming…' : 'Confirm and continue'}
@@ -233,6 +240,7 @@ export default function AuthForm({
         </a>
       </form>
     );
+  }
 
   if (recovery)
     return (

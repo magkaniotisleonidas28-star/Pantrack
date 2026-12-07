@@ -16,7 +16,7 @@ export function routePermission(family:Family,method:string,action?:string):Perm
   // locks, reports use and signs itself out.
   // Setting up a device and the first PINs check the owner account and a fresh password
   // themselves, since a password sign-in is Staff in a café that has PINs.
-  if(family==='devices')return ['leave','unlock','lock','active','register','setPins'].includes(action||'')?'read':'members';
+  if(family==='devices')return ['leave','unlock','lock','active','register','setPins','requestOwnerPinReset','resetOwnerPin'].includes(action||'')?'read':'members';
   if(family==='purchasing')return ['approve_over_cap','hold_note'].includes(action||'')?'spending':'operate';
   // Staff count deliveries; only owners and managers approve, send a count back or close the order.
   if(family==='deliveries')return ['approve','recount','close'].includes(action||'')?'operate':'countDeliveries';

@@ -167,11 +167,17 @@ export async function setFirstPins(input: {
 }
 
 /** Replaces one PIN. The caller has checked the session may (Owner level). */
+/**
+ * Replaces one PIN. The caller has checked the session may (Owner level), or passes
+ * `resetSession`: the sign-in made from an Owner PIN reset email (cafe-pin-reset.ts). Then the
+ * PIN changes only while that reset is unused and in time, and the same write uses it up.
+ */
 export async function changePin(input: {
   companyId: string;
   actor: string;
   level: PinLevel;
   pin: string;
+  resetSession?: string;
   now?: number;
 }) {
   const problem = pinProblem(input.pin, input.level);
@@ -183,20 +189,60 @@ export async function changePin(input: {
     throw new PinError('The Manager and Owner PINs must be different.');
   const now = input.now ?? Date.now(),
     db = database(),
-    h = await hashPin(input.companyId, input.level, input.pin);
-  const [result] = await db.batch([
+    h = await hashPin(input.companyId, input.level, input.pin),
+    reset = input.resetSession;
+  const open =
+    'EXISTS(SELECT 1 FROM cafe_pin_resets WHERE session_hash=? AND used_at IS NULL AND expires_at>?)';
+  // For a reset, each later step runs only if the step before it changed a row in this
+  // write, so a request that lost a race (even in the same millisecond) records nothing.
+  const followed = ' AND changes()=1';
+  const results = await db.batch([
     db
       .prepare(
-        'UPDATE cafe_pins SET hash=?,salt=?,key_version=?,updated_at=?,updated_by=? WHERE company_id=? AND level=?',
+        `UPDATE cafe_pins SET hash=?,salt=?,key_version=?,updated_at=?,updated_by=? WHERE company_id=? AND level=?${reset ? ' AND ' + open : ''}`,
       )
-      .bind(h.hash, h.salt, h.keyVersion, now, input.actor, input.companyId, input.level),
-    auditStatement(input.companyId, input.actor, 'pin.changed', input.level, now),
+      .bind(
+        h.hash,
+        h.salt,
+        h.keyVersion,
+        now,
+        input.actor,
+        input.companyId,
+        input.level,
+        ...(reset ? [reset, now] : []),
+      ),
+    ...(reset
+      ? [
+          db
+            .prepare(
+              'UPDATE cafe_pin_resets SET used_at=? WHERE session_hash=? AND used_at IS NULL AND expires_at>? AND changes()=1',
+            )
+            .bind(now, reset, now),
+        ]
+      : []),
+    db
+      .prepare(
+        `INSERT INTO security_audit(id,company_id,actor,action,target,created) SELECT ?,?,?,?,?,?${reset ? ' WHERE changes()=1' : ''}`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        input.companyId,
+        input.actor,
+        reset ? 'pin.reset' : 'pin.changed',
+        input.level,
+        now,
+      ),
     // Devices raised with the old PIN go back to Staff.
     db
-      .prepare("UPDATE cafe_devices SET level='staff' WHERE company_id=? AND level=?")
+      .prepare(
+        `UPDATE cafe_devices SET level='staff' WHERE company_id=? AND level=?${reset ? followed : ''}`,
+      )
       .bind(input.companyId, input.level),
   ]);
-  if (result.meta.changes !== 1) throw new PinError('Set up the café PINs first.', 409);
+  if (results[0].meta.changes !== 1)
+    throw reset
+      ? new PinError('This reset link has run out or was already used. Ask for a new one.', 403)
+      : new PinError('Set up the café PINs first.', 409);
 }
 
 function auditStatement(

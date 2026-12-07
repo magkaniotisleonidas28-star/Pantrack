@@ -42,6 +42,19 @@ Keep the encryption key stable to retain current sessions. Replacing it invalida
    <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>
    ```
 
+5. In the **Magic Link** email template, used only to reset a café's forgotten Owner PIN
+   ([decision 0013](decisions/0013-cafe-account-and-pins.md), step S3b), use:
+
+   ```html
+   <h2>Reset the café's Owner PIN</h2>
+   <p>Someone asked to reset the Owner PIN for your café in Pantrack.</p>
+   <p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=pin">Reset the Owner PIN</a></p>
+   <p>If you didn't ask for this, you can ignore this email. Your PINs stay the same.</p>
+   ```
+
+   Pantrack asks for this email with "Forgot the Owner PIN?". It goes only to the café's own
+   account email, at most 3 times an hour per café.
+
 These templates are required: the application expects server-side token-hash verification, not access tokens in the callback fragment. The callback page asks the user to continue before consuming the link. Single-use links are verified by Supabase. Real email delivery is governed by your project's mail configuration and rate limits.
 
 ## Review checklist with a configured development project

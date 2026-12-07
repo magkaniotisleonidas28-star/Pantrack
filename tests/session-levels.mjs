@@ -112,6 +112,8 @@ const MEMBERSHIP_READERS = {
   'src/lib/company-access.ts': 'the shared check; caps by level',
   'src/lib/cafe-devices.ts':
     'a device needs its account still in its café; set up on the owner account',
+  'src/lib/cafe-pin-reset.ts':
+    'finds the café owner account’s email for a PIN reset link; decides no access',
   'src/lib/memberships.ts': 'members route; owner by companyAccess first',
   'src/app/api/members/route.ts': 'lists members after the owner check',
   'src/app/api/companies/route.ts': 'café list; roles capped by level',
