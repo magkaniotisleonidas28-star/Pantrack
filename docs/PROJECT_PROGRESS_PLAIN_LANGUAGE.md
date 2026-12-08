@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for the alerts plan.
+Updated: 2026-12-08 for the Alerts list.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,15 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Alerts on Home (2026-12-08).** Managers and you now see an Alerts box on
+Home, with a count beside Home in the menu: things your team reported as run
+out, things that will probably run out before a delivery could arrive
+(Urgent), and things to add to the next order (Running low), such as "Oat milk
+· Will probably run out by tomorrow". The 5 most pressing show first, with
+"Show all" for the rest
+([record](R2B_ALERTS_LIST_LOCAL_EVIDENCE_20261208.md)). Next: the daily email,
+once the domain and an email service are set up.
 
 **Alerts planned (2026-12-07).** You chose alerts inside Pantrack first, for
 products that will probably run out before a delivery could arrive and for "We

@@ -137,6 +137,47 @@ try {
   await stockAndWaste.getByRole('heading', { name: 'Stock & waste' }).waitFor();
   await stockAndWaste.getByText('$240.00').waitFor();
   await stockAndWaste.getByText('$0.00').waitFor();
+  // Alerts (R2b, decision 0015): none yet; a "We ran out" report shows until it is dismissed.
+  const alertsBox = laptop.locator('.stock-alerts');
+  await alertsBox.getByRole('heading', { name: 'Alerts' }).waitFor();
+  await alertsBox.getByText('Nothing will run out soon.').waitFor();
+  const reportMilk = (action, extra) =>
+    laptop.evaluate(
+      async ([action, extra]) => {
+        const { companies } = await (await fetch('/api/companies')).json();
+        const companyId = companies[0].id;
+        const { products } = await (await fetch('/api/workspace?companyId=' + companyId)).json();
+        const response = await fetch('/api/inventory/run-out', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            companyId,
+            operationId: crypto.randomUUID(),
+            ...(action === 'report'
+              ? { productId: products.find((p) => p.name === 'Whole milk').id, note: '' }
+              : extra),
+          }),
+        });
+        return { status: response.status, body: await response.json() };
+      },
+      [action, extra],
+    );
+  const reported = await reportMilk('report');
+  assert.equal(reported.status, 200, 'Run-out report saved');
+  await laptop.reload({ waitUntil: 'networkidle' });
+  const milkAlert = alertsBox.locator('li', { hasText: 'Whole milk' });
+  await milkAlert.getByText('Ran out').waitFor();
+  await milkAlert.getByRole('button', { name: 'Review' }).waitFor();
+  await laptop
+    .getByRole('button', { name: 'Home, 1 alert' })
+    .first()
+    .waitFor({ state: 'attached' });
+  await shot(laptop, '0-laptop-home-alert');
+  const dismissed = await reportMilk('dismiss', { reportId: reported.body.report.id });
+  assert.equal(dismissed.status, 200, 'Run-out report dismissed');
+  await laptop.reload({ waitUntil: 'networkidle' });
+  await alertsBox.getByText('Nothing will run out soon.').waitFor();
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('heading', { name: 'Devices & PINs' }).waitFor();
   await shot(laptop, '1-laptop-devices-before');
@@ -199,6 +240,13 @@ try {
   await tablet.locator('.device-level[data-level="manager"]').waitFor();
   assert.equal(await level(tablet).textContent(), 'Manager');
   await noSideways(tablet, 'tablet manager');
+  // Alerts are read at Manager level; Staff are refused (decision 0015).
+  const alertsStatus = () =>
+    tablet.evaluate(async () => {
+      const { companies } = await (await fetch('/api/companies')).json();
+      return (await fetch('/api/inventory/alerts?companyId=' + companies[0].id)).status;
+    });
+  assert.equal(await alertsStatus(), 200, 'Manager level reads alerts');
   await shot(tablet, '9-tablet-manager');
   // Manager level doesn't have the owner's pages.
   await tablet.goto(origin + '/devices', { waitUntil: 'networkidle' });
@@ -206,6 +254,7 @@ try {
   // Lock returns it to Staff at once.
   await tablet.getByRole('button', { name: 'Lock' }).click();
   await tablet.locator('.device-level[data-level="staff"]').waitFor();
+  assert.equal(await alertsStatus(), 403, 'Staff level is refused alerts');
   // The idle lock: 5 minutes unused on a tablet.
   await tablet.getByRole('button', { name: 'Unlock' }).click();
   await typePin(tablet, MANAGER);

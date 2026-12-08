@@ -17,6 +17,8 @@ import { money, type Order, type Product } from '@/lib/pantry';
 import { stockState, type StockState } from '@/lib/stock-status';
 import { timeAgo, unlinkedHeadline, type UnlinkedCloverSummary } from '@/lib/clover-unlinked';
 import { CountFlagsCard } from './count-review';
+import { StockAlertsCard } from './stock-alerts';
+import type { StockAlertsView } from '@/lib/stock-alerts';
 import { useLevelTargets } from './use-level-targets';
 import type { UnitDimension } from '@/lib/inventory-consumption-contract';
 import { dollars, stockValue, wasteCost } from '@/lib/stock-money';
@@ -58,6 +60,7 @@ export default function HomePanel({
   companyName,
   email,
   role,
+  alerts = null,
   products,
   orders,
   draftCount,
@@ -68,6 +71,8 @@ export default function HomePanel({
   companyName: string;
   email: string;
   role: string;
+  /** Stock alerts for managers and the owner (R2b); null when not available. */
+  alerts?: StockAlertsView | null;
   products: Product[];
   orders: Order[];
   draftCount: number;
@@ -182,14 +187,16 @@ export default function HomePanel({
     },
   ];
   const todo = [
-    runOuts > 0 && {
-      key: 'runout',
-      title: `Review ${runOuts} run-out report${runOuts === 1 ? '' : 's'}`,
-      detail: 'Confirm none is left, or dismiss.',
-      time: '1 min',
-      tab: 'inventory',
-      action: 'Review',
-    },
+    // With alerts, run-out reports are listed there instead (decision 0015).
+    runOuts > 0 &&
+      !alerts && {
+        key: 'runout',
+        title: `Review ${runOuts} run-out report${runOuts === 1 ? '' : 's'}`,
+        detail: 'Confirm none is left, or dismiss.',
+        time: '1 min',
+        tab: 'inventory',
+        action: 'Review',
+      },
     counts.out > 0 && {
       key: 'out',
       title: `${counts.out} product${counts.out === 1 ? ' is' : 's are'} out`,
@@ -281,6 +288,15 @@ export default function HomePanel({
       </div>
       <div className="home-columns">
         <div className="home-main">
+          {alerts && (
+            <StockAlertsCard
+              view={alerts}
+              productName={(productId) =>
+                products.find((p) => p.id === productId)?.name ?? 'A product'
+              }
+              onNavigate={onNavigate}
+            />
+          )}
           {canManage && (
             <CountFlagsCard
               companyId={companyId}
