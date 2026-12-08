@@ -15,7 +15,7 @@ import WasteCostNote from './waste-cost-note';
 import PaymentMethods from './payment-methods';
 import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound} from 'lucide-react';
 import HomePanel from './home-panel';
-import {useStockAlerts} from './stock-alerts';
+import {alertTotal,useStockAlerts} from './stock-alerts';
 import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
 import StaffNamesPage from './staff-names-page';
 import {StatusBadge} from '@/components/ui/status-badge';
@@ -74,7 +74,7 @@ const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,pur
 const catalogIsStock=selectedTab==='catalog'&&inventoryMode==='exact';
 const tab=featureOff[selectedTab]?'unavailable':catalogIsStock?'inventory':selectedTab;
 // Stock alerts (R2b, decision 0015) for managers and the owner, reloaded on each visit to Home.
-const stockAlerts=useStockAlerts(companyId,role==='owner'||role==='manager',inventoryRefresh+(tab==='home'?':home':'')),alertCount=stockAlerts?.alerts.length??0;
+const stockAlerts=useStockAlerts(companyId,role==='owner'||role==='manager',inventoryRefresh+(tab==='home'?':home':'')),alertCount=alertTotal(stockAlerts);
 const featureWaiting=({waste:wasteEnabled,purchasing:poEnabled,'weekly-drafts':weeklyEnabled,'spending-limits':limitsEnabled} as Record<string,boolean|null>)[tab]===null;
 const [showOrderDock,setShowOrderDock]=useState(false);
 const orderTotalRef=useRef<HTMLDivElement|null>(null);
@@ -189,7 +189,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
 {tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
-{tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
+{tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>
 <div className="order-layout"><section className="product-panel"><div className="catalog-tools"><div className="search"><Search size={18}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, suppliers, or SKUs" aria-label="Search products"/></div><div className="filters">{categories.map(c=><button className={category===c?'active':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}<button className={inOrderOnly?'active':''} aria-pressed={inOrderOnly} onClick={()=>setInOrderOnly(v=>!v)}>In my order ({items.length})</button></div></div>
 {loading?<div className="loading">{[1,2,3,4].map(i=><Skeleton key={i} className="h-16 w-full mb-4"/>)}</div>:<OrderProductList companyId={companyId} products={shown} totalCount={orderable.length} qty={qty} onQuantity={quantity} searching={!!search.trim()}/>}{!loading&&shown.length===0&&<div className="empty">{inOrderOnly&&!items.length?'Nothing in your order yet.':'No matching products. Try another search.'}</div>}<div className="table-foot">{shown.length} products <span>USD · prices are estimates</span></div></section>

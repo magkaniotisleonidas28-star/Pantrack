@@ -17,8 +17,7 @@ import { money, type Order, type Product } from '@/lib/pantry';
 import { stockState, type StockState } from '@/lib/stock-status';
 import { timeAgo, unlinkedHeadline, type UnlinkedCloverSummary } from '@/lib/clover-unlinked';
 import { CountFlagsCard } from './count-review';
-import { StockAlertsCard } from './stock-alerts';
-import type { StockAlertsView } from '@/lib/stock-alerts';
+import { StockAlertsCard, type LoadedAlerts } from './stock-alerts';
 import { useLevelTargets } from './use-level-targets';
 import type { UnitDimension } from '@/lib/inventory-consumption-contract';
 import { dollars, stockValue, wasteCost } from '@/lib/stock-money';
@@ -66,18 +65,21 @@ export default function HomePanel({
   draftCount,
   refreshKey,
   onNavigate,
+  onStockChanged = () => {},
 }: {
   companyId: string;
   companyName: string;
   email: string;
   role: string;
-  /** Stock alerts for managers and the owner (R2b); null when not available. */
-  alerts?: StockAlertsView | null;
+  /** Stock alerts and expiry reminders for managers and the owner (R2b, R3c); null when not available. */
+  alerts?: LoadedAlerts | null;
   products: Product[];
   orders: Order[];
   draftCount: number;
   refreshKey: number;
   onNavigate: (tab: string) => void;
+  /** Stock changed from Home (waste from an expiry reminder). */
+  onStockChanged?: () => void;
 }) {
   const [records, setRecords] = useState<StockRecord[] | null>(null);
   const [runOuts, setRunOuts] = useState(0);
@@ -290,11 +292,13 @@ export default function HomePanel({
         <div className="home-main">
           {alerts && (
             <StockAlertsCard
+              companyId={companyId}
               view={alerts}
               productName={(productId) =>
                 products.find((p) => p.id === productId)?.name ?? 'A product'
               }
               onNavigate={onNavigate}
+              onChanged={onStockChanged}
             />
           )}
           {canManage && (

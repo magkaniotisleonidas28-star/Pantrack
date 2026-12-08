@@ -24,6 +24,8 @@ export const wasteSubmission = z
     effectiveAt: z.string().min(20).max(35),
     reason: z.enum(['end_of_day', 'spilled', 'spoiled', 'preparation_error', 'other']),
     note: z.string().trim().max(300),
+    /** R3c: the dated delivery this clears, from its expiry reminder. */
+    clears: z.string().min(1).max(250).optional(),
   })
   .strict();
 

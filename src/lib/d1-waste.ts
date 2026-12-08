@@ -1,6 +1,7 @@
 import { D1InventoryManagementService, InventoryManagementError } from './d1-inventory-management';
 import { curatedUnit, customUnit, toCanonical, readCanonical } from './inventory-quantities';
 import { shortUnitLabel } from './unit-preferences';
+import { withClearance } from './d1-delivery-dates';
 import {
   shortcutSubmission,
   wasteSubmission,
@@ -86,13 +87,14 @@ export class D1WasteService {
   }
 
   async record(input: unknown, actor: string): Promise<WasteReceipt> {
-    const b = wasteSubmission.parse(input);
-    await new D1InventoryManagementService(this.db).recordMovement({
-      ...b,
-      actor,
-      action: 'waste',
-      wasteReason: b.reason,
-    });
+    const { clears, ...b } = wasteSubmission.parse(input);
+    const write = (extra: D1PreparedStatement[]) =>
+      new D1InventoryManagementService(this.db).recordMovement(
+        { ...b, actor, action: 'waste', wasteReason: b.reason },
+        extra,
+      );
+    if (clears) await withClearance(this.db, { ...b, actor, deliveryEventId: clears }, write);
+    else await write([]);
     // Deliberately omit balances, financial values, and other workers' audit data.
     return {
       operationId: b.operationId,
