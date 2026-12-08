@@ -11,6 +11,14 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Expiry dates planned (R3) — 2026-12-08
+
+The owner chose how expiry works ([decision 0016](decisions/0016-expiry-dates.md)):
+optional "Keeps for N days" per product, dates from deliveries (or the printed
+date typed in), "Use soon" 2 days before and "Expired" on the day with one-tap
+waste, for managers and the owner in Alerts and for Staff on the tablet. Next:
+R3b, the setting and delivery dates (migration).
+
 ## Stock alerts R2b: Alerts list on Home — 2026-12-08
 
 Managers and the owner see an **Alerts** box on Home and a count on Home in the

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for the Alerts list.
+Updated: 2026-12-08 for the expiry plan.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Expiry dates planned (2026-12-08).** You chose: only products you mark
+"Keeps for N days" get dates, worked out from each delivery (or the printed
+date typed in); a "Use soon" reminder 2 days before and "Expired" on the day,
+with one tap to record it as waste; seen by managers and you in Alerts, and by
+Staff on the tablet ([decision](decisions/0016-expiry-dates.md)). Then supplier
+invoices.
 
 **Alerts on Home (2026-12-08).** Managers and you now see an Alerts box on
 Home, with a count beside Home in the menu: things your team reported as run
