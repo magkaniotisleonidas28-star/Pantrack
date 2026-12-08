@@ -77,6 +77,19 @@ try {
     return response.status + ' ' + (await response.text()).slice(0, 200);
   });
   assert.match(milkSetup, /^200 /, 'Whole milk set up for counting');
+  // New order shows what's on the shelf for products set up for stock (2026-12-07).
+  await laptop.goto(origin + '/orders/new', { waitUntil: 'networkidle' });
+  const orderMilk = laptop.locator('.order-group-rows li', { hasText: 'Whole milk' });
+  const milkStock = await orderMilk.locator('.order-row-stock').textContent();
+  assert.match(milkStock, /^In stock · .+ on hand$/, milkStock);
+  assert.equal(
+    await laptop
+      .locator('.order-group-rows li', { hasText: 'Oat milk' })
+      .locator('.order-row-stock')
+      .count(),
+    0,
+    'Nothing shown for a product not set up',
+  );
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('heading', { name: 'Devices & PINs' }).waitFor();
   await shot(laptop, '1-laptop-devices-before');

@@ -1,8 +1,17 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
 import { money, type Product } from '@/lib/pantry';
+import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
+import { STOCK_STATE_LABEL, stockState, type StockState } from '@/lib/stock-status';
+import {
+  DEFAULT_MEASUREMENT_SYSTEM,
+  formatEveryday,
+  friendlyContainers,
+  type MeasurementSystem,
+} from '@/lib/unit-preferences';
 import { groupOrderProducts } from './order-product-groups';
+import { useLevelTargets } from './use-level-targets';
 import './order-product-list.css';
 
 const MANY_PRODUCTS = 20;
@@ -15,6 +24,59 @@ function readOpen(companyId: string): Record<string, boolean> {
   } catch {
     return {};
   }
+}
+
+/**
+ * What's on the shelf for each product, so ordering shows what's needed (2026-12-07). Uses
+ * the same status rule as Stock and Home; empty when exact stock isn't on.
+ */
+function useStockOnHand(companyId: string) {
+  const [stock, setStock] = useState<{
+    records: ManagedInventoryRecord[];
+    system: MeasurementSystem;
+  }>({ records: [], system: DEFAULT_MEASUREMENT_SYSTEM });
+  const [now] = useState(() => Date.now());
+  useEffect(() => {
+    let live = true;
+    fetch('/api/inventory?companyId=' + encodeURIComponent(companyId), { cache: 'no-store' })
+      .then(async (response) =>
+        response.ok
+          ? ((await response.json()) as {
+              exact?: {
+                records: ManagedInventoryRecord[];
+                measurementSystem?: MeasurementSystem;
+              } | null;
+            })
+          : null,
+      )
+      .then(
+        (body) => {
+          if (live && body?.exact)
+            setStock({
+              records: body.exact.records,
+              system: body.exact.measurementSystem ?? DEFAULT_MEASUREMENT_SYSTEM,
+            });
+        },
+        () => {},
+      );
+    return () => {
+      live = false;
+    };
+  }, [companyId]);
+  const targets = useLevelTargets(
+    companyId,
+    stock.records.map((r) => r.productId + ':' + r.version).join(','),
+  );
+  return (productId: string): { state: StockState; amount: string } | null => {
+    const record = stock.records.find((r) => r.productId === productId);
+    if (!record) return null;
+    return {
+      state: stockState(record, targets[productId], now),
+      amount: record.purchase
+        ? friendlyContainers(record.onHand, record.purchase.quantity, record.purchase.label)
+        : formatEveryday(record.onHand, stock.system),
+    };
+  };
 }
 
 /** The order page's products, grouped by supplier into lists that open and close. */
@@ -36,6 +98,7 @@ export default function OrderProductList({
   // Only rendered after the products load in the browser, so storage is available here.
   const [open, setOpen] = useState<Record<string, boolean>>(() => readOpen(companyId));
   const groups = useMemo(() => groupOrderProducts(products, qty), [products, qty]);
+  const onHand = useStockOnHand(companyId);
   const defaultOpen = totalCount <= MANY_PRODUCTS;
   const isOpen = (supplier: string) => searching || (open[supplier] ?? defaultOpen);
 
@@ -111,6 +174,14 @@ export default function OrderProductList({
                       <small>
                         {p.pack} / {p.unit} · {p.sku}
                       </small>
+                      {(() => {
+                        const stock = onHand(p.id);
+                        return stock ? (
+                          <span className="order-row-stock" data-state={stock.state}>
+                            {STOCK_STATE_LABEL[stock.state]} · {stock.amount} on hand
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                     <div className="order-row-price">
                       {money(p.price)}

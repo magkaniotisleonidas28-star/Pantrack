@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for Products and Stock as one page.
+Updated: 2026-12-07 for New order showing stock.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,10 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**New order shows what's in stock (2026-12-07).** While ordering, each product
+shows how much is on the shelf and whether it's running low
+([record](ORDER_SHOWS_STOCK_LOCAL_EVIDENCE_20261207.md)). Next: costs.
 
 **Products and Stock as one page (2026-12-07).** Stock now lists every product
 with its supplier, pack and price. Tap one to count it, receive a delivery,
