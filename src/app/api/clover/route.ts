@@ -344,6 +344,31 @@ async function handlePOST(req: Request) {
         b.offset,
       ),
     );
+    // Menu prices are kept as last seen, for cost and profit per menu item (costs, C3).
+    if (b.action === 'menu') {
+      const connection = await cloverConnection(b.companyId);
+      const priced = result.items.filter((item) => item.price);
+      if (connection && connection.merchant_id === result.locationId && priced.length)
+        await db.batch(
+          priced.map((item) =>
+            db
+              .prepare(
+                `INSERT INTO clover_item_prices(company_id,environment,merchant_id,item_id,price_cents,price_type,seen_at)
+                VALUES (?,?,?,?,?,?,?) ON CONFLICT(company_id,environment,merchant_id,item_id)
+                DO UPDATE SET price_cents=excluded.price_cents,price_type=excluded.price_type,seen_at=excluded.seen_at`,
+              )
+              .bind(
+                b.companyId,
+                connection.environment,
+                connection.merchant_id,
+                item.id,
+                item.price!.cents,
+                item.price!.type,
+                new Date().toISOString(),
+              ),
+          ),
+        );
+    }
     return Response.json(
       { merchantId: result.locationId, items: result.items, nextOffset: result.nextOffset },
       { headers: { 'Cache-Control': 'no-store' } },

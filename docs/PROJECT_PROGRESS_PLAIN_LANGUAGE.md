@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for stock value and waste cost.
+Updated: 2026-12-07 for cost and profit per menu item.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Cost and profit per item, costs step 3 (2026-12-07).** Recipes now show what
+each drink costs to make, what it sells for and your margin, such as a latte
+costing $0.87 and selling for $4.50. Prices come from Clover when the item is
+linked, or you type them in
+([record](COSTS_C3_ITEM_COST_PROFIT_LOCAL_EVIDENCE_20261207.md)). Next: alerts.
 
 **Stock value and waste cost, costs step 2 (2026-12-07).** Home now shows what
 your stock is worth and what the last week's waste cost, in a "Stock & waste"

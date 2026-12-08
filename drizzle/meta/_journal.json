@@ -435,6 +435,13 @@
       "when": 1796668543971,
       "tag": "0061_inventory_count_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1796697444990,
+      "tag": "0062_menu_prices",
+      "breakpoints": true
     }
   ]
 }

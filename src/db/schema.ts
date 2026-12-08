@@ -1451,3 +1451,29 @@ export const inventoryCountReviews=sqliteTable('inventory_count_reviews',{
  check('inventory_count_review_undo',sql`(${t.status}='undone')=(${t.undoCountId} IS NOT NULL)`),
  check('inventory_count_review_reviewed',sql`(${t.status}='open')=(${t.reviewedAt} IS NULL)`),
 ]);
+
+// Selling prices for cost and profit per menu item (costs step C3, owner's choice of 2026-12-07:
+// from Clover when the item is linked, otherwise typed). Clover's prices are kept as last seen
+// when the menu was loaded; typed prices are one per recipe.
+export const cloverItemPrices=sqliteTable('clover_item_prices',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ environment:text('environment').notNull(),
+ merchantId:text('merchant_id').notNull(),
+ itemId:text('item_id').notNull(),
+ priceCents:integer('price_cents'),
+ priceType:text('price_type').notNull(),
+ seenAt:text('seen_at').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.environment,t.merchantId,t.itemId]}),
+ check('clover_item_price_amount',sql`${t.priceCents} IS NULL OR (${t.priceCents}>=0 AND ${t.priceCents}<=100000000)`),
+]);
+export const menuItemPrices=sqliteTable('menu_item_prices',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ recipeId:text('recipe_id').notNull(),
+ priceCents:integer('price_cents').notNull(),
+ updatedAt:text('updated_at').notNull(),
+ updatedBy:text('updated_by').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.recipeId]}),
+ check('menu_item_price_amount',sql`${t.priceCents}>0 AND ${t.priceCents}<=100000000`),
+]);

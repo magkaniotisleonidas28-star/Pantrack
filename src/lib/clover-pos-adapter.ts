@@ -69,6 +69,9 @@ export const cloverPosAdapter: PosAdapter = {
                     name: z.string().optional(),
                     deleted: z.boolean().optional(),
                     hidden: z.boolean().optional(),
+                    // Menu price in cents; FIXED is a set price, VARIABLE asked at the till.
+                    price: z.number().int().min(0).max(100000000).optional(),
+                    priceType: z.string().max(40).optional(),
                   }),
                 )
                 .max(100),
@@ -78,7 +81,18 @@ export const cloverPosAdapter: PosAdapter = {
             locationId: connection.merchant_id,
             items: data.elements
               .filter((item) => !item.deleted && !item.hidden)
-              .map((item) => ({ id: item.id, name: item.name || item.id })),
+              .map((item) => ({
+                id: item.id,
+                name: item.name || item.id,
+                ...(kind === 'items' && item.price !== undefined
+                  ? {
+                      price: {
+                        cents: item.price,
+                        type: (item.priceType ?? 'FIXED').toUpperCase(),
+                      },
+                    }
+                  : {}),
+              })),
             nextOffset: data.elements.length === 100 ? offset + 100 : null,
           };
         },

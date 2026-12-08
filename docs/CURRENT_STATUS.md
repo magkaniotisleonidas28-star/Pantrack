@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Costs C3: cost and profit per menu item — 2026-12-07
+
+Each item on the Recipes page shows, for managers and the owner, what one costs
+to make, what it sells for (from Clover when linked, otherwise typed) and the
+margin ("Costs $0.87 · sells $4.50 · 81% margin"), with each ingredient's cost
+inside ([evidence](COSTS_C3_ITEM_COST_PROFIT_LOCAL_EVIDENCE_20261207.md)).
+Migration 0062. This completes the costs steps; next agreed: alerts. Local
+evidence only.
+
 ## Costs C2: stock value and waste cost — 2026-12-07
 
 Home has a **Stock & waste** box for managers and the owner: what's on the shelf
