@@ -241,3 +241,11 @@
 .waste-cost-note strong {
   color: var(--foreground);
 }
+
+/* "Keeps for N days" under the stock actions (expiry, R3b). */
+.product-panel-keeps {
+  margin-top: 14px;
+}
+.keeps-for-hint {
+  color: var(--muted-foreground);
+}

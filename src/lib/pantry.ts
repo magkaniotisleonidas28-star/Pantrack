@@ -13,6 +13,8 @@ export type Product = {
   sample: boolean;
   /** How much one order unit holds, said once when the pack can't be read (costs, C1). */
   contents?: { amount: string; unitId: CuratedUnitId };
+  /** How many days a delivery keeps; each delivery then gets a use-by date (R3b). */
+  keepsForDays?: number;
   /** Set when the product was removed; it stays for history and can be restored. */
   removedAt?: string;
   removedBy?: string;

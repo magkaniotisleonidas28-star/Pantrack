@@ -15,6 +15,7 @@ import { recordPackageStock } from '@/lib/d1-stock-pack';
 import { readPlanningRecords } from '@/lib/inventory-planning-units';
 import { MAX_RECIPE_MODIFIERS } from '@/lib/inventory-management-contract';
 import { D1RecipeOptionSets } from '@/lib/d1-recipe-option-sets';
+import { withDeliveryDate } from '@/lib/d1-delivery-dates';
 const amount = z.number().finite().min(0).max(10000000).multipleOf(0.001);
 const settings = z.object({
   targetStock: amount.nullable().optional().default(null),
@@ -47,6 +48,8 @@ const decimal = z
   .max(128)
   .regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,6})?$/);
 const occurrence = z.string().min(20).max(35);
+// A delivery's use-by date (R3b): worked out from "Keeps for N days", or typed from the package.
+const useBy = z.object({ date: z.string().max(10), printed: z.boolean() }).strict();
 
 function matchesInventoryRequest(data: string, request: object) {
   try {
@@ -104,6 +107,7 @@ const exactMutation = z.discriminatedUnion('action', [
       effectiveAt: occurrence,
       note: z.string().trim().max(300),
       fromIncoming: z.boolean().optional(),
+      useBy: useBy.optional(),
       // A Staff count that Pantrack found far off, sent again after "Are you sure?".
       confirmFarOff: z.boolean().optional(),
     })
@@ -198,6 +202,7 @@ const exactMutation = z.discriminatedUnion('action', [
       effectiveAt: occurrence,
       note: z.string().trim().max(300),
       fromIncoming: z.boolean().optional(),
+      useBy: useBy.optional(),
     })
     .strict(),
   z
@@ -390,15 +395,39 @@ async function handlePOST(req: Request) {
         : {};
       const db = database(),
         service = new D1InventoryManagementService(db);
+      // A use-by date goes only with a delivery; every delivery goes through the date check.
+      const stockMove = b.action === 'packageStockExact' || b.action === 'movementExact';
+      if (stockMove && b.useBy && b.movement !== 'receive')
+        return Response.json({ error: 'A use-by date goes with a delivery.' }, { status: 400 });
+      const delivery =
+        stockMove && b.movement === 'receive'
+          ? {
+              companyId: b.companyId,
+              productId: b.productId,
+              operationId: b.operationId,
+              expectedVersion: b.expectedVersion,
+              effectiveAt: b.effectiveAt,
+              actor: u.email,
+              useBy: b.useBy,
+            }
+          : null;
+      const dated = <T,>(write: (extra: D1PreparedStatement[]) => Promise<T>) =>
+        delivery ? withDeliveryDate(db, delivery, write) : write([]);
       let result;
       if (b.action === 'packageStockExact') {
-        const { confirmFarOff: _confirm, ...entry } = b;
-        result = await recordPackageStock(db, {
-          ...entry,
-          action: b.movement,
-          actor: u.email,
-          ...farOff,
-        });
+        const { confirmFarOff: _confirm, useBy: _useBy, ...entry } = b;
+        result = await dated((extra) =>
+          recordPackageStock(
+            db,
+            {
+              ...entry,
+              action: b.movement,
+              actor: u.email,
+              ...farOff,
+            },
+            extra,
+          ),
+        );
       } else if (b.action === 'publishRecipeExact')
         result = await publishRecipe(db, { ...b, actor: u.email });
       else if (b.action === 'createStockExact')
@@ -406,19 +435,24 @@ async function handlePOST(req: Request) {
       else if (b.action === 'configureExact')
         result = await service.configure({ ...b, actor: u.email });
       else if (b.action === 'movementExact')
-        result = await service.recordMovement({
-          companyId: b.companyId,
-          productId: b.productId,
-          operationId: b.operationId,
-          expectedVersion: b.expectedVersion,
-          actor: u.email,
-          action: b.movement,
-          amount: b.amount,
-          unitId: b.unitId,
-          effectiveAt: b.effectiveAt,
-          note: b.note,
-          fromIncoming: b.fromIncoming,
-        });
+        result = await dated((extra) =>
+          service.recordMovement(
+            {
+              companyId: b.companyId,
+              productId: b.productId,
+              operationId: b.operationId,
+              expectedVersion: b.expectedVersion,
+              actor: u.email,
+              action: b.movement,
+              amount: b.amount,
+              unitId: b.unitId,
+              effectiveAt: b.effectiveAt,
+              note: b.note,
+              fromIncoming: b.fromIncoming,
+            },
+            extra,
+          ),
+        );
       else if (b.action === 'countExact') {
         const { confirmFarOff: _confirm, ...entry } = b;
         result = await service.recordCount({ ...entry, actor: u.email, ...farOff });

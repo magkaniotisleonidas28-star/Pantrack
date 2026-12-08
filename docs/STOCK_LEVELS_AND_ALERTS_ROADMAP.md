@@ -90,6 +90,11 @@ Owner choices on 2026-12-08: [decision 0016](decisions/0016-expiry-dates.md).
 | R3c | **Reminders in Alerts.** "Use soon" and "Expired" for what's left of each dated delivery (oldest used first), each with **Record as waste** (reason and amount filled in) | No | Projection tests (newest first, counts, several deliveries, no dates); one-tap waste uses the normal waste entry; reading changes nothing; browser check |
 | R3d | **Use first / Throw out on the tablet.** Staff see the same reminders, without prices, and can record expired items as waste | No | Staff, Manager and Owner level tests; browser check on the tablet |
 
+R3b is built and owner-approved on a local preview (2026-12-08,
+[evidence](R3B_DELIVERY_DATES_LOCAL_EVIDENCE_20261208.md)): "Keeps for N days"
+in the product panel and a use-by date saved with each delivery (migration
+0063). Next: R3c, the reminders in Alerts.
+
 ## R4 — Supplier invoices (outline)
 
 Agreed direction, to be detailed in its own decision after R3:
