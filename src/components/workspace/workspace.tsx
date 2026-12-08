@@ -11,6 +11,7 @@ import WeeklySchedules from './weekly-schedules';
 import InventoryPanel from './inventory-panel';
 import ProductCatalog from './product-catalog';
 import SupplierField,{useSupplierNames} from './supplier-field';
+import WasteCostNote from './waste-cost-note';
 import PaymentMethods from './payment-methods';
 import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound} from 'lucide-react';
 import HomePanel from './home-panel';
@@ -175,7 +176,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
     </div>
 <main data-workspace-page={tab}>{!practiceDismissed&&<div className="demo-banner"><Leaf size={17}/><span><strong>Practice mode.</strong> Nothing is sent to suppliers.</span><button type="button" className="demo-banner-dismiss" aria-label="Dismiss practice notice" onClick={dismissPractice}><X size={16}/></button></div>}
 {error&&<div role="alert" className="error">{error} <button onClick={()=>void load()}>Retry loading</button></div>}{notice&&<div className="notice" role="status">{notice}<button aria-label="Dismiss notification" onClick={()=>setNotice('')}>×</button></div>}
-<MenuWasteRecorder onHeldCountChange={setWasteHeld} companyId={companyId} email={email} role={role} page={tab==='waste'} section={wasteSection} launchCount={wasteLaunch} refreshKey={inventoryRefresh} onEnabledChange={setWasteEnabled} onDirtyChange={setWasteDirty} onSaved={()=>setInventoryRefresh(n=>n+1)} onSection={section=>{setWasteSection(section);setTab('waste');}} onSetup={id=>{setStockFocus(id);setInventorySection('stock');setInventoryRefresh(n=>n+1);setTab('inventory');}}/>
+<MenuWasteRecorder onHeldCountChange={setWasteHeld} companyId={companyId} email={email} role={role} page={tab==='waste'} headerNote={(role==='owner'||role==='manager')&&tab==='waste'?<WasteCostNote companyId={companyId} products={products} refreshKey={inventoryRefresh}/>:undefined} section={wasteSection} launchCount={wasteLaunch} refreshKey={inventoryRefresh} onEnabledChange={setWasteEnabled} onDirtyChange={setWasteDirty} onSaved={()=>setInventoryRefresh(n=>n+1)} onSection={section=>{setWasteSection(section);setTab('waste');}} onSetup={id=>{setStockFocus(id);setInventorySection('stock');setInventoryRefresh(n=>n+1);setTab('inventory');}}/>
 <PurchaseOrderDrafts key={companyId} companyId={companyId} active={tab==='purchasing'} refreshKey={registryRefresh} onEnabledChange={setPoEnabled} onDirtyChange={setPoDirty}/>
 <PurchasingSuppliers key={companyId+'suppliers'} companyId={companyId} active={tab==='suppliers'&&supplierSection==='vendors'} onEnabledChange={setRegistryEnabled} onDirtyChange={setRegistryDirty} onSaved={()=>setRegistryRefresh(n=>n+1)}/>
 <WeeklySchedules key={companyId+'weekly'} companyId={companyId} active={tab==='weekly-drafts'} onEnabledChange={setWeeklyEnabled} onDirtyChange={setWeeklyDirty}/>
