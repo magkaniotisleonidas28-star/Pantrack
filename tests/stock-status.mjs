@@ -39,15 +39,12 @@ for (const state of ['setup', 'out', 'low', 'count_due', 'ok']) {
   assert.ok(['good', 'warn', 'bad', 'neutral'].includes(STOCK_STATE_TONE[state]));
 }
 
-// The stock list and home page read the same rule; the old row button names stay reachable.
+// The stock list and home page read the same rule; each row opens its product by name.
 const panel = readFileSync('src/components/workspace/exact-inventory-panel.tsx', 'utf8'),
   home = readFileSync('src/components/workspace/home-panel.tsx', 'utf8');
 assert.match(panel, /stockState\(record\(id\),targets\[id\],now\)/);
 assert.match(home, /stockState\(record, targets\[product\.id\], now\)/);
-assert.match(
-  panel,
-  /aria-label=\{`\$\{value\?'Update stock':'Set up stock'\} for \$\{item\.name\}`\}/,
-);
+assert.match(panel, /aria-label=\{`Open \$\{item\.name\}`\}/);
 console.log(
   'PASS: stock status rule (setup, out, running low under 30% of the level, count due after 7 days) shared by the stock list and home page.',
 );

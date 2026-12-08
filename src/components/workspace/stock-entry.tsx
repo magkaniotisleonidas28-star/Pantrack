@@ -26,8 +26,10 @@ import {
 const localNow=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,19);
 const dimensionNames:Record<UnitDimension,string>={volume:'Liquid',mass:'Weight',count:'Items'};
 const capital=(text:string)=>text.replace(/^./,c=>c.toUpperCase());
-export default function StockEntry({companyId,products,view,initialProductId,onReload,onSaved,onDirtyChange}:{
+export default function StockEntry({companyId,products,view,initialProductId,initialAction,fixedProduct=false,onReload,onSaved,onDirtyChange}:{
  companyId:string;products:Product[];view:InventoryManagementView;initialProductId?:string;
+ /** Opened from a product's panel: start on this action, for this product only. */
+ initialAction?:StockEntryAction;fixedProduct?:boolean;
  onReload:()=>Promise<void>;onSaved:()=>void;onDirtyChange:(dirty:boolean)=>void;
 }){
   const system = view.measurementSystem ?? DEFAULT_MEASUREMENT_SYSTEM;
@@ -37,11 +39,13 @@ export default function StockEntry({companyId,products,view,initialProductId,onR
     operation: crypto.randomUUID(),
     unit: crypto.randomUUID(),
   }));
+  const initialCatalog = products.find((product) => product.id === initialProductId);
   const defaults = stockEntryDefaults(
     initial,
-    initial ? '' : (products.find((product) => product.id === initialProductId)?.name ?? ''),
+    initial ? '' : (initialCatalog?.name ?? ''),
     system,
     identity.unit,
+    initialCatalog,
   );
   const [productId, setProductId] = useState(initialProductId ?? '');
   const [name, setName] = useState('');
@@ -56,8 +60,8 @@ export default function StockEntry({companyId,products,view,initialProductId,onR
   const [packages, setPackages] = useState('');
   const [remainder, setRemainder] = useState('');
   const [openPart, setOpenPart] = useState<OpenPart>('0');
-  const [basis, setBasis] = useState<StockEntryBasis>('packages');
-  const [action, setAction] = useState<StockEntryAction>('receive');
+  const [basis, setBasis] = useState<StockEntryBasis>(initialAction === 'use' ? 'measured' : 'packages');
+  const [action, setAction] = useState<StockEntryAction>(initialAction ?? 'receive');
   const [time, setTime] = useState(localNow());
   const [note, setNote] = useState('');
   const [fromIncoming, setFromIncoming] = useState(false);
@@ -90,11 +94,13 @@ export default function StockEntry({companyId,products,view,initialProductId,onR
 
   function chooseProduct(id: string) {
     const selected = view.records.find((record) => record.productId === id);
+    const chosen = products.find((product) => product.id === id);
     const defaults = stockEntryDefaults(
       selected,
-      selected ? '' : (products.find((product) => product.id === id)?.name ?? ''),
+      selected ? '' : (chosen?.name ?? ''),
       system,
       identity.unit,
+      chosen,
     );
     setProductId(id);
     setAction('receive');
@@ -150,16 +156,16 @@ export default function StockEntry({companyId,products,view,initialProductId,onR
  const otherUnits=(d?:UnitDimension|null)=>CURATED_UNIT_IDS.filter(id=>(!d||curatedUnit(id).dimension===d)&&!preferredUnits(system,curatedUnit(id).dimension).includes(id));
 
  return <form className="stock-entry recipe-builder task-form" onSubmit={save}>
-   <header className="task-form-heading"><h2>{record?'Update stock':'Add stock'}</h2></header>
+   <header className="task-form-heading"><h2>{fixedProduct?(record?productName:'Set up '+productName):record?'Update stock':'Add stock'}</h2></header>
    {error&&<p role="alert" className="error">{error}</p>}
    <fieldset disabled={disabled} onChange={touch}>
-     <TaskSection title="Stock item">
+     {!fixedProduct&&<TaskSection title="Stock item">
        <ChoiceField compact label="Choose an item type" value={isNew?'new':'existing'} onChange={value=>{chooseProduct(value==='new'?'new':'');touch();}} options={[{value:'existing',label:'Existing item'},{value:'new',label:'New item'}]}/>
        {isNew?<>
          <label>Item name<Input required maxLength={150} placeholder="e.g. Oat milk or espresso beans" value={name} onChange={e=>setName(e.target.value)} onBlur={()=>{if(!packagingTouched)applyGuess(name);}}/></label>
-         <details className="task-disclosure"><summary>Add supplier details (optional)</summary><div className="task-field-pair"><label>Supplier<Input maxLength={100} value={supplier} onChange={e=>setSupplier(e.target.value)}/></label><label>Supplier SKU<Input maxLength={100} value={sku} onChange={e=>setSku(e.target.value)}/></label></div><p className="task-help">Add a price later in Products.</p></details>
+         <details className="task-disclosure"><summary>Add supplier details (optional)</summary><div className="task-field-pair"><label>Supplier<Input maxLength={100} value={supplier} onChange={e=>setSupplier(e.target.value)}/></label><label>Supplier SKU<Input maxLength={100} value={sku} onChange={e=>setSku(e.target.value)}/></label></div><p className="task-help">Add a price later in the product’s details.</p></details>
        </>:<label>Catalog item<select required value={productId} onChange={e=>chooseProduct(e.target.value)}><option value="">Choose an item</option>{products.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}
-     </TaskSection>
+     </TaskSection>}
      {record&&<TaskSection title="Stock update">
        <label>What would you like to record?<select value={action} onChange={e=>{setAction(e.target.value as typeof action);setBasis(e.target.value==='use'?'measured':'packages');setPackages('');setRemainder('');setOpenPart('0');setAmount('');}}>
          <option value="receive">Receive a delivery</option><option value="count">Record a physical count</option><option value="use">Record extra ingredient use</option><option value="incoming">Set expected incoming stock</option><option value="configure">Change how it comes or is measured</option>

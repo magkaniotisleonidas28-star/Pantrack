@@ -73,11 +73,31 @@ try {
   );
   await page.getByRole('button', { name: 'Inventory', exact: true }).first().click();
   const form = page.locator('form.stock-entry');
-  const add = () => page.getByRole('button', { name: 'Add stock', exact: true }).click();
+  // Products and Stock are one page (2026-12-07): Add product asks what it is and how it's
+  // bought, then goes straight to the stock form; each product opens a panel from the list.
+  let sku = 0;
+  async function add(name) {
+    await page.getByRole('button', { name: 'Add product', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Product name').fill(name);
+    await dialog.locator('.supplier-field select').selectOption({ index: 1 });
+    await dialog.getByLabel('Supplier SKU').fill('FX-' + ++sku);
+    // A pack Pantrack can't read, so the stock form guesses from the name as before.
+    await dialog.getByLabel('Pack size (e.g. 4 × 1 gallon)').fill('assorted');
+    await dialog.getByLabel('Order unit (e.g. case)').fill('case');
+    await dialog.getByLabel('Category').fill('Fictional');
+    await dialog.getByLabel('Estimated price per order unit (USD)').fill('10');
+    await dialog.getByRole('button', { name: 'Next: how much you have' }).click();
+    await form.waitFor();
+  }
+  const openTask = async (name, task) => {
+    await page.getByRole('button', { name: 'Open ' + name, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: task, exact: true }).click();
+    await form.waitFor();
+  };
   const radio = (name) => form.getByRole('radio', { name, exact: true });
   const button = (name) => form.getByRole('button', { name, exact: true });
   const row = (text) => page.getByRole('row').filter({ hasText: text });
-  const catalog = form.getByLabel('Catalog item');
   const mode = form.getByLabel('What would you like to record?');
   const exactContainer = form.getByLabel('Container', { exact: true });
   const contentUnit = form.getByLabel('Unit', { exact: true });
@@ -92,10 +112,7 @@ try {
       .fill(new Date(start + minute++ * 60000).toISOString().slice(0, 16));
   }
 
-  await add();
-  await radio('New item').check();
-  await form.getByLabel('Item name').fill('Fictional heavy cream');
-  await form.getByLabel('Item name').blur();
+  await add('Fictional heavy cream');
   assert.equal(await exactContainer.inputValue(), 'carton');
   assert.equal(await contentUnit.inputValue(), 'fl_oz_us');
   await form.getByLabel('Amount in one carton').fill('32');
@@ -104,15 +121,12 @@ try {
   assert.match(await form.getByRole('status').innerText(), /112 fl oz/);
   await setTime();
   await button('Save item & stock').click();
-  await row('Fictional heavy cream').getByRole('button', { name: 'Update stock' }).waitFor();
+  await row('Fictional heavy cream').getByRole('button', { name: 'Open' }).waitFor();
   const cream = requests.at(-1);
   assert.equal(cream.openingPackages.remainderUnitId, 'mL');
   assert.equal((await record(cream.productId)).onHand.minor, '3312235311');
 
-  await add();
-  await radio('New item').check();
-  await form.getByLabel('Item name').fill('Fictional vanilla syrup');
-  await form.getByLabel('Item name').blur();
+  await add('Fictional vanilla syrup');
   assert.equal(await exactContainer.inputValue(), 'bottle');
   await form.getByLabel('Amount in one bottle').fill('32');
   await form.getByText('Measured with a pump or scoop?', { exact: false }).click();
@@ -121,19 +135,18 @@ try {
   await form.getByLabel('Full bottles').fill('1');
   await setTime();
   await button('Save item & stock').click();
-  await row('Fictional vanilla syrup').getByRole('button', { name: 'Update stock' }).waitFor();
+  await row('Fictional vanilla syrup').getByRole('button', { name: 'Open' }).waitFor();
   const syrup = requests.at(-1);
   assert.equal(syrup.stockUnit.label, 'pump');
   assert.equal(syrup.stockUnit.kind, 'custom');
 
-  await add();
-  const editor = await form.elementHandle();
-  await catalog.selectOption(syrup.productId);
-  await mode.selectOption('configure');
+  // "How it comes" opens the saved setup; Receive opens on a delivery.
+  await openTask('Fictional vanilla syrup', 'How it comes');
+  assert.equal(await mode.inputValue(), 'configure');
   assert.equal(await form.getByLabel('Amount in one measure').inputValue(), '0.25');
   assert.equal(await exactContainer.inputValue(), 'bottle');
-  await catalog.selectOption(cream.productId);
-  assert.equal(await editor.evaluate((node) => node.isConnected), true);
+  await page.getByRole('button', { name: '← Back to stock' }).click();
+  await openTask('Fictional heavy cream', 'Receive');
   assert.equal(await mode.inputValue(), 'receive');
   assert.equal(await form.getByLabel('Cartons received').inputValue(), '');
   await setTime();
@@ -150,16 +163,15 @@ try {
   await button('Retry the same stock save').waitFor();
   assert.ok(committed);
   assert.equal(committed.onHand.minor, '4258588257');
-  assert.equal(await catalog.isDisabled(), true);
   await button('Retry the same stock save').click();
-  await row('Fictional heavy cream').getByRole('button', { name: 'Update stock' }).waitFor();
+  await row('Fictional heavy cream').getByRole('button', { name: 'Open' }).waitFor();
   assert.deepEqual(requests.at(-1), requests.at(-2));
   assert.equal((await record(cream.productId)).version, committed.version);
   assert.equal((await record(cream.productId)).onHand.minor, committed.onHand.minor);
   assert.deepEqual(external, []);
   assert.deepEqual(failures, []);
   console.log(
-    'PASS: served app guesses containers, opens a fractional count, configures a pump, switches in one editor, and retries a committed delivery exactly once.',
+    'PASS: served app adds products in two steps, guesses containers, opens a fractional count, configures a pump, opens tasks from a product, and retries a committed delivery exactly once.',
   );
 } finally {
   await context.close();

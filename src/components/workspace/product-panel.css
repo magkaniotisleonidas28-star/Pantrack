@@ -1,0 +1,184 @@
+/* One product's panel, opened from the Stock list (Products and Stock combined). */
+.product-sheet[data-slot='sheet-content'] {
+  width: min(100%, 460px);
+  max-width: 460px;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--background);
+  color: var(--foreground);
+  gap: 0;
+}
+.product-sheet [data-slot='sheet-header'] {
+  padding: 0 0 12px;
+}
+.product-sheet [data-slot='sheet-title'] {
+  font-size: 22px;
+  font-weight: 650;
+  padding-right: 32px;
+}
+.product-sheet [data-slot='sheet-description'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.product-panel-sample {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.product-panel-block {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.product-panel-block h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+.product-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.product-panel-head h3 {
+  margin: 0;
+}
+.product-panel-amount {
+  display: grid;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 22px;
+  font-weight: 650;
+}
+.product-panel-amount small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.product-panel-meta {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.product-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.product-panel-details {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.product-panel-details div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+.product-panel-details dt {
+  color: var(--muted-foreground);
+}
+.product-panel-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.product-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.product-panel-remove p {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+/* The Stock list's product line and its page-level extras. */
+.stock-product-line {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.stock-list-table tbody tr[data-open] {
+  cursor: pointer;
+}
+.stock-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.stock-samples span {
+  display: block;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.stock-removed {
+  margin-top: 20px;
+}
+.stock-removed summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.stock-removed li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stock-removed ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.stock-step {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+/* Add product: the page's main button, on the right like other pages' main actions. */
+.inventory-surface .inventory-view-switch .stock-add-product {
+  margin-left: auto;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.inventory-surface .inventory-view-switch .stock-add-product:hover {
+  background: var(--primary);
+  opacity: 0.92;
+}
+/* Choosing a product's supplier from the café's list. */
+.supplier-field {
+  display: grid;
+  gap: 12px;
+}
+.supplier-field label {
+  display: grid;
+  gap: 6px;
+}
+.supplier-field select {
+  appearance: none;
+  min-height: 42px;
+  padding: 8px 30px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  color: var(--foreground);
+  font: inherit;
+}
+.supplier-field-hint {
+  color: var(--muted-foreground);
+}
