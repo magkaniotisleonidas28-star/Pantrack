@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for cost and profit per menu item.
+Updated: 2026-12-07 for the alerts plan.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Alerts planned (2026-12-07).** You chose alerts inside Pantrack first, for
+products that will probably run out before a delivery could arrive and for "We
+ran out" reports, seen by managers and you
+([decision](decisions/0015-stock-alerts.md)). A daily email follows once the
+domain and an email service are set up.
 
 **Cost and profit per item, costs step 3 (2026-12-07).** Recipes now show what
 each drink costs to make, what it sells for and your margin, such as a latte
