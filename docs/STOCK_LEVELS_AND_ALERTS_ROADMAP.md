@@ -95,7 +95,7 @@ R3b is built and owner-approved on a local preview (2026-12-08,
 in the product panel and a use-by date saved with each delivery (migration
 0063). Next: R3c, the reminders in Alerts.
 
-R3c is built (2026-12-08, [evidence](R3C_EXPIRY_REMINDERS_LOCAL_EVIDENCE_20261208.md)):
+R3c is built and owner-approved on a local preview (2026-12-08, [evidence](R3C_EXPIRY_REMINDERS_LOCAL_EVIDENCE_20261208.md)):
 "Use soon" and "Expired" in Alerts, each with **Record waste**. It needed a small
 table (migration 0064): recording the waste marks the delivery as cleared, so the
 reminder goes away even when less than the estimate was found. Next: R3d, the

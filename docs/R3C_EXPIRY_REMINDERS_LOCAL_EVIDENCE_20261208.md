@@ -3,8 +3,8 @@
 Recorded: 2026-12-08. Branch: `workstream-c/r3c-expiry-reminders`, based on
 `main` at the merge of PR #124 (R3b). Step R3c of the
 [roadmap](STOCK_LEVELS_AND_ALERTS_ROADMAP.md#r3--expiry-dates-and-reminders),
-following [decision 0016](decisions/0016-expiry-dates.md). Migration 0064.
-Local evidence only.
+following [decision 0016](decisions/0016-expiry-dates.md). The owner approved
+it on a local preview. Migration 0064. Local evidence only.
 
 ## What changed
 
