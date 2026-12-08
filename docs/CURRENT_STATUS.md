@@ -11,6 +11,13 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Stock alerts planned (R2) — 2026-12-07
+
+The owner chose how alerts start ([decision 0015](decisions/0015-stock-alerts.md)):
+inside Pantrack first (the daily email after the domain and an email service),
+for "will run out soon" (same rule as the restocking suggestions) and "ran out"
+reports, seen by managers and the owner. Next: R2b, the Alerts list.
+
 ## Costs C3: cost and profit per menu item — 2026-12-07
 
 Each item on the Recipes page shows, for managers and the owner, what one costs

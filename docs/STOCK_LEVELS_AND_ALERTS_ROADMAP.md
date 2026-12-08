@@ -52,19 +52,20 @@ Balanced (about 1 in 20) and 2.33 for Cautious (about 1 in 100). A run-out
 report in the last 4 weeks raises the suggestion by one step, for example from
 Balanced to Cautious, for that product only.
 
-## R2 — Low-stock and run-out alerts (outline)
+## R2 — Low-stock and run-out alerts
 
-Agreed direction, to be detailed in its own decision when R1 is in place:
-- "Running low" uses the same rule as the restocking suggestions, so alerts
-  and the order page never disagree.
-- Alerts say "will probably run out by Thursday" instead of claiming an item
-  is empty; a real "empty" comes from R1c run-out reports.
-- One daily summary, plus an urgent alert only when something will run out
-  before the next delivery could arrive.
-- Each person chooses whether they receive alerts.
-- First delivery channels: a list of alerts inside Pantrack and a daily email.
-  Phone notifications and text messages are later options with their own costs.
-- Workstream C owns scheduling and alerts.
+Owner choices on 2026-12-07: [decision 0015](decisions/0015-stock-alerts.md).
+- Alerts inside Pantrack first; the daily email after the domain and an email
+  service are set up.
+- Two kinds: **will run out soon** (same rule as the restocking suggestions) and
+  **ran out** ("We ran out" reports).
+- Managers and the owner see them; Staff don't.
+
+| Step | Outcome | Schema? | Done when |
+| --- | --- | --- | --- |
+| R2a | Decision 0015 and this plan | No | Owner reviewed and merged |
+| R2b | **Alerts in Pantrack.** An Alerts list on Home and a count in the menu, for managers and the owner: "will probably run out by …" (urgent before the soonest delivery, running low before the next regular order) and "ran out" reports, each with a link to act (order, count, review) | No | Projection tests (days left, soonest delivery, several suppliers, no use or no schedule); role, anonymous and wrong-café tests; never changes stock; browser check on desktop and phone |
+| R2c | **Daily and urgent email.** One summary a day and an urgent email when something will run out before a delivery could arrive | Likely (what was sent) | Needs the domain, an email service and the owner's go-ahead; nothing sent twice; a café can turn it off |
 
 ## R3 — Expiry dates and reminders (outline)
 
