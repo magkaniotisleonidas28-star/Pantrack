@@ -182,3 +182,53 @@
 .supplier-field-hint {
   color: var(--muted-foreground);
 }
+
+/* Cost per unit in the product panel (costs, C1). */
+.cost-value,
+.cost-missing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.cost-value {
+  font-weight: 600;
+}
+.cost-missing {
+  color: var(--muted-foreground);
+}
+.cost-change {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cost-ask {
+  display: grid;
+  gap: 8px;
+}
+.cost-ask label {
+  display: grid;
+  gap: 6px;
+}
+.cost-ask label > span {
+  display: flex;
+  gap: 8px;
+}
+.cost-ask input {
+  max-width: 110px;
+}
+.cost-ask select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}

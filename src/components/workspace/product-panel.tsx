@@ -18,6 +18,7 @@ import { money, type Product } from '@/lib/pantry';
 import { STOCK_STATE_LABEL, STOCK_STATE_TONE, type StockState } from '@/lib/stock-status';
 import { formatEveryday, friendlyContainers, type MeasurementSystem } from '@/lib/unit-preferences';
 import { relativeDay } from './use-level-targets';
+import IngredientCostLine from './ingredient-cost-line';
 import './product-panel.css';
 
 export type StockTask = 'count' | 'receive' | 'setup' | 'configure';
@@ -43,6 +44,7 @@ export default function ProductPanel({
   onTask,
   onEdit,
   onRemove,
+  onSave,
   onClose,
 }: {
   product: Product | null;
@@ -55,6 +57,8 @@ export default function ProductPanel({
   onEdit?: (product: Product) => void;
   /** Rejects with a readable message, for example when a recipe still uses it. */
   onRemove?: (product: Product) => Promise<void>;
+  /** Saves the product's buying details, such as how much one case holds. */
+  onSave?: (product: Product) => Promise<void>;
   onClose: () => void;
 }) {
   const [confirming, setConfirming] = useState(false),
@@ -178,6 +182,21 @@ export default function ProductPanel({
                     <dd>{value || '—'}</dd>
                   </div>
                 ))}
+                {canManage && (
+                  <div>
+                    <dt>Cost</dt>
+                    <dd>
+                      <IngredientCostLine
+                        key={product.id + JSON.stringify(product.contents ?? null)}
+                        product={product}
+                        dimension={record?.dimension}
+                        system={system}
+                        canManage={canManage}
+                        onSave={onSave}
+                      />
+                    </dd>
+                  </div>
+                )}
               </dl>
               {product.url && (
                 <a
