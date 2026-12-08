@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for New order showing stock.
+Updated: 2026-12-07 for ingredient costs.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Ingredient costs, costs step 1 (2026-12-07).** Each product now shows what
+one unit costs, such as milk at $6.00 per gallon, worked out from its price and
+pack. If Pantrack can't read the pack, it asks you once how much is in a case
+([record](COSTS_C1_INGREDIENT_COST_LOCAL_EVIDENCE_20261207.md)). Next: stock
+value and waste cost.
 
 **New order shows what's in stock (2026-12-07).** While ordering, each product
 shows how much is on the shelf and whether it's running low

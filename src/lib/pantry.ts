@@ -1,3 +1,4 @@
+import type { CuratedUnitId } from './inventory-quantities';
 export type Product = {
   id: string;
   name: string;
@@ -10,6 +11,8 @@ export type Product = {
   category: string;
   url: string;
   sample: boolean;
+  /** How much one order unit holds, said once when the pack can't be read (costs, C1). */
+  contents?: { amount: string; unitId: CuratedUnitId };
   /** Set when the product was removed; it stays for history and can be restored. */
   removedAt?: string;
   removedBy?: string;

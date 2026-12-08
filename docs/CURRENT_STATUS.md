@@ -11,6 +11,14 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Costs C1: ingredient cost per unit — 2026-12-07
+
+Each product's panel shows what one unit costs, worked out from its price and
+pack ("$24 per case of 4 × 1 gallon" is $6.00 per gallon). When the pack can't
+be read, it asks once how much one case holds. Managers and the owner only
+([evidence](COSTS_C1_INGREDIENT_COST_LOCAL_EVIDENCE_20261207.md)). No
+migration. Next: stock value and waste cost. Local evidence only.
+
 ## New order shows what's in stock — 2026-12-07
 
 Each product in New order that's set up for stock now shows its status and how

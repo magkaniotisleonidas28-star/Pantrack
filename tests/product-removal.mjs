@@ -439,6 +439,29 @@ response = await post({
 });
 assert.equal(response.status, 200, 'A restored product can be edited again');
 assert.equal(data(companyId, 'cups').name, 'Cups 2');
+// Costs (C1): how much one order unit holds is saved with the product, and checked.
+response = await post({
+  companyId,
+  action: 'product',
+  product: product('cups', { name: 'Cups 2', contents: { amount: '1000', unitId: 'each' } }),
+});
+assert.equal(response.status, 200);
+assert.deepEqual(data(companyId, 'cups').contents, { amount: '1000', unitId: 'each' });
+for (const contents of [
+  { amount: '0', unitId: 'each' },
+  { amount: '-2', unitId: 'each' },
+  { amount: 'lots', unitId: 'each' },
+  { amount: '4', unitId: 'bushel' },
+  { amount: '4', unitId: 'each', extra: true },
+]) {
+  response = await post({
+    companyId,
+    action: 'product',
+    product: product('cups', { name: 'Cups 2', contents }),
+  });
+  assert.equal(response.status, 400, JSON.stringify(contents));
+}
+assert.deepEqual(data(companyId, 'cups').contents, { amount: '1000', unitId: 'each' });
 response = await post({
   companyId,
   action: 'prepare',

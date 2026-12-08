@@ -3,6 +3,7 @@ import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { database } from '@/db/raw';
 import { samples, type Product } from '@/lib/pantry';
 import { z } from 'zod';
+import { CURATED_UNIT_IDS } from '@/lib/inventory-quantities';
 import { companyAccess } from '@/lib/company-access';
 import { removeProduct, removeSampleProducts, restoreProduct } from '@/lib/product-removal';
 const product = z.object({
@@ -23,6 +24,18 @@ const product = z.object({
       .refine((v) => v.startsWith('https://') || v.startsWith('http://')),
   ]),
   sample: z.boolean(),
+  // How much one order unit holds, for working out cost per unit (costs, C1).
+  contents: z
+    .object({
+      amount: z
+        .string()
+        .trim()
+        .regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/)
+        .refine((v) => Number(v) > 0),
+      unitId: z.enum(CURATED_UNIT_IDS),
+    })
+    .strict()
+    .optional(),
 });
 
 /** A product as Staff may receive it: no price or price status. */
