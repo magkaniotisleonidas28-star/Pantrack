@@ -63,7 +63,7 @@ Two things changed since then:
 
 ## Later
 
-- **Daily email and urgent email (R2b):** needs the domain, an email service
+- **Daily email and urgent email (R2c):** needs the domain, an email service
   chosen by the owner, its secrets entered by the owner, and a record of what
   was sent so nothing is sent twice.
 - Phone notifications and text messages remain later options with their own

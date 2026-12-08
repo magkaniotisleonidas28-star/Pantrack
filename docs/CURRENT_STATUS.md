@@ -11,6 +11,16 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Stock alerts R2b: Alerts list on Home — 2026-12-08
+
+Managers and the owner see an **Alerts** box on Home and a count on Home in the
+menu: "We ran out" reports, products that will probably run out before a
+delivery could arrive (Urgent) and those that will before the next regular order
+(Running low), each with Review or Order. The 5 most pressing show, then "Show
+all". Staff are refused; nothing is stored or changed; no prices
+([evidence](R2B_ALERTS_LIST_LOCAL_EVIDENCE_20261208.md)). No migration. Local
+evidence only; next: R2c email after the domain and an email service.
+
 ## Stock alerts planned (R2) — 2026-12-07
 
 The owner chose how alerts start ([decision 0015](decisions/0015-stock-alerts.md)):

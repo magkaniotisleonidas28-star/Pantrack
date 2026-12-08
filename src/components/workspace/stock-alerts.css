@@ -1,0 +1,127 @@
+/* Stock alerts on Home (R2b, decision 0015). */
+.stock-alerts .home-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stock-alerts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stock-alerts-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #edf1ee;
+}
+.stock-alerts-list li:first-child {
+  border-top: 0;
+}
+.stock-alerts-list li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stock-alerts-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.stock-alerts-title strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.stock-alerts-list li > div > span:not(.stock-alerts-title) {
+  font-size: 14px;
+}
+.stock-alerts-list small {
+  font-size: 12px;
+  color: #5b6a62;
+}
+.stock-alerts-note {
+  margin: 8px 0 0;
+  color: #6f7d75;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .stock-alerts-list li {
+  border-color: #2c4136;
+}
+.sidebar-workspace[data-workspace-theme='dark'] :is(.stock-alerts-list small, .stock-alerts-note) {
+  color: #b3c7b8;
+}
+/* The alert count beside Home in the menu. */
+.sidebar-workspace .sidebar-navigation .count[data-tone='alert'] {
+  background: #fbe3df;
+  color: #a2382c;
+  font-weight: 600;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .sidebar-navigation .count[data-tone='alert'] {
+  background: #5a2721;
+  color: #f5aaa2;
+}
+/* When the menu is folded to icons, a dot on Home; it gives way to the count when it opens. */
+.nav-alert-dot {
+  display: none;
+}
+.sidebar-workspace .workspace-sidebar .sidebar-main-item {
+  position: relative;
+}
+.sidebar-workspace .workspace-sidebar .nav-alert-dot {
+  display: block;
+  position: absolute;
+  top: 6px;
+  left: 24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d64b3c;
+  box-shadow: 0 0 0 2px #fff;
+}
+.sidebar-workspace .workspace-sidebar:is(:hover, :focus-within) .nav-alert-dot {
+  display: none;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .workspace-sidebar .nav-alert-dot {
+  box-shadow: 0 0 0 2px #111a15;
+}
+/* On phones, the count sits on Home's icon in the bottom bar. */
+.bottom-tab-bar button {
+  position: relative;
+}
+.tab-alert-count {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #d64b3c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+/* "Show all 10" under the first five alerts. */
+.stock-alerts-more {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 0 2px;
+  border-top: 1px solid #edf1ee;
+  font-size: 13px;
+  font-weight: 600;
+  color: #215743;
+  text-align: center;
+}
+.stock-alerts-more:hover {
+  text-decoration: underline;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .stock-alerts-more {
+  border-color: #2c4136;
+  color: #9fd3b3;
+}

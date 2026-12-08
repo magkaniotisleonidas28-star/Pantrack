@@ -67,6 +67,11 @@ Owner choices on 2026-12-07: [decision 0015](decisions/0015-stock-alerts.md).
 | R2b | **Alerts in Pantrack.** An Alerts list on Home and a count in the menu, for managers and the owner: "will probably run out by …" (urgent before the soonest delivery, running low before the next regular order) and "ran out" reports, each with a link to act (order, count, review) | No | Projection tests (days left, soonest delivery, several suppliers, no use or no schedule); role, anonymous and wrong-café tests; never changes stock; browser check on desktop and phone |
 | R2c | **Daily and urgent email.** One summary a day and an urgent email when something will run out before a delivery could arrive | Likely (what was sent) | Needs the domain, an email service and the owner's go-ahead; nothing sent twice; a café can turn it off |
 
+R2b is built and owner-approved on a local preview (2026-12-08,
+[evidence](R2B_ALERTS_LIST_LOCAL_EVIDENCE_20261208.md)): Home shows the 5 most
+pressing alerts with "Show all" for the rest. Next: R2c, once the domain and an
+email service are set up.
+
 ## R3 — Expiry dates and reminders (outline)
 
 Agreed direction, to be detailed in its own decision after R2:

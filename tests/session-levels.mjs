@@ -38,6 +38,7 @@ const FAMILY = {
   'inventory/count-review': 'count-review',
   'inventory/waste-totals': 'waste-totals',
   'inventory/menu-prices': 'menu-prices',
+  'inventory/alerts': 'stock-alerts',
   'inventory/usage': 'inventory',
   payments: 'payments',
   'po-cart-authorizations': 'purchasing',

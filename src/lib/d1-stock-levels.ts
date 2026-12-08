@@ -32,6 +32,8 @@ export type StockLevelsView = Readonly<{
   productCautions: Readonly<Record<string, Caution>>;
   /** Products whose current suggestion an owner or manager chose to ignore. */
   ignored: Readonly<Record<string, boolean>>;
+  /** Every valid delivery schedule per product, one per mapped supplier (alerts, R2b). */
+  schedules: Readonly<Record<string, readonly SupplierSchedule[]>>;
 }>;
 
 export const CAFE = '*';
@@ -143,6 +145,7 @@ export class D1StockLevels {
       if (row.product_id !== CAFE && known(row.caution))
         productCautions[row.product_id] = row.caution;
     const settingsVersions: Record<string, number> = {};
+    const schedules: Record<string, SupplierSchedule[]> = {};
     const suggestions = usage.products.map((product) => {
       // Whole UTC days after the first recorded use (or the window start) and before today, each
       // with its total; part days would make use look more uneven than it is.
@@ -190,6 +193,9 @@ export class D1StockLevels {
             : null,
         });
       }
+      schedules[product.productId] = [...mapped.values()]
+        .map((s) => s.schedule)
+        .filter((s): s is SupplierSchedule => s !== null);
       const current = settings.results.find((r) => r.product_id === product.productId);
       settingsVersions[product.productId] = current?.version ?? 0;
       let currentTarget = null;
@@ -218,7 +224,7 @@ export class D1StockLevels {
       if (current?.status === 'suggested' && current.level?.minor === row.level_minor)
         ignored[row.product_id] = true;
     }
-    return { usage, caution, suggestions, settingsVersions, productCautions, ignored };
+    return { usage, caution, suggestions, settingsVersions, productCautions, ignored, schedules };
   }
 
   /**
