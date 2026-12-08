@@ -19,6 +19,8 @@ import { STOCK_STATE_LABEL, STOCK_STATE_TONE, type StockState } from '@/lib/stoc
 import { formatEveryday, friendlyContainers, type MeasurementSystem } from '@/lib/unit-preferences';
 import { relativeDay } from './use-level-targets';
 import IngredientCostLine from './ingredient-cost-line';
+import KeepsForLine from './keeps-for-line';
+import { validKeepsFor } from '@/lib/delivery-dates';
 import { amountValue, dollars } from '@/lib/stock-money';
 import './product-panel.css';
 
@@ -175,6 +177,21 @@ export default function ProductPanel({
                     </div>
                   )}
                 </>
+              )}
+              {(canManage || validKeepsFor(product.keepsForDays)) && (
+                <dl className="product-panel-details product-panel-keeps">
+                  <div>
+                    <dt>Keeps for</dt>
+                    <dd>
+                      <KeepsForLine
+                        key={product.id + ':' + (product.keepsForDays ?? '')}
+                        product={product}
+                        canManage={canManage}
+                        onSave={onSave}
+                      />
+                    </dd>
+                  </div>
+                </dl>
               )}
             </section>
 

@@ -17,6 +17,7 @@ import {
 } from '@/lib/inventory-quantities';
 import { formatInUnit, packageTotal } from '@/lib/stock-pack-quantities';
 import { readPackText } from '@/lib/ingredient-cost';
+import type { UseBy } from '@/lib/delivery-dates';
 import {
   everydayUnit,
   fractionOfPack,
@@ -167,6 +168,8 @@ export type StockEntryDraft = {
   time: string;
   note: string;
   fromIncoming: boolean;
+  /** A delivery's use-by date, when the product keeps for N days (R3b). */
+  useBy?: UseBy;
 };
 
 export function stockEntryMode(
@@ -325,11 +328,13 @@ export type StockEntryRequest =
   | (Omit<PackageStockInput, 'actor' | 'action'> & {
       action: 'packageStockExact';
       movement: PackageStockInput['action'];
+      useBy?: UseBy;
     })
   | (Omit<InventoryCountInput, 'actor'> & { action: 'countExact' })
   | (Omit<InventoryMovementInput, 'actor' | 'action' | 'wasteReason'> & {
       action: 'movementExact';
       movement: 'receive' | 'use' | 'incoming';
+      useBy?: UseBy;
     });
 
 /** The editor calls this on first submit and retains the request for uncertain retries. */
@@ -359,8 +364,10 @@ export function buildStockEntryRequest(
     sku,
     note,
     fromIncoming,
+    useBy,
   } = draft;
   const isNew = productId === 'new';
+  const dated = action === 'receive' && useBy ? { useBy } : {};
   const common = {
     companyId,
     productId: isNew ? identity.product : productId,
@@ -409,6 +416,7 @@ export function buildStockEntryRequest(
       },
       note,
       ...(action === 'receive' ? { fromIncoming } : {}),
+      ...dated,
     };
   }
   if (action === 'count') {
@@ -430,5 +438,6 @@ export function buildStockEntryRequest(
     unitId: record!.stockUnitId,
     expectedVersion: record!.version,
     note,
+    ...dated,
   };
 }

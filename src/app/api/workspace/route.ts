@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { CURATED_UNIT_IDS } from '@/lib/inventory-quantities';
 import { companyAccess } from '@/lib/company-access';
 import { removeProduct, removeSampleProducts, restoreProduct } from '@/lib/product-removal';
+import { KEEPS_FOR_MAX_DAYS } from '@/lib/delivery-dates';
 const product = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(150),
@@ -36,6 +37,8 @@ const product = z.object({
     })
     .strict()
     .optional(),
+  // How many days a delivery of it keeps; unset means it isn't tracked (expiry, R3b).
+  keepsForDays: z.number().int().min(1).max(KEEPS_FOR_MAX_DAYS).optional(),
 });
 
 /** A product as Staff may receive it: no price or price status. */

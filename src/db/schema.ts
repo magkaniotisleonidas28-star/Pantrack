@@ -1477,3 +1477,23 @@ export const menuItemPrices=sqliteTable('menu_item_prices',{
  primaryKey({columns:[t.companyId,t.recipeId]}),
  check('menu_item_price_amount',sql`${t.priceCents}>0 AND ${t.priceCents}<=100000000`),
 ]);
+
+// Expiry dates (R3b, decision 0016): one date per delivery of a product that keeps for N
+// days. Saved in the same batch as the delivery (event `movement:<operation id>`); kept, never
+// changed. `source` says whether it was worked out (delivery day + N) or typed from the package.
+export const inventoryDeliveryDates=sqliteTable('inventory_delivery_dates',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ eventId:text('event_id').notNull(),
+ productId:text('product_id').notNull(),
+ useBy:text('use_by').notNull(),
+ source:text('source').notNull(),
+ keepsForDays:integer('keeps_for_days').notNull(),
+ recordedBy:text('recorded_by').notNull(),
+ recordedAt:text('recorded_at').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.eventId]}),
+ index('inventory_delivery_dates_product').on(t.companyId,t.productId,t.useBy),
+ check('inventory_delivery_date_source',sql`${t.source} IN ('calculated','printed')`),
+ check('inventory_delivery_date_day',sql`${t.useBy} GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'`),
+ check('inventory_delivery_date_keeps',sql`${t.keepsForDays} BETWEEN 1 AND 730`),
+]);

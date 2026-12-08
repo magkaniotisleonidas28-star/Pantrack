@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-11-23
+Updated: 2026-12-08 for expiry dates (R3b)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,16 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Expiry R3b: Keeps for N days and delivery dates — 2026-12-08
+
+Managers and the owner can set **Keeps for N days** on a product (optional).
+Receiving such a product saves a use-by date with the delivery: the delivery day
++ N, or the date printed on the package. The two are saved together or not at
+all, a retry adds no second date, and typed dates are checked. Staff can't
+change the setting or receive deliveries
+([evidence](R3B_DELIVERY_DATES_LOCAL_EVIDENCE_20261208.md)). Migration 0063.
+Local evidence only; next: R3c reminders in Alerts.
 
 ## Expiry dates planned (R3) — 2026-12-08
 

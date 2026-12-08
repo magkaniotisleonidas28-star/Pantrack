@@ -4,8 +4,15 @@ import type { UnitDimension } from './inventory-consumption-contract';
 import { curatedUnit, customUnit, formatCanonical } from './inventory-quantities';
 import { packageTotal } from './stock-pack-quantities';
 
-/** The raw entry receipt and the stock movement commit in the same guarded batch. */
-export async function recordPackageStock(db: D1Database, input: PackageStockInput) {
+/**
+ * The raw entry receipt and the stock movement commit in the same guarded batch. `extra`
+ * statements (a delivery's use-by date, R3b) join that batch after the receipt.
+ */
+export async function recordPackageStock(
+  db: D1Database,
+  input: PackageStockInput,
+  extra: D1PreparedStatement[] = [],
+) {
   const fingerprint = JSON.stringify(input),
     result = { productId: input.productId };
   const receipt = async () => {
@@ -105,6 +112,7 @@ export async function recordPackageStock(db: D1Database, input: PackageStockInpu
         input.expectedVersion,
         new Date().toISOString(),
       ),
+    ...extra,
   ];
   const common = {
     companyId: input.companyId,

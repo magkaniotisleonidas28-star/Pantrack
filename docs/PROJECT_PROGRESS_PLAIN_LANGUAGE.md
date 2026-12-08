@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for the expiry plan.
+Updated: 2026-12-08 for delivery dates.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Delivery dates (2026-12-08).** In a product's panel, managers and you can
+set **Keeps for N days**; other products say "Not tracked". Receiving such a
+product now shows its **Use by** date (the delivery day + N), or you can type
+the date on the package. Each delivery keeps its own date
+([record](R3B_DELIVERY_DATES_LOCAL_EVIDENCE_20261208.md)). Next: "Use soon" and
+"Expired" reminders in Alerts.
 
 **Expiry dates planned (2026-12-08).** You chose: only products you mark
 "Keeps for N days" get dates, worked out from each delivery (or the printed

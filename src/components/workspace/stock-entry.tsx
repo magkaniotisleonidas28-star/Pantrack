@@ -8,6 +8,7 @@ import type {UnitDimension} from '@/lib/inventory-consumption-contract';
 import { CURATED_UNIT_IDS, curatedUnit, type CuratedUnitId } from '@/lib/inventory-quantities';
 import { CONTAINER_SUGGESTIONS, DEFAULT_MEASUREMENT_SYSTEM, everydayUnit, plural, preferredUnits, shortUnitLabel } from '@/lib/unit-preferences';
 import {sendSaveRequest} from '@/lib/waste-client';
+import {addDays,calculatedUseBy,printedDateProblem,PRINTED_MAX_DAYS_AHEAD,shortDay,validKeepsFor,type UseBy} from '@/lib/delivery-dates';
 import {TaskSection,ChoiceField} from './task-form';
 import {
   buildStockEntryRequest,
@@ -65,6 +66,9 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
   const [time, setTime] = useState(localNow());
   const [note, setNote] = useState('');
   const [fromIncoming, setFromIncoming] = useState(false);
+  // A delivery of a product that keeps for N days gets a use-by date (R3b).
+  const [printed, setPrinted] = useState(false);
+  const [printedDate, setPrintedDate] = useState('');
   const [custom, setCustom] = useState(defaults.custom);
   const [customLabel, setCustomLabel] = useState(defaults.customLabel);
   const [dimension, setDimension] = useState(defaults.dimension);
@@ -77,6 +81,17 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
   const lock = useRef(false);
   const record = view.records.find((record) => record.productId === productId);
   const { isNew, setup, opening } = stockEntryMode(productId, record, action);
+  const keepsFor = products.find((p) => p.id === productId)?.keepsForDays;
+  const deliveryDay = time.slice(0, 10);
+  const calculated =
+    record && !setup && action === 'receive' && validKeepsFor(keepsFor)
+      ? calculatedUseBy(time, keepsFor)
+      : null;
+  const useBy: UseBy | undefined = calculated
+    ? printed
+      ? { date: printedDate, printed: true }
+      : { date: calculated, printed: false }
+    : undefined;
  const productName=isNew?name.trim():products.find(p=>p.id===productId)?.name??'';
  useEffect(()=>{onDirtyChange(dirty||!!pending);return()=>onDirtyChange(false);},[dirty,pending,onDirtyChange]);
  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty||pending){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,pending]);
@@ -109,6 +124,8 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
     setRemainder('');
     setOpenPart('0');
     setFromIncoming(false);
+    setPrinted(false);
+    setPrintedDate('');
     setBasis('packages');
     setUnit(defaults.unit);
     setPack(defaults.pack);
@@ -133,7 +150,7 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
   const draft: StockEntryDraft = {
     companyId, productId, record, identity, system, action, basis, unit, pack, packAmount,
     contentUnitId, custom, customLabel, dimension, measureAmount, measureUnitId, measureEdited,
-    packages, remainder, openPart, amount, name, supplier, sku, time, note, fromIncoming,
+    packages, remainder, openPart, amount, name, supplier, sku, time, note, fromIncoming, useBy,
   };
   const { measurement, preview, packagePreview, remainderInput } = stockEntryPreview(draft);
  const measuredLabel=measurement?(measurement.kind==='custom'?plural(measurement.label,2):shortUnitLabel(measurement)):custom?plural(customLabel,2):unit?shortUnitLabel(unit):'';
@@ -142,7 +159,10 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
  const withRemainder=opening||action==='count';
 
  async function save(e:React.FormEvent){
-   e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setError('');
+   e.preventDefault();if(lock.current)return;
+   const dateProblem=!pending&&useBy?.printed?printedDateProblem(useBy.date,deliveryDay):null;
+   if(dateProblem){setError(dateProblem);return;}
+   lock.current=true;setBusy(true);setError('');
    try{
      const body = pending ?? buildStockEntryRequest(draft, remainderInput);
      setPending(body);const outcome=await sendSaveRequest('/api/inventory',body,fetch,!!pending);
@@ -219,6 +239,11 @@ export default function StockEntry({companyId,products,view,initialProductId,ini
        </>:<label>{opening?'Total on hand':action==='count'?'Actual quantity counted':action==='incoming'?'Total expected incoming':'Quantity'} ({measuredLabel})<Input required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
        {preview&&<p role="status" className="task-calculation"><small>{opening?'Starting inventory':'Stock update preview'}</small><strong>{preview}</strong></p>}
        {productId&&!setup&&action==='receive'&&<label className="checkbox-label"><input type="checkbox" checked={fromIncoming} onChange={e=>setFromIncoming(e.target.checked)}/>This delivery was already recorded as incoming</label>}
+     </TaskSection>}
+     {calculated&&<TaskSection title="Use by">
+       {!printed&&<p className="task-calculation"><small>Keeps {keepsFor} day{keepsFor===1?'':'s'}</small><strong>{shortDay(calculated,localNow().slice(0,10))}</strong></p>}
+       <label className="checkbox-label"><input type="checkbox" checked={printed} onChange={e=>{setPrinted(e.target.checked);if(e.target.checked&&!printedDate)setPrintedDate(calculated);}}/>Package shows a different date</label>
+       {printed&&<label>Date on the package<Input required type="date" min={deliveryDay} max={addDays(deliveryDay,PRINTED_MAX_DAYS_AHEAD)} value={printedDate} onChange={e=>setPrintedDate(e.target.value)}/></label>}
      </TaskSection>}
      {productId&&<TaskSection title="Entry details" description="Uses the time now.">
        <details className="task-disclosure"><summary>Change time{!setup?' or add a note':''}</summary><label>Occurred at<Input required type="datetime-local" step="1" value={time} onChange={e=>setTime(e.target.value)}/></label>{!setup&&<label>Note (optional)<Input maxLength={300} value={note} onChange={e=>setNote(e.target.value)}/></label>}</details>
