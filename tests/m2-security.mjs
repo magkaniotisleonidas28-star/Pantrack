@@ -690,7 +690,10 @@ for (const origin of ['http://127.0.0.1:5181', undefined]) {
 globalThis.m2env.APP_ORIGIN = 'https://test';
 assert.equal((await call('companies', 'GET', null)).status, 401);
 assert.equal((await call('companies', 'GET', null, cookies.owner)).status, 200);
-for (const query of ['SELECT s.* FROM auth_sessions', 'SELECT s.hash FROM auth_sessions']) {
+for (const query of [
+  'SELECT s.*,u.email AS verified_email FROM auth_sessions',
+  'SELECT s.hash FROM auth_sessions',
+]) {
   failingSessionQuery = query;
   const response = await call('companies', 'GET', null, cookies.owner);
   failingSessionQuery = undefined;

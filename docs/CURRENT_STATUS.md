@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Stock alerts R2c: Daily stock summary — 2026-12-08
+
+Owners can opt in under **Settings → Stock summary** after confirming the
+café time zone with their password. The morning check uses Home's stock alerts
+and records each café's outcome once per local date. Migration `0064` adds
+consent and receipts. Local review uses fictional cafés and fake mail. The pilot
+schedule is empty. A hosted trial requires separate approval
+([setup and rollback](R2C_STOCK_SUMMARY.md)).
+
 ## Expiry R3b: Keeps for N days and delivery dates — 2026-12-08
 
 Managers and the owner can set **Keeps for N days** on a product (optional).

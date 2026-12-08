@@ -32,7 +32,7 @@ const sameEntries = (a, b) =>
  * only the pilot: its Worker, custom domain and database, its settings, no
  * schedule, and no workers.dev or preview address.
  */
-export function pilotBuildProblems(config) {
+export function pilotBuildProblems(config, { stockSummaryTrial = false } = {}) {
   const problems = [];
   if (!config || typeof config !== 'object') return ['The build produced no Worker config.'];
   if (config.name !== PILOT_WORKER) problems.push(`Worker is ${config.name}, not ${PILOT_WORKER}.`);
@@ -48,7 +48,13 @@ export function pilotBuildProblems(config) {
   if (!same(databases, [PILOT_DATABASE])) problems.push('Database is not only pantrack-pilot-db.');
   if (!same(config.routes ?? [], [{ pattern: PILOT_HOST, custom_domain: true }]))
     problems.push(`Address is not only the ${PILOT_HOST} custom domain.`);
-  if (!same(config.triggers?.crons ?? null, [])) problems.push('The pilot must have no schedule.');
+  const crons = stockSummaryTrial ? ['*/15 * * * *'] : [];
+  if (!same(config.triggers?.crons ?? null, crons))
+    problems.push(
+      stockSummaryTrial
+        ? 'The trial pilot must have only the stock summary schedule.'
+        : 'The pilot must have no schedule.',
+    );
   if (config.workers_dev !== false || config.preview_urls !== false)
     problems.push('workers.dev and preview addresses must be off.');
   for (const key of ['kv_namespaces', 'r2_buckets', 'queues', 'services', 'durable_objects'])

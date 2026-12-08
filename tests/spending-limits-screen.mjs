@@ -25,14 +25,15 @@ assert.match(
   /if\(!\(e instanceof LimitsRequestError&&\[403,404\]\.includes\(e\.status\)\)\)setError/,
   'Preview off or non-owner hides the screen quietly',
 );
-// Password confirmation reuses the existing endpoint, then resends the identical request.
+// Spending-limit confirmation uses the existing endpoint, then resends the identical request.
+// A café time-zone save verifies the password on that operation using the same saved intent.
 assert.match(
   panel,
   /fetch\('\/api\/auth',\{method:'POST',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(\{action:'reauthenticate',password\}\)\}\)/,
 );
 assert.match(
   panel,
-  /if\(failure\.code==='reauthentication_required'\)\{setConfirming\(failure\.message\);return;\}/,
+  /if\(failure\.code==='reauthentication_required'\)\{setConfirming\(failure\.message\);/,
 );
 assert.match(
   panel,
@@ -40,6 +41,16 @@ assert.match(
   'Same operation identity after confirmation',
 );
 assert.match(panel, /finally\{setPassword\(''\);/, 'The password is cleared after every attempt');
+assert.match(
+  panel,
+  /pending\.current\.action==='set_time_zone'\)\{\s*const check=password;setPassword\(''\);await send\(pending\.current,check\);return;/,
+  'Zone confirmation checks the password for the pending operation',
+);
+assert.match(
+  panel,
+  /companyId,zonePassword\?\{\.\.\.body,password:zonePassword\}:body\)/,
+  'The zone password only travels with the confirmed request',
+);
 assert.match(panel, /autoComplete="current-password"/);
 // An uncertain save is retried with the same body, never a new operation identity.
 assert.match(
@@ -59,5 +70,5 @@ assert.doesNotMatch(
 // The screen states that Pantrack cannot limit a supplier's own checkout.
 assert.match(panel, /\{status\?\.notice\}/);
 console.log(
-  'PASS: spending-limits screen is owner-only and preview-gated, reuses password confirmation with the same request, clears the password, retries uncertain saves exactly and stores nothing in the browser.',
+  'PASS: spending-limits screen is owner-only and preview-gated, confirms passwords with the same saved intent, clears the password, retries uncertain saves exactly and stores nothing in the browser.',
 );

@@ -49,15 +49,15 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
   useEffect(()=>{if(!canRefresh||pending.current)return;const current=beginRefresh();
     void limitsRequest<SpendingLimitsStatus>(companyId).then(data=>{if(current())adopt(data);}).catch(e=>{if(current())setError(e.message);});
   },[companyId,canRefresh,adopt,beginRefresh]);
-  async function send(body:Record<string,unknown>){
+  async function send(body:Record<string,unknown>,zonePassword?:string){
     if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');pending.current=body;
     try{
-      const result=await limitsRequest<SpendingLimitsResult>(companyId,body);
+      const result=await limitsRequest<SpendingLimitsResult>(companyId,zonePassword?{...body,password:zonePassword}:body);
       pending.current=null;setUncertain(false);setConfirming('');adopt(result.current);
       setNotice(result.receipt.action==='set_time_zone'?'Café time zone saved.':'Spending limits saved.');
     }catch(e){
       const failure=e as LimitsRequestError;
-      if(failure.code==='reauthentication_required'){setConfirming(failure.message);return;}
+      if(failure.code==='reauthentication_required'){setConfirming(failure.message);if(zonePassword)setError('The café account password could not be confirmed.');return;}
       if(failure.uncertain){setUncertain(true);setError('The save outcome is uncertain. Retry the same save; it will not be applied twice.');return;}
       pending.current=null;setError(failure.message);
     }finally{lock.current=false;setBusy(false);}
@@ -78,7 +78,11 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
     void send({action:'set_time_zone',companyId,operationId:crypto.randomUUID(),expectedVersion:status.timeZone?.version??0,timeZone:zone.trim()});
   }
   async function confirm(e:React.FormEvent){
-    e.preventDefault();if(lock.current||!pending.current)return;lock.current=true;setBusy(true);setError('');
+    e.preventDefault();if(lock.current||!pending.current)return;
+    if(pending.current.action==='set_time_zone'){
+      const check=password;setPassword('');await send(pending.current,check);return;
+    }
+    lock.current=true;setBusy(true);setError('');
     let confirmed=false;
     try{
       const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reauthenticate',password})});

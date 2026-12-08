@@ -12,9 +12,8 @@
     "PANTRACK_CAFE_ACCOUNTS": "enabled",
   },
   "main": "src/worker.ts",
-  // Clover pilot step P3: Pantrack checks Clover every 10 minutes. It does nothing
-  // while PANTRACK_CLOVER_SYNC_ENABLED is off.
-  "triggers": { "crons": ["*/10 * * * *"] },
+  // Clover and the daily stock summary have independent send switches.
+  "triggers": { "crons": ["*/10 * * * *", "*/15 * * * *"] },
   "assets": {
     "directory": "dist/client",
     "not_found_handling": "none",

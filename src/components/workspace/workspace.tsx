@@ -13,11 +13,12 @@ import ProductCatalog from './product-catalog';
 import SupplierField,{useSupplierNames} from './supplier-field';
 import WasteCostNote from './waste-cost-note';
 import PaymentMethods from './payment-methods';
-import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound} from 'lucide-react';
+import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound,Mail} from 'lucide-react';
 import HomePanel from './home-panel';
 import {useStockAlerts} from './stock-alerts';
 import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
 import StaffNamesPage from './staff-names-page';
+import StockSummaryPage from './stock-summary-page';
 import {StatusBadge} from '@/components/ui/status-badge';
 import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
@@ -69,7 +70,7 @@ const [salesSection,setSalesSection]=useState<SalesSection>(()=>openingSection('
 const [inventoryMode,setInventoryMode]=useState<InventoryMode>('legacy');
 const {theme,toggleTheme}=useWorkspaceTheme();
 // A page this person or café doesn't have says so instead of opening. While a page's switch is still unknown it waits.
-const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner',devices:role!=='owner'};
+const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner',devices:role!=='owner','stock-summary':role!=='owner'||inventoryMode!=='exact'};
 // With exact stock, Products is part of Stock (2026-12-07): its old address opens Stock.
 const catalogIsStock=selectedTab==='catalog'&&inventoryMode==='exact';
 const tab=featureOff[selectedTab]?'unavailable':catalogIsStock?'inventory':selectedTab;
@@ -94,6 +95,7 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   {value:'suppliers',label:'Suppliers',icon:Truck,group:'Buying'},
   ...(role==='owner'&&limitsEnabled?[{value:'spending-limits',label:'Spending limits',icon:Gauge,group:'Settings'}]:[]),
   {value:'staff-names',label:'Staff names',icon:UserRound,group:'Settings'},
+  ...(role==='owner'&&inventoryMode==='exact'?[{value:'stock-summary',label:'Stock summary',icon:Mail,group:'Settings'}]:[]),
   ...(role==='owner'&&paymentsReady?[{value:'payments',label:'Payment methods',icon:CreditCard,group:'Settings'}]:[]),...(role==='owner'?[{value:'setup',label:'Setup & register',icon:Check,group:'Settings'},{value:'devices',label:'Devices & PINs',icon:KeyRound,group:'Settings'}]:[]),
 ];
 // Grouped by job (2026-12-07): Products (the catalog) sits under Inventory, and What to buy (the
@@ -188,6 +190,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
 {tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
+{role==='owner'&&inventoryMode==='exact'&&tab==='stock-summary'&&<StockSummaryPage key={companyId} companyId={companyId}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>

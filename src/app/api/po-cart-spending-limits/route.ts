@@ -1,9 +1,15 @@
 import { env } from 'cloudflare:workers';
+import { confirmAccountPassword } from '@/lib/auth';
+import { companyAccess } from '@/lib/company-access';
 import { database } from '@/db/raw';
 import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { D1PoCartSpendingLimits } from '@/lib/d1-po-cart-spending-limits';
-import { SpendingLimitError } from '@/lib/po-cart-spending-limits-contract';
+import {
+  setCompanyTimeZoneSchema,
+  SpendingLimitError,
+  validTimeZone,
+} from '@/lib/po-cart-spending-limits-contract';
 
 // Owner-only limits for the fictional cart preview; off by default and local only.
 function enabled(req: Request) {
@@ -59,11 +65,38 @@ export const POST = withCompanyRoute('spending-limits', async (req: Request) => 
       !['set_limits', 'set_time_zone'].includes(String(body.action))
     )
       return Response.json({ error: 'Choose set_limits or set_time_zone.' }, { status: 400 });
-    return Response.json(
-      body.action === 'set_limits'
-        ? await service().setLimits(body)
-        : await service().setTimeZone(body),
-    );
+    if (body.action === 'set_limits') return Response.json(await service().setLimits(body));
+    const { password, ...zone } = body as Record<string, unknown>;
+    const parsed = setCompanyTimeZoneSchema.safeParse(zone);
+    if (!parsed.success || !validTimeZone(parsed.data.timeZone))
+      return Response.json({ error: 'Check the café time zone and try again.' }, { status: 400 });
+    const user = await getChatGPTUser();
+    if (
+      !user ||
+      user.recovery ||
+      typeof password !== 'string' ||
+      !password ||
+      password.length > 1024 ||
+      !(await confirmAccountPassword(user, password))
+    )
+      throw new SpendingLimitError(
+        'reauthentication_required',
+        'Confirm your password to change the café time zone.',
+      );
+    const fresh = await getChatGPTUser();
+    if (
+      !fresh ||
+      fresh.userId !== user.userId ||
+      fresh.email !== user.email ||
+      fresh.deviceId !== user.deviceId ||
+      fresh.sessionEpoch !== user.sessionEpoch ||
+      (await companyAccess(fresh, parsed.data.companyId))?.role !== 'owner'
+    )
+      throw new SpendingLimitError('forbidden', 'Owner access is required.');
+    const verified = new D1PoCartSpendingLimits(database(), {
+      identity: async () => ({ ...fresh, reauthenticatedAt: Date.now() }),
+    });
+    return Response.json(await verified.setTimeZone(parsed.data));
   } catch (error) {
     return failure(error);
   }

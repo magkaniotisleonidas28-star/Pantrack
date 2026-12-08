@@ -1,5 +1,8 @@
 import handler from 'vinext/server/fetch-handler';
 import { runScheduledCloverSync } from './lib/clover-scheduled';
+import { runScheduledStockSummary } from './lib/stock-summary-scheduled';
+import type { StockSummaryEnv } from './lib/stock-summary-mail';
+import { STOCK_SUMMARY_CRON } from './lib/stock-summary-contract';
 import { withSecurityHeaders } from './lib/security-headers';
 
 /**
@@ -13,7 +16,16 @@ const worker = {
       development: process.env.NODE_ENV === 'development',
     });
   },
-  scheduled(_controller: ScheduledController, _env: unknown, ctx: ExecutionContext) {
+  scheduled(controller: ScheduledController, env: StockSummaryEnv, ctx: ExecutionContext) {
+    if (controller.cron === STOCK_SUMMARY_CRON) {
+      ctx.waitUntil(
+        runScheduledStockSummary(env, controller.scheduledTime).catch(() => {
+          console.error(JSON.stringify({ event: 'stock_summary.tick_failed' }));
+        }),
+      );
+      return;
+    }
+    if (controller.cron !== '*/10 * * * *') return;
     ctx.waitUntil(
       runScheduledCloverSync().then(
         (run) =>

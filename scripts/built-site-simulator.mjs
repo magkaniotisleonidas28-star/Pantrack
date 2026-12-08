@@ -101,8 +101,12 @@ export async function builtSite({ bindings = {} } = {}) {
     async outboundService(request) {
       const url = new URL(request.url);
       if (url.hostname === 'local-check.supabase.co') {
-        if (url.pathname === '/auth/v1/token')
+        if (url.pathname === '/auth/v1/token') {
+          const body = await request.json();
+          if (body.email !== person.email || body.password !== 'local-check-only-password')
+            return SimulatedResponse.json({ error: 'invalid credentials' }, { status: 400 });
           return SimulatedResponse.json({ access_token: 'local', expires_in: 3600, user: person });
+        }
         if (url.pathname === '/auth/v1/user') return SimulatedResponse.json(person);
         // One-time email links (the Owner PIN reset): "sending" records the address, and the
         // link with token hash 'local-check-pin-link' signs the person in once.

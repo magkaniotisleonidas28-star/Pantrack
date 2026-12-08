@@ -23,7 +23,7 @@ await build({
       setup(b) {
         // Keep the actual company wrapper, CSRF and reauthentication rule. Only identity/database/environment are fixtures.
         b.onResolve(
-          { filter: /^(cloudflare:workers|@\/db\/raw|@\/lib\/chatgpt-auth)$/ },
+          { filter: /^(cloudflare:workers|@\/db\/raw|@\/lib\/(chatgpt-auth|auth))$/ },
           (args) => ({ path: args.path, namespace: 'limits-http' }),
         );
         b.onLoad({ filter: /.*/, namespace: 'limits-http' }, (args) => ({
@@ -32,8 +32,12 @@ await build({
               ? 'export const env=globalThis.__limitsApi.env;'
               : args.path === '@/db/raw'
                 ? 'export const database=()=>globalThis.__limitsApi.db;'
-                : 'export const getChatGPTUser=async()=>{const s=globalThis.__limitsApi;return s.user?{userId:s.user,reauthenticatedAt:s.verifiedAt??undefined,recovery:s.recovery}:null;};',
+                : args.path === '@/lib/auth'
+                  ? `export * from './src/lib/auth.ts';
+                     export const confirmAccountPassword=async(_user,password)=>password==='fictional-password';`
+                  : 'export const getChatGPTUser=async()=>{const s=globalThis.__limitsApi;return s.user?{userId:s.user,reauthenticatedAt:s.verifiedAt??undefined,recovery:s.recovery}:null;};',
           loader: 'js',
+          resolveDir: process.cwd(),
         }));
       },
     },
@@ -144,7 +148,9 @@ verify();
 await denied(403, () => post(zone()), 'reauthentication_required');
 s.recovery = false;
 await denied(409, () => post(limits(1)), 'time_zone_required');
-const tz = await post(zone());
+await denied(403, () => post(zone()), 'reauthentication_required');
+await denied(403, () => post(zone(0, { password: 'wrong' })), 'reauthentication_required');
+const tz = await post(zone(0, { password: 'fictional-password' }));
 assert.equal(tz.status, 200);
 assert.equal(tz.headers.get('cache-control'), 'private, no-store');
 const saved = await post(limits(1));
