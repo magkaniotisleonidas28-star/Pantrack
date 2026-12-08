@@ -11,6 +11,14 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## New order shows what's in stock — 2026-12-07
+
+Each product in New order that's set up for stock now shows its status and how
+much is on the shelf. Purchase-order drafts and Weekly drafts stay switched off
+on the real sites, so they aren't merged into New order for now; the owner chose
+to move on to costs ([evidence](ORDER_SHOWS_STOCK_LOCAL_EVIDENCE_20261207.md)).
+No server change. Local evidence only.
+
 ## Products and Stock as one page — 2026-12-07
 
 Stock is now the product list: each product shows its supplier, pack and price,

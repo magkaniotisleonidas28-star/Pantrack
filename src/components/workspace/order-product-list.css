@@ -175,3 +175,35 @@
 .sidebar-workspace[data-workspace-theme='dark'] .order-group-rows li[data-selected='true'] {
   background: color-mix(in srgb, #b5e6c7 9%, transparent);
 }
+
+/* What's on the shelf, under each product (2026-12-07). */
+.order-row-stock {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.order-row-stock::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #4f9a6b;
+  vertical-align: 1px;
+}
+.order-row-stock[data-state='low']::before,
+.order-row-stock[data-state='count_due']::before {
+  background: #d8a13a;
+}
+.order-row-stock[data-state='out']::before {
+  background: #c8483b;
+}
+.order-row-stock[data-state='out'] {
+  color: #b23b2f;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .order-row-stock[data-state='out'] {
+  color: #f08a7e;
+}
