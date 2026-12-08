@@ -90,6 +90,47 @@ try {
     0,
     'Nothing shown for a product not set up',
   );
+  // Cost and profit per menu item (costs, C3): one carton at $6, sold at a typed $8.00.
+  const recipeSaved = await laptop.evaluate(async () => {
+    const { companies } = await (await fetch('/api/companies')).json();
+    const companyId = companies[0].id;
+    const { products } = await (await fetch('/api/workspace?companyId=' + companyId)).json();
+    const response = await fetch('/api/inventory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'publishRecipeExact',
+        companyId,
+        operationId: crypto.randomUUID(),
+        recipeId: crypto.randomUUID(),
+        versionId: crypto.randomUUID(),
+        name: 'Milk shot',
+        expectedActiveVersionId: null,
+        expectedModifiers: {},
+        ingredients: [
+          {
+            productId: products.find((p) => p.name === 'Whole milk').id,
+            amount: '1',
+            unitId: 'each',
+          },
+        ],
+        choices: [],
+        modifiers: [],
+      }),
+    });
+    return response.status + ' ' + (await response.text()).slice(0, 200);
+  });
+  assert.match(recipeSaved, /^200 /, 'Milk shot recipe saved');
+  await laptop.goto(origin + '/inventory/recipes', { waitUntil: 'networkidle' });
+  const milkShot = laptop.locator('details.compact-recipe', { hasText: 'Milk shot' });
+  await milkShot.getByText('Costs $6.00 · no selling price yet').waitFor();
+  await milkShot.locator('summary').first().click();
+  await milkShot.getByRole('button', { name: 'Add a selling price' }).click();
+  await milkShot.getByLabel('Selling price').fill('8');
+  await milkShot.getByRole('button', { name: 'Save price' }).click();
+  await milkShot.getByText('Costs $6.00 · sells $8.00 · 25% margin').waitFor();
+  await milkShot.locator('.recipe-money').getByText('$2.00 · 25%').waitFor();
+
   // Home's Stock & waste box (costs, C2): 40 cartons at $6 (a $24 case of 4), no waste yet.
   await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
   const stockAndWaste = laptop.locator('.home-money');

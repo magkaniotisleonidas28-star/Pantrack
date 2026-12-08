@@ -123,7 +123,7 @@ globalThis.fetch = async (url, init) => {
   if (String(url).includes('/items?'))
     return Response.json({
       elements: [
-        { id: 'latte-id', name: 'Latte' },
+        { id: 'latte-id', name: 'Latte', price: 450, priceType: 'FIXED' },
         { id: 'deleted-id', deleted: true },
       ],
     });
@@ -181,7 +181,20 @@ assert.ok(!JSON.stringify(stateData).includes('secret'));
 const replay = await callback.GET(request());
 assert.equal(new URL(replay.headers.get('Location')).searchParams.get('reason'), 'state_expired');
 const menu = await (await post({ action: 'menu' })).json();
-assert.deepEqual(menu.items, [{ id: 'latte-id', name: 'Latte' }]);
+assert.deepEqual(menu.items, [
+  { id: 'latte-id', name: 'Latte', price: { cents: 450, type: 'FIXED' } },
+]);
+// Costs C3: the menu price is kept as last seen, for cost and profit per menu item.
+assert.deepEqual(
+  {
+    ...sql
+      .prepare(
+        'SELECT merchant_id,item_id,price_cents,price_type FROM clover_item_prices WHERE company_id=?',
+      )
+      .get('company'),
+  },
+  { merchant_id: 'merchant1', item_id: 'latte-id', price_cents: 450, price_type: 'FIXED' },
+);
 assert.ok(calls.some((u) => u.endsWith('/refresh')));
 assert.equal(menu.nextOffset, null);
 assert.ok(calls.some((u) => u.endsWith('/recovery')));
@@ -567,7 +580,7 @@ assert.deepEqual(
 );
 assert.deepEqual(retained(), beforeDisconnect);
 assert.deepEqual((await (await post({ action: 'menu' })).json()).items, [
-  { id: 'latte-id', name: 'Latte' },
+  { id: 'latte-id', name: 'Latte', price: { cents: 450, type: 'FIXED' } },
 ]);
 assert.equal((await post({ action: 'disconnect' })).status, 200);
 assert.deepEqual(retained(), beforeDisconnect);

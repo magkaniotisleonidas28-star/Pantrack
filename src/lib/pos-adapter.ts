@@ -39,7 +39,8 @@ export type PosLocation = { id: string; environment: string };
 
 export type PosCatalogPage = {
   locationId: string;
-  items: { id: string; name: string }[];
+  /** `price`, when the register says, is the menu price in cents and its kind (costs, C3). */
+  items: { id: string; name: string; price?: { cents: number | null; type: string } }[];
   nextOffset: number | null;
 };
 
