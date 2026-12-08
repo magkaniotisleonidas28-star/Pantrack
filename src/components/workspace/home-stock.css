@@ -506,3 +506,42 @@
     display: none;
   }
 }
+
+/* Money (costs, C2). */
+.home-money dl {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.home-money dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-money dt {
+  font-size: 13px;
+  color: #5b6a62;
+}
+.home-money dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+.home-money .home-small {
+  margin: 12px 0 0;
+}
+.home-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sidebar-workspace[data-workspace-theme='dark'] .home-money dt {
+  color: #b3c7b8;
+}

@@ -232,3 +232,12 @@
   color: var(--foreground);
   font: inherit;
 }
+
+.waste-cost-note {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.waste-cost-note strong {
+  color: var(--foreground);
+}

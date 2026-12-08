@@ -9,7 +9,7 @@ export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spen
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review'|'waste-totals';
 export function routePermission(family:Family,method:string,action?:string,movement?:unknown):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
@@ -31,6 +31,8 @@ export function routePermission(family:Family,method:string,action?:string,movem
   // Anyone can report that something ran out (decision 0011); only owners and managers resolve reports.
   // Reviewing and undoing counts is a manager's (decision 0013, step S5b), reading included.
   if(family==='count-review')return 'operate';
+  // What waste cost is a manager's figure (costs, C2), so reading the totals is too.
+  if(family==='waste-totals')return 'operate';
   if(family==='run-out')return ['confirm','dismiss'].includes(action||'')?'operate':'reportRunOut';
   // Only the owner turns paid photo suggestions on or off and sees their spending.
   if(family==='waste-photo')return 'integrations';

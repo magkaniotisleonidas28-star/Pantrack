@@ -19,6 +19,7 @@ import { STOCK_STATE_LABEL, STOCK_STATE_TONE, type StockState } from '@/lib/stoc
 import { formatEveryday, friendlyContainers, type MeasurementSystem } from '@/lib/unit-preferences';
 import { relativeDay } from './use-level-targets';
 import IngredientCostLine from './ingredient-cost-line';
+import { amountValue, dollars } from '@/lib/stock-money';
 import './product-panel.css';
 
 export type StockTask = 'count' | 'receive' | 'setup' | 'configure';
@@ -138,6 +139,17 @@ export default function ProductPanel({
                       : 'Not counted yet'}
                     {incoming ? ` · ${incoming} on the way` : ''}
                   </p>
+                  {canManage &&
+                    (() => {
+                      // What this stock is worth at its cost per unit (costs, C2).
+                      const worth = amountValue(product, {
+                        dimension: record.dimension,
+                        minor: record.onHand.minor,
+                      });
+                      return worth !== null ? (
+                        <p className="product-panel-meta">Worth {dollars(worth)}</p>
+                      ) : null;
+                    })()}
                   {canManage && (
                     <div className="product-panel-actions">
                       <Button onClick={() => onTask('count')}>

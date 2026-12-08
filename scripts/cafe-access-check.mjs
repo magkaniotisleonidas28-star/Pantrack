@@ -90,6 +90,12 @@ try {
     0,
     'Nothing shown for a product not set up',
   );
+  // Home's Stock & waste box (costs, C2): 40 cartons at $6 (a $24 case of 4), no waste yet.
+  await laptop.goto(origin + '/', { waitUntil: 'networkidle' });
+  const stockAndWaste = laptop.locator('.home-money');
+  await stockAndWaste.getByRole('heading', { name: 'Stock & waste' }).waitFor();
+  await stockAndWaste.getByText('$240.00').waitFor();
+  await stockAndWaste.getByText('$0.00').waitFor();
   await laptop.goto(origin + '/devices', { waitUntil: 'networkidle' });
   await laptop.getByRole('heading', { name: 'Devices & PINs' }).waitFor();
   await shot(laptop, '1-laptop-devices-before');

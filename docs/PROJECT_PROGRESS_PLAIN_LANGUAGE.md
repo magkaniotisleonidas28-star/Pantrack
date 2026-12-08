@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-07 for ingredient costs.
+Updated: 2026-12-07 for stock value and waste cost.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Stock value and waste cost, costs step 2 (2026-12-07).** Home now shows what
+your stock is worth and what the last week's waste cost, in a "Stock & waste"
+box. The Waste page shows the week's waste cost too
+([record](COSTS_C2_STOCK_WASTE_VALUE_LOCAL_EVIDENCE_20261207.md)). Next: cost
+and profit per drink.
 
 **Ingredient costs, costs step 1 (2026-12-07).** Each product now shows what
 one unit costs, such as milk at $6.00 per gallon, worked out from its price and

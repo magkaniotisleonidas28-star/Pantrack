@@ -36,6 +36,7 @@ const FAMILY = {
   inventory: 'inventory',
   'inventory/run-out': 'run-out',
   'inventory/count-review': 'count-review',
+  'inventory/waste-totals': 'waste-totals',
   'inventory/usage': 'inventory',
   payments: 'payments',
   'po-cart-authorizations': 'purchasing',

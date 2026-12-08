@@ -11,6 +11,15 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Costs C2: stock value and waste cost — 2026-12-07
+
+Home has a **Stock & waste** box for managers and the owner: what's on the shelf
+is worth at what was paid, and what the last 7 days' waste cost. The Waste page
+shows the week's waste cost, and each product's panel what its stock is worth.
+Products without a cost are counted apart, never guessed
+([evidence](COSTS_C2_STOCK_WASTE_VALUE_LOCAL_EVIDENCE_20261207.md)). No
+migration. Next: cost and profit per menu item. Local evidence only.
+
 ## Costs C1: ingredient cost per unit — 2026-12-07
 
 Each product's panel shows what one unit costs, worked out from its price and

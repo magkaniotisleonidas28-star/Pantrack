@@ -18,14 +18,18 @@ import { stockState, type StockState } from '@/lib/stock-status';
 import { timeAgo, unlinkedHeadline, type UnlinkedCloverSummary } from '@/lib/clover-unlinked';
 import { CountFlagsCard } from './count-review';
 import { useLevelTargets } from './use-level-targets';
+import type { UnitDimension } from '@/lib/inventory-consumption-contract';
+import { dollars, stockValue, wasteCost } from '@/lib/stock-money';
 import './home-stock.css';
 
 type StockRecord = {
   productId: string;
   version: number;
+  dimension: UnitDimension;
   onHand: { minor: string };
   latestCountEffectiveAt: string | null;
 };
+type Wasted = { productId: string; dimension: UnitDimension; minor: string };
 type Clover = {
   connected: boolean;
   syncEnabled: boolean;
@@ -74,6 +78,7 @@ export default function HomePanel({
   const [runOuts, setRunOuts] = useState(0);
   const [paused, setPaused] = useState<number | null>(null);
   const [clover, setClover] = useState<Clover | null>(null);
+  const [wasted, setWasted] = useState<Wasted[] | null>(null);
   const [now] = useState(() => Date.now());
   const [countsChanged, setCountsChanged] = useState(0);
   const canManage = role === 'owner' || role === 'manager';
@@ -87,12 +92,16 @@ export default function HomePanel({
         ? getJson<{ events: Array<{ state: string }> }>('/api/sales/events?companyId=' + id)
         : null,
       role === 'owner' ? getJson<Clover>('/api/clover?companyId=' + id) : null,
-    ]).then(([inventory, reports, sales, connection]) => {
+      canManage
+        ? getJson<{ products: Wasted[] }>('/api/inventory/waste-totals?companyId=' + id)
+        : null,
+    ]).then(([inventory, reports, sales, connection, waste]) => {
       if (!live) return;
       setRecords(inventory?.exact?.records ?? []);
       setRunOuts(reports?.open.length ?? 0);
       setPaused(sales ? sales.events.filter((event) => event.state === 'held').length : null);
       setClover(connection);
+      setWasted(waste?.products ?? null);
     });
     return () => {
       live = false;
@@ -109,6 +118,20 @@ export default function HomePanel({
     return result;
   }, [records, products, targets, now]);
   const loading = records === null;
+  // Stock & waste (costs, C2): what's on the shelf is worth and what waste cost, for managers and owner.
+  const cash = useMemo(
+    () =>
+      canManage && records
+        ? {
+            stock: stockValue(products, records),
+            waste: wasted ? wasteCost(products, wasted) : null,
+          }
+        : null,
+    [canManage, records, wasted, products],
+  );
+  const unpricedCount = cash
+    ? new Set([...cash.stock.unpriced, ...(cash.waste?.unpriced ?? [])]).size
+    : 0;
   const figures: Array<{
     label: string;
     value: number | null;
@@ -300,6 +323,36 @@ export default function HomePanel({
           </section>
         </div>
         <aside className="home-side">
+          {cash && (
+            <section className="home-card home-money" aria-labelledby="home-money">
+              <div className="home-card-head">
+                <h2 id="home-money">Stock &amp; waste</h2>
+              </div>
+              <dl>
+                <div>
+                  <dt>Stock on hand</dt>
+                  <dd>{dollars(cash.stock.cents)}</dd>
+                </div>
+                <div>
+                  <dt>Waste, last 7 days</dt>
+                  <dd>{cash.waste ? dollars(cash.waste.cents) : '—'}</dd>
+                </div>
+              </dl>
+              {unpricedCount > 0 && (
+                <p className="home-small">
+                  {unpricedCount} product{unpricedCount === 1 ? ' has' : 's have'} no cost yet, so
+                  {unpricedCount === 1 ? ' it isn’t' : ' they aren’t'} counted.{' '}
+                  <button
+                    type="button"
+                    className="home-link"
+                    onClick={() => onNavigate('inventory')}
+                  >
+                    Stock
+                  </button>
+                </p>
+              )}
+            </section>
+          )}
           {role === 'owner' && (
             <section className="home-card" aria-labelledby="home-pos">
               <div className="home-card-head">

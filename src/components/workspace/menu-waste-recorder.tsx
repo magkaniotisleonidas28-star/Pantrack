@@ -37,11 +37,13 @@ type Held = {
     sourceId: string;
 };
 const itemKey = (i: Pick<MenuWasteItem, 'kind' | 'id'>) => JSON.stringify([i.kind, i.id]);
-function MenuWasteRecorderClient({ companyId, email, role, page, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange, onClosed, embedded = false }: {
+function MenuWasteRecorderClient({ companyId, email, role, page, headerNote, section = 'record', launchCount = 0, refreshKey = 0, onEnabledChange, onDirtyChange, onSaved, onSetup, onSection, onHeldCountChange, onClosed, embedded = false }: {
     companyId: string;
     email: string;
     role: string;
     page: boolean;
+    /** Shown under the Waste heading, such as the week's waste cost for managers. */
+    headerNote?: React.ReactNode;
     section?: WasteSection;
     launchCount?: number;
     refreshKey?: number;
@@ -282,7 +284,7 @@ function MenuWasteRecorderClient({ companyId, email, role, page, section = 'reco
   {error && !pending && <Button variant="outline" onClick={() => void load()}>Refresh items</Button>}
  </div>;
     return <>
-  {(enabled || pending) && page && <section className="menu-waste-page task-form"><div className="page-heading"><div><h1>Waste</h1></div><Button type="button" variant="ghost" disabled={loading||frozen} onClick={()=>{setError('');void load();}}><RefreshCw size={16}/>Refresh</Button></div>{body}</section>}
+  {(enabled || pending) && page && <section className="menu-waste-page task-form"><div className="page-heading"><div><h1>Waste</h1>{headerNote}</div><Button type="button" variant="ghost" disabled={loading||frozen} onClick={()=>{setError('');void load();}}><RefreshCw size={16}/>Refresh</Button></div>{body}</section>}
   {(enabled || pending) && embedded && <section className="menu-waste-embedded task-form">{body}</section>}
   <Sheet open={open && !page && !embedded} onOpenChange={close}><SheetContent className="waste-sheet" showCloseButton={!frozen}><SheetTitle>Record café-item waste</SheetTitle><SheetDescription>Ready-made food and recipe-based drinks.</SheetDescription>{onSection && <Button variant="outline" disabled={busy} onClick={() => { setOpen(false); onSection('record'); }}>Open Waste page</Button>}{body}</SheetContent></Sheet>
   <WasteRecorder companyId={companyId} email={email} role={role} showButton={false} launchCount={ingredientLaunch} onDirtyChange={setIngredientDirty} onSaved={onSaved} prefill={ingredientPrefill} onEntrySaved={saved => { const suggestion = ingredientSuggestion; if (suggestion && saved.productId === suggestion.productId) markSuggestion(suggestion.operationId, suggestion.ref, (suggestion.amount === '' || saved.amount === suggestion.amount) && saved.reason === suggestion.reason ? 'confirmed' : 'edited'); setIngredientSuggestion(null); }}/>
