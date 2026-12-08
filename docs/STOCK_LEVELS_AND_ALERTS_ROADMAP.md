@@ -87,13 +87,19 @@ Owner choices on 2026-12-08: [decision 0016](decisions/0016-expiry-dates.md).
 | --- | --- | --- | --- |
 | R3a | Decision 0016 and this plan | No | Owner reviewed and merged |
 | R3b | **Keeps for N days and delivery dates.** Managers and the owner set or clear "Keeps for N days" in a product's panel; recording a delivery of such a product saves its date (calculated, or the typed printed date) with the delivery | Yes (delivery dates) | Saved together with the delivery or not at all; a retried delivery doesn't add a second date; Staff can't change the setting; role, anonymous and wrong-café tests; typed dates checked |
-| R3c | **Reminders in Alerts.** "Use soon" and "Expired" for what's left of each dated delivery (oldest used first), each with **Record as waste** (reason and amount filled in) | No | Projection tests (newest first, counts, several deliveries, no dates); one-tap waste uses the normal waste entry; reading changes nothing; browser check |
+| R3c | **Reminders in Alerts.** "Use soon" and "Expired" for what's left of each dated delivery (oldest used first), each with **Record as waste** (reason and amount filled in) | Yes (cleared deliveries) | Projection tests (newest first, counts, several deliveries, no dates); one-tap waste uses the normal waste entry; reading changes nothing; browser check |
 | R3d | **Use first / Throw out on the tablet.** Staff see the same reminders, without prices, and can record expired items as waste | No | Staff, Manager and Owner level tests; browser check on the tablet |
 
 R3b is built and owner-approved on a local preview (2026-12-08,
 [evidence](R3B_DELIVERY_DATES_LOCAL_EVIDENCE_20261208.md)): "Keeps for N days"
 in the product panel and a use-by date saved with each delivery (migration
 0063). Next: R3c, the reminders in Alerts.
+
+R3c is built (2026-12-08, [evidence](R3C_EXPIRY_REMINDERS_LOCAL_EVIDENCE_20261208.md)):
+"Use soon" and "Expired" in Alerts, each with **Record waste**. It needed a small
+table (migration 0064): recording the waste marks the delivery as cleared, so the
+reminder goes away even when less than the estimate was found. Next: R3d, the
+tablet list.
 
 ## R4 — Supplier invoices (outline)
 

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for delivery dates.
+Updated: 2026-12-08 for expiry reminders.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Expiry reminders (2026-12-08).** Alerts on Home now say **Use soon** 2 days
+before a delivery's date and **Expired** from the date, with how much is
+probably left (Pantrack assumes the oldest is used first). **Record waste**
+fills in that amount, which you can change; once saved, the reminder goes away
+([record](R3C_EXPIRY_REMINDERS_LOCAL_EVIDENCE_20261208.md)). Next: the same list
+for Staff on the tablet.
 
 **Delivery dates (2026-12-08).** In a product's panel, managers and you can
 set **Keeps for N days**; other products say "Not tracked". Receiving such a

@@ -63,7 +63,8 @@ export function formatEveryday(q: ExactQuantity, system: MeasurementSystem): str
 
 /** A container label in the plural, for user-entered names such as "carton" or "box". */
 export function plural(label: string, count: number): string {
-  if (count === 1 || !label) return label;
+  // "each" stays "each": "12 each", not "12 eaches".
+  if (count === 1 || !label || /^each$/i.test(label)) return label;
   if (/(s|x|z|ch|sh)$/i.test(label)) return label + 'es';
   if (/[^aeiou]y$/i.test(label)) return label.slice(0, -1) + 'ies';
   return label + 's';

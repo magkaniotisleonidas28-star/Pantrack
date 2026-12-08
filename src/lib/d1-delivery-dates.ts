@@ -24,7 +24,9 @@ export async function keepsForDays(
   productId: string,
 ): Promise<number | null> {
   const row = await db
-    .prepare("SELECT json_extract(data,'$.keepsForDays') AS days FROM products WHERE owner=? AND id=?")
+    .prepare(
+      "SELECT json_extract(data,'$.keepsForDays') AS days FROM products WHERE owner=? AND id=?",
+    )
     .bind(companyId, productId)
     .first<{ days: unknown }>();
   return validKeepsFor(row?.days) ? (row!.days as number) : null;
@@ -101,6 +103,84 @@ export async function withDeliveryDate<T>(
     throw new InventoryManagementError(
       'operation_conflict',
       'This delivery was already saved with a different date.',
+    );
+  return result;
+}
+
+export type ClearanceInput = Readonly<{
+  companyId: string;
+  productId: string;
+  /** The waste entry's operation. */
+  operationId: string;
+  expectedVersion: number;
+  actor: string;
+  /** The dated delivery it clears: `movement:<operation id>`. */
+  deliveryEventId: string;
+}>;
+
+/**
+ * R3c: records waste from an expiry reminder through `write`, marking the delivery as cleared in
+ * the same batch, guarded by the same stock version as the waste entry. A retry adds nothing.
+ */
+export async function withClearance<T>(
+  db: D1Database,
+  input: ClearanceInput,
+  write: (extra: D1PreparedStatement[]) => Promise<T>,
+): Promise<T> {
+  const wasteEventId = deliveryEventId(input.operationId);
+  const replay = await db
+    .prepare('SELECT 1 AS found FROM inventory_events_exact WHERE company_id=? AND id=?')
+    .bind(input.companyId, wasteEventId)
+    .first();
+  const extra: D1PreparedStatement[] = [];
+  if (!replay) {
+    const dated = await db
+      .prepare('SELECT product_id FROM inventory_delivery_dates WHERE company_id=? AND event_id=?')
+      .bind(input.companyId, input.deliveryEventId)
+      .first<{ product_id: string }>();
+    if (dated?.product_id !== input.productId)
+      throw new InventoryManagementError('invalid_input', 'This delivery has no use-by date.');
+    const cleared = await db
+      .prepare(
+        'SELECT 1 AS found FROM inventory_delivery_clearances WHERE company_id=? AND event_id=?',
+      )
+      .bind(input.companyId, input.deliveryEventId)
+      .first();
+    if (cleared)
+      throw new InventoryManagementError(
+        'concurrent_update',
+        'This delivery is already recorded as waste. Refresh.',
+      );
+    extra.push(
+      db
+        .prepare(
+          `INSERT INTO inventory_delivery_clearances(company_id,event_id,product_id,waste_event_id,recorded_by,recorded_at)
+      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM inventory_balances_exact WHERE company_id=? AND product_id=? AND version=?)`,
+        )
+        .bind(
+          input.companyId,
+          input.deliveryEventId,
+          input.productId,
+          wasteEventId,
+          input.actor,
+          new Date().toISOString(),
+          input.companyId,
+          input.productId,
+          input.expectedVersion,
+        ),
+    );
+  }
+  const result = await write(extra);
+  const stored = await db
+    .prepare(
+      'SELECT event_id FROM inventory_delivery_clearances WHERE company_id=? AND waste_event_id=?',
+    )
+    .bind(input.companyId, wasteEventId)
+    .first<{ event_id: string }>();
+  if (stored?.event_id !== input.deliveryEventId)
+    throw new InventoryManagementError(
+      'operation_conflict',
+      'This waste entry was already saved for a different delivery.',
     );
   return result;
 }
