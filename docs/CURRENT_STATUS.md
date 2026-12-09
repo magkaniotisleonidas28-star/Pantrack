@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-08 for expiry reminders (R3c) and the daily stock summary (R2c)
+Updated: 2026-12-08 for the supplier invoices plan (R4)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,17 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices planned (R4) — 2026-12-08
+
+The owner chose how invoices work ([decision 0017](decisions/0017-supplier-invoices.md)):
+photos or a file, attached to the supplier's delivery that day; Staff, managers
+and the owner add and see them, prices included (the one exception to "Staff
+see no prices"), and managers and the owner confirm; kept 7 years; AI reading
+under a $10 a month cap, off by default, always confirmed by a person;
+confirming updates ticked price changes; four flags (price went up, billed more
+than arrived, different item, doesn't add up). Nothing is built yet. Next: R4b,
+adding and viewing invoices (migration and private file storage).
 
 ## Expiry R3c: "Use soon" and "Expired" in Alerts — 2026-12-08
 

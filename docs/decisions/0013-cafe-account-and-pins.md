@@ -84,6 +84,9 @@ which could not be opened.
 
 - **Costs:** managers and the owner see all of them: order prices, stock value
   and waste cost, and drink cost and profit. Staff see none.
+  - **One exception (2026-12-08):** Staff can add and see supplier invoices,
+    prices included ([decision 0017](0017-supplier-invoices.md)). Everything
+    else stays without prices for Staff.
 - **A count is "far off"** when it is more than 25% and more than one everyday
   unit (such as a bag or a carton) from what Pantrack expects. To be tuned in
   the pilot.
