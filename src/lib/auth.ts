@@ -12,6 +12,7 @@ export type AuthUser = {
   displayName: string;
   fullName: string | null;
   sessionHash?: string;
+  sessionEpoch?: number;
   reauthenticatedAt?: number;
   recovery?: boolean;
   /** Caps what the session may do in a café (decision 0013); see session-level.ts. */
@@ -289,7 +290,7 @@ export async function sessionFromHeaders(
       db = database(),
       row = await db
         .prepare(
-          'SELECT s.* FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND s.epoch=u.session_epoch AND u.recovery_id IS NULL',
+          'SELECT s.*,u.email AS verified_email FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND s.epoch=u.session_epoch AND u.recovery_id IS NULL',
         )
         .bind(digest, Date.now())
         .first<{
@@ -299,6 +300,7 @@ export async function sessionFromHeaders(
           reauthenticated_at: number;
           recovery: number;
           epoch: number;
+          verified_email: string;
         }>();
     if (!row) return null;
     let accessToken: string;
@@ -324,8 +326,33 @@ export async function sessionFromHeaders(
         .first())
     )
       return null;
+    if (row.verified_email !== user.email) {
+      // Remember a newly observed verified address so background jobs fail closed on old consent.
+      const changed = await db
+        .prepare(
+          `
+        UPDATE auth_users SET email=?,verified_at=? WHERE id=? AND session_epoch=?
+        AND recovery_id IS NULL AND EXISTS (
+          SELECT 1 FROM auth_sessions WHERE hash=? AND user_id=? AND epoch=? AND expires>?
+        ) RETURNING id
+      `,
+        )
+        .bind(
+          user.email,
+          Date.now(),
+          user.userId,
+          row.epoch,
+          digest,
+          user.userId,
+          row.epoch,
+          Date.now(),
+        )
+        .first();
+      if (!changed) return null;
+    }
     return {
       ...user,
+      sessionEpoch: row.epoch,
       // Every password session is Owner level until PINs arrive (café account step S2).
       level: 'owner',
       sessionHash: digest,

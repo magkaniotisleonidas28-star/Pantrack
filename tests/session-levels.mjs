@@ -29,6 +29,7 @@ const FAMILY = {
   'cart-preview-context': 'purchasing',
   devices: 'devices',
   'staff-names': 'staff-names',
+  'stock-summary': 'stock-summary',
   'clover/not-tracked': 'clover-not-tracked',
   clover: 'clover',
   companies: 'companies',
@@ -122,6 +123,10 @@ const MEMBERSHIP_READERS = {
   'src/lib/memberships.ts': 'members route; owner by companyAccess first',
   'src/app/api/members/route.ts': 'lists members after the owner check',
   'src/app/api/companies/route.ts': 'café list; roles capped by level',
+  'src/app/api/stock-summary/route.ts':
+    'confirmed shared zone save after Owner level and membership checks',
+  'src/lib/d1-stock-summary-settings.ts':
+    'settings require Owner level; scheduled reads resolve consent and verified recipient',
   'src/lib/d1-po-cart-spending-limits.ts': 'owner + Owner level (spending)',
   'src/lib/d1-po-cart-confirmations.ts': 'owner review needs Owner level; else owner/manager',
   'src/lib/d1-po-cart-authorizations.ts': 'amounts need Owner level; else owner/manager',
@@ -307,6 +312,7 @@ const ACTIONS = {
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],
   'staff-names': ['add', 'remove', 'setEnabled'],
+  'stock-summary': ['set_consent', 'set_time_zone'],
   inventory: ['countExact', 'packageStockExact', 'movementExact', 'configureExact'],
   devices: ['register', 'disconnect', 'leave', 'setPins', 'changePin', 'unlock', 'lock', 'active'],
 };
@@ -460,6 +466,9 @@ try {
   for (const [family, method, action] of [
     ['spending-limits', 'GET'],
     ['spending-limits', 'POST', 'set_limits'],
+    ['stock-summary', 'GET'],
+    ['stock-summary', 'POST', 'set_consent'],
+    ['stock-summary', 'POST', 'set_time_zone'],
     ['purchasing', 'POST', 'approve_over_cap'],
     ['clover', 'POST'],
     ['payments', 'GET'],

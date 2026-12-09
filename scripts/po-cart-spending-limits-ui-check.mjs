@@ -187,12 +187,13 @@ try {
     saved = await current();
     assert.equal(saved.limits.version, version + 1);
     assert.equal(saved.limits.perDayMinor, 25000);
-    // A time-zone change always asks for the password.
-    await panel.getByLabel('Time zone').fill('America/Chicago');
+    // The saved zone is selected; changing it needs only the Owner-level session.
+    assert.equal(await panel.getByLabel('Time zone').inputValue(), 'America/New_York');
+    await panel.getByLabel('Time zone').selectOption('America/Chicago');
     await panel.getByRole('button', { name: 'Save time zone' }).click();
-    await panel.getByRole('form', { name: 'Confirm your password' }).waitFor();
-    await panel.getByRole('button', { name: 'Cancel' }).click();
-    assert.equal((await current()).timeZone.timeZone, 'America/New_York');
+    await panel.getByRole('status').filter({ hasText: 'Café time zone saved.' }).waitFor();
+    assert.equal(await panel.getByRole('form', { name: 'Confirm your password' }).count(), 0);
+    assert.equal((await current()).timeZone.timeZone, 'America/Chicago');
     // Keyboard: the limit fields are reachable and labelled.
     await panel.getByLabel('Per order').focus();
     await page.keyboard.press('Tab');
@@ -233,7 +234,7 @@ try {
   execute(`UPDATE memberships SET role='owner' WHERE company_id=${quote(companyId)} AND user_id=${quote(actor)};
 DELETE FROM memberships WHERE company_id=${quote(companyId)} AND user_id='fictional-second-owner';`);
   console.log(
-    'PASS: owner spending-limits screen at desktop and narrow widths shows limits, use and history, tightens without a password, asks for it before loosening or a time-zone change and saves nothing unconfirmed; managers and employees see no screen.',
+    'PASS: owner spending-limits screen at desktop and narrow widths shows limits, use and history, tightens and changes the time zone without a password, asks for it before loosening and saves nothing unconfirmed; managers and employees see no screen.',
   );
 } finally {
   await browser.close();

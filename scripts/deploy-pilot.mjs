@@ -4,6 +4,7 @@
 //   pnpm deploy:pilot --commit <sha>      dry run of another commit
 //   pnpm deploy:pilot --deploy            release origin/main (asks to confirm)
 //   pnpm deploy:pilot --deploy --yes      release without the prompt
+//   pnpm deploy:pilot --stock-summary-trial validates a separately approved trial config
 //
 // Every release needs the owner's go-ahead. The script:
 // 1. checks Node (.node-version) and that the commit is on origin/main with green CI;
@@ -35,6 +36,7 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 const deploy = args.includes('--deploy'),
   yes = args.includes('--yes'),
+  stockSummaryTrial = args.includes('--stock-summary-trial'),
   commitArg = args.includes('--commit') ? args[args.indexOf('--commit') + 1] : 'origin/main';
 
 class Stop extends Error {}
@@ -76,8 +78,8 @@ try {
 async function release() {
   if (!commitArg || commitArg.startsWith('--')) stop('--commit needs a commit.');
   for (const arg of args)
-    if (!['--deploy', '--yes', '--commit', commitArg].includes(arg))
-      stop(`Unknown option ${arg}. Use --commit <sha>, --deploy and --yes.`);
+    if (!['--deploy', '--yes', '--commit', '--stock-summary-trial', commitArg].includes(arg))
+      stop(`Unknown option ${arg}. Use --commit <sha>, --deploy, --yes and --stock-summary-trial.`);
   step('Node and commit');
   const wanted = readFileSync(join(repo, '.node-version'), 'utf8').trim();
   if (process.version !== 'v' + wanted) stop(`Use Node ${wanted} (this is ${process.version}).`);
@@ -119,7 +121,9 @@ async function release() {
     run('pnpm', ['install', '--frozen-lockfile'], { cwd: source });
     run('pnpm', ['build'], { cwd: source, env: { CLOUDFLARE_ENV: 'pilot' } });
     const builtConfig = join(source, 'dist/server/wrangler.json');
-    const problems = pilotBuildProblems(JSON.parse(readFileSync(builtConfig, 'utf8')));
+    const problems = pilotBuildProblems(JSON.parse(readFileSync(builtConfig, 'utf8')), {
+      stockSummaryTrial,
+    });
     if (problems.length) stop('the pilot build is wrong:\n- ' + problems.join('\n- '));
     console.log('Built config targets only the pilot.');
 
@@ -178,7 +182,7 @@ async function release() {
       console.log(
         '\nDry run finished; nothing changed.' +
           (onMain && !ciIssues.length
-            ? ` Release with: pnpm deploy:pilot --deploy${commitArg === 'origin/main' ? '' : ' --commit ' + commit}`
+            ? ` Release with: pnpm deploy:pilot --deploy${commitArg === 'origin/main' ? '' : ' --commit ' + commit}${stockSummaryTrial ? ' --stock-summary-trial' : ''}`
             : ' This commit can be released once it is on origin/main with green CI.'),
       );
     } else {
