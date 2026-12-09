@@ -222,7 +222,7 @@ try {
   const dailyEmail = summary.getByRole('switch', { name: 'Daily stock summary' });
   assert.equal(await dailyEmail.getAttribute('aria-checked'), 'false');
   assert.ok(await dailyEmail.isDisabled(), 'Opt-in requires a saved time zone');
-  const zoneSelect = summary.getByLabel('Time zone', { exact: true });
+  const zoneSelect = summary.getByRole('combobox', { name: 'Time zone', exact: true });
   assert.equal(
     await zoneSelect.inputValue(),
     await laptop.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
