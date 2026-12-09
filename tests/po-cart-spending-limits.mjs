@@ -177,7 +177,8 @@ const f = await cartFixture();
 let who = 'manager',
   at = '2026-10-01T12:00:00.000Z',
   verifiedAt = null,
-  recovery = false;
+  recovery = false,
+  level;
 const as = (user) => {
     who = user;
     f.setUser(user);
@@ -193,7 +194,7 @@ const limits = () =>
   new limitsCore.D1PoCartSpendingLimits(f.db, {
     clock: f.options.clock,
     identity: async () =>
-      who ? { userId: who, reauthenticatedAt: verifiedAt ?? undefined, recovery } : null,
+      who ? { userId: who, reauthenticatedAt: verifiedAt ?? undefined, recovery, level } : null,
   });
 const policies = () =>
   JSON.stringify(
@@ -263,29 +264,25 @@ assert.deepEqual(view.limits, {
 });
 await assert.rejects(limits().get({ companyId: 'a', extra: 'x' }), errorCode('invalid_request'));
 
-// Time zone: always needs a recent, non-recovery password confirmation.
+// Time zone: an Owner-level, non-recovery session; no password (managers know it, 0013).
 await unchanged('time_zone_required', () => {
   verify();
   return limits().setLimits(set(1));
 });
 verifiedAt = null;
-await unchanged('reauthentication_required', () =>
-  limits().setTimeZone(zone('America/New_York', 0)),
-);
-verify(5 * 60_000 + 1);
-await unchanged('reauthentication_required', () =>
-  limits().setTimeZone(zone('America/New_York', 0)),
-);
-verify();
+for (const capped of ['manager', 'staff']) {
+  level = capped;
+  await unchanged('forbidden', () => limits().setTimeZone(zone('America/New_York', 0)));
+}
+level = undefined;
 recovery = true;
-await unchanged('reauthentication_required', () =>
-  limits().setTimeZone(zone('America/New_York', 0)),
-);
+await unchanged('forbidden', () => limits().setTimeZone(zone('America/New_York', 0)));
 recovery = false;
 for (const timeZone of ['america/new_york', 'Mars/Base', 'US/Eastern ', ''])
   await unchanged('invalid_request', () => limits().setTimeZone(zone(timeZone, 0)));
 await unchanged('conflict', () => limits().setTimeZone(zone('America/New_York', 1)));
 const firstZone = zone('America/New_York', 0);
+// Saved with no recent password confirmation.
 const z1 = await limits().setTimeZone(firstZone);
 assert.deepEqual(
   { ...z1.receipt },

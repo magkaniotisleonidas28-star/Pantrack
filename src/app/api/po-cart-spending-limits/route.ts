@@ -59,6 +59,7 @@ export const POST = withCompanyRoute('spending-limits', async (req: Request) => 
       !['set_limits', 'set_time_zone'].includes(String(body.action))
     )
       return Response.json({ error: 'Choose set_limits or set_time_zone.' }, { status: 400 });
+    // The service checks the Owner-level session; neither save carries a password.
     return Response.json(
       body.action === 'set_limits'
         ? await service().setLimits(body)

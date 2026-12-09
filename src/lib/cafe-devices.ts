@@ -60,6 +60,7 @@ type DeviceRow = {
   level: string;
   level_active_at: number;
   email: string;
+  epoch: number;
 };
 
 /**
@@ -83,7 +84,7 @@ export async function deviceSessionFromHeaders(
     const db = database(),
       row = await db
         .prepare(
-          `SELECT d.id,d.company_id,d.user_id,d.kind,d.name,d.last_seen_at,d.level,d.level_active_at,u.email
+          `SELECT d.id,d.company_id,d.user_id,d.kind,d.name,d.last_seen_at,d.level,d.level_active_at,d.epoch,u.email
             FROM cafe_devices d JOIN auth_users u ON u.id=d.user_id
             WHERE d.token_hash=? AND d.disconnected_at IS NULL AND d.last_seen_at>?
               AND d.epoch=u.session_epoch AND u.recovery_id IS NULL
@@ -100,6 +101,7 @@ export async function deviceSessionFromHeaders(
     return {
       userId: row.user_id,
       email: row.email,
+      sessionEpoch: row.epoch,
       displayName: row.name,
       fullName: null,
       // Staff, or the level a PIN opened until the idle lock (cafe-pins.ts).

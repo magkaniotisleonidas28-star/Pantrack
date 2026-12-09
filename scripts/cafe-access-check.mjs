@@ -4,6 +4,7 @@
 // Run `pnpm build` first. Pass --shots=<folder> to keep screenshots.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { build } from 'esbuild';
 import { builtSite } from './built-site-simulator.mjs';
 
 const shots = process.argv.find((arg) => arg.startsWith('--shots='))?.slice(8);
@@ -212,6 +213,50 @@ try {
   await laptop.getByText('This device').waitFor();
   await laptop.getByRole('heading', { name: 'Change the Owner PIN' }).waitFor();
   await shot(laptop, '5-laptop-devices-owner');
+
+  // The Owner-level device preselects its own zone and saves it without a password or a new session.
+  await laptop.getByRole('button', { name: 'Stock summary', exact: true }).first().click();
+  const summary = laptop.getByRole('region', { name: 'Stock summary', exact: true });
+  await summary.getByText(site.person.email).waitFor();
+  await summary.getByText('No checks yet').waitFor();
+  const dailyEmail = summary.getByRole('switch', { name: 'Daily stock summary' });
+  assert.equal(await dailyEmail.getAttribute('aria-checked'), 'false');
+  assert.ok(await dailyEmail.isDisabled(), 'Opt-in requires a saved time zone');
+  const zoneSelect = summary.getByRole('combobox', { name: 'Time zone', exact: true });
+  assert.equal(
+    await zoneSelect.inputValue(),
+    await laptop.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+    "This device's zone is preselected",
+  );
+  assert.equal(await summary.getByLabel('Current password').count(), 0, 'No password is asked');
+  const deviceCookies = () =>
+    laptop
+      .context()
+      .cookies()
+      .then((cookies) =>
+        cookies
+          .filter((cookie) => cookie.name.includes('pantrack'))
+          .map(({ name, value }) => ({ name, value })),
+      );
+  const sessionBeforeZone = await deviceCookies();
+  await zoneSelect.selectOption('America/New_York');
+  const [zoneSave] = await Promise.all([
+    laptop.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/stock-summary') && response.request().method() === 'POST',
+    ),
+    summary.getByRole('button', { name: 'Save time zone' }).click(),
+  ]);
+  assert.equal(zoneSave.status(), 200, await zoneSave.text());
+  await summary.getByRole('status').getByText('Café time zone saved.').waitFor();
+  assert.deepEqual(await deviceCookies(), sessionBeforeZone, 'Owner device session is preserved');
+  await dailyEmail.click();
+  await summary.getByRole('status').getByText('Stock summary is on.').waitFor();
+  assert.equal(await dailyEmail.getAttribute('aria-checked'), 'true');
+  await dailyEmail.click();
+  await summary.getByRole('status').getByText('Stock summary is off.', { exact: false }).waitFor();
+  assert.equal(await dailyEmail.getAttribute('aria-checked'), 'false');
+  await shot(laptop, '30-laptop-stock-summary');
 
   // --- Tablet: signing in with the password at a café with PINs leads straight to setup.
   const tablet = await open(820, 1180);
@@ -606,10 +651,56 @@ try {
   });
   assert.equal(refusedChange, 403);
 
+  // Open the real renderer's email link signed out. The workspace must adopt the linked café
+  // even though this account also owns the café it used for the earlier walkthrough.
+  const linkedCafe = crypto.randomUUID();
+  await database
+    .prepare('INSERT INTO companies VALUES(?,?,?)')
+    .bind(linkedCafe, 'Juniper Café', new Date().toISOString())
+    .run();
+  await database
+    .prepare("INSERT INTO memberships VALUES(?,?,'owner')")
+    .bind(site.person.id, linkedCafe)
+    .run();
+  const bundle = await build({
+    entryPoints: ['src/lib/stock-summary-mail.ts'],
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const { renderStockSummary } = await import(
+    'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+  );
+  const mail = renderStockSummary({
+    from: 'stock-alerts@example.test',
+    to: site.person.email,
+    origin,
+    companyId: linkedCafe,
+    timeZone: 'America/New_York',
+    names: new Map([['milk', 'Whole milk']]),
+    view: { alerts: [{ productId: 'milk', kind: 'ran_out' }], notEnoughToSay: 0 },
+  });
+  const summaryInbox = await open(1440, 900);
+  await summaryInbox.setContent(mail.html);
+  await summaryInbox.getByRole('link', { name: 'Open Pantrack Home' }).click();
+  await summaryInbox.waitForLoadState('networkidle');
+  await summaryInbox.locator('#auth-email').waitFor();
+  const [signedIn] = await Promise.all([
+    summaryInbox.waitForResponse(
+      (response) => response.url().endsWith('/api/auth') && response.request().method() === 'POST',
+    ),
+    site.signIn(summaryInbox),
+  ]);
+  assert.equal(signedIn.status(), 200, 'Sign in from the stock summary link');
+  await summaryInbox.locator('.stock-alerts').getByRole('heading', { name: 'Alerts' }).waitFor();
+  assert.equal(new URL(summaryInbox.url()).searchParams.get('company'), linkedCafe);
+  await summaryInbox.locator('.company-menu-trigger', { hasText: 'Juniper Café' }).waitFor();
+  await summaryInbox.context().close();
+
   assert.deepEqual(problems, []);
   assert.deepEqual(refused, []);
   console.log(
-    'PASS: café account screens on the built site: setup, PIN pad, Lock, idle lock, pauses.',
+    'PASS: café account screens on the built site: setup, PIN pad, Lock, idle lock, pauses, and daily stock summary settings and email link.',
   );
 } finally {
   await browser?.close();

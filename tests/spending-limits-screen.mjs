@@ -25,14 +25,14 @@ assert.match(
   /if\(!\(e instanceof LimitsRequestError&&\[403,404\]\.includes\(e\.status\)\)\)setError/,
   'Preview off or non-owner hides the screen quietly',
 );
-// Password confirmation reuses the existing endpoint, then resends the identical request.
+// Spending-limit confirmation uses the existing endpoint, then resends the identical request.
 assert.match(
   panel,
   /fetch\('\/api\/auth',\{method:'POST',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(\{action:'reauthenticate',password\}\)\}\)/,
 );
 assert.match(
   panel,
-  /if\(failure\.code==='reauthentication_required'\)\{setConfirming\(failure\.message\);return;\}/,
+  /if\(failure\.code==='reauthentication_required'\)\{setConfirming\(failure\.message\);/,
 );
 assert.match(
   panel,
@@ -40,6 +40,15 @@ assert.match(
   'Same operation identity after confirmation',
 );
 assert.match(panel, /finally\{setPassword\(''\);/, 'The password is cleared after every attempt');
+// The café time zone needs only the Owner-level session: no password travels with it, and
+// this device's zone is preselected (and not unsaved work) until the owner saves one.
+assert.doesNotMatch(panel, /zonePassword|set_time_zone'\)\{/, 'No password path for the zone');
+assert.match(panel, /setZone\(next\.timeZone\?\.timeZone\?\?deviceTimeZone\(\)\)/);
+assert.match(
+  panel,
+  /baseline=JSON\.stringify\(\[formOf\(status\?\.limits\?\?null\),zoneOf\(status\)\]\)/,
+);
+assert.match(panel, /<NativeSelect required value=\{zone\}/, 'The zone is a selection');
 assert.match(panel, /autoComplete="current-password"/);
 // An uncertain save is retried with the same body, never a new operation identity.
 assert.match(
@@ -59,5 +68,5 @@ assert.doesNotMatch(
 // The screen states that Pantrack cannot limit a supplier's own checkout.
 assert.match(panel, /\{status\?\.notice\}/);
 console.log(
-  'PASS: spending-limits screen is owner-only and preview-gated, reuses password confirmation with the same request, clears the password, retries uncertain saves exactly and stores nothing in the browser.',
+  'PASS: spending-limits screen is owner-only and preview-gated, confirms passwords with the same saved intent, preselects the device time zone without a password, clears the password, retries uncertain saves exactly and stores nothing in the browser.',
 );

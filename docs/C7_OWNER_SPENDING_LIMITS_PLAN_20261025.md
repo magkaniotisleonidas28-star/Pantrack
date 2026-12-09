@@ -35,7 +35,7 @@ separately.
 | Timing | Build now as **local groundwork for C7/M10**, with fake data only. C7's other parts remain open. These include payment responsibility, payment setup, final-price reconciliation and pilot use. |
 | Limits | All four: per order, per day, per month and in-progress total. |
 | Clock for days and months | The owner sets the café's **time zone** once. It is stored so later features, such as C6 weekly reminders, can reuse it. |
-| Password confirmation | Only when **loosening**: raising or removing a limit, setting limits for the first time, or changing the time zone. Tightening never asks. |
+| Password confirmation | Only when **loosening**: raising or removing a limit, or setting limits for the first time. Tightening never asks. A time-zone change originally asked too; on 2026-12-08 the owner changed it to need only an Owner-level session, because managers know the password (decision 0013). |
 
 ## Where it fits
 

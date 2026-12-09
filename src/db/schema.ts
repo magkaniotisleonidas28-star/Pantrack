@@ -1510,3 +1510,41 @@ export const inventoryDeliveryClearances=sqliteTable('inventory_delivery_clearan
  primaryKey({columns:[t.companyId,t.eventId]}),
  uniqueIndex('inventory_delivery_clearances_waste').on(t.companyId,t.wasteEventId),
 ]);
+
+// R2c owner consent and one stock-summary receipt per café calendar date.
+export const stockSummarySettings = sqliteTable('stock_summary_settings', {
+  companyId: text('company_id').primaryKey().notNull().references(() => companies.id),
+  version: integer('version').notNull(),
+  enabled: integer('enabled').notNull(),
+  invalidated: integer('invalidated').notNull().default(0),
+  ownerId: text('owner_id'),
+  email: text('email'),
+  actor: text('actor').notNull(),
+  changedAt: integer('changed_at').notNull(),
+}, t => [index('stock_summary_enabled').on(t.enabled, t.invalidated)]);
+
+export const stockSummaryReceipts = sqliteTable('stock_summary_receipts', {
+  companyId: text('company_id').notNull().references(() => companies.id),
+  localDate: text('local_date').notNull(),
+  id: text('id').notNull(),
+  settingsVersion: integer('settings_version').notNull(),
+  zoneVersion: integer('zone_version').notNull(),
+  checkedAt: integer('checked_at').notNull(),
+  cutoffAt: integer('cutoff_at').notNull(),
+  completedAt: integer('completed_at'),
+  outcome: text('outcome').notNull(),
+  reason: text('reason'),
+  claimId: text('claim_id'),
+  claimUntil: integer('claim_until').notNull().default(0),
+  attempts: integer('attempts').notNull().default(0),
+  uncertain: integer('uncertain').notNull().default(0),
+  firstAttemptAt: integer('first_attempt_at'),
+  lastAttemptAt: integer('last_attempt_at'),
+  lastTick: integer('last_tick'),
+  payload: text('payload'),
+  messageId: text('message_id'),
+}, t => [
+  primaryKey({columns: [t.companyId, t.localDate]}),
+  uniqueIndex('stock_summary_receipt_id').on(t.id),
+  index('stock_summary_pending').on(t.outcome, t.claimUntil),
+]);

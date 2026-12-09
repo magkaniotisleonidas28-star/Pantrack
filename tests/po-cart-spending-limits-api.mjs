@@ -130,6 +130,7 @@ for (const body of [
   { ...zone(), actor: 'owner' },
   { ...zone(), operationId: 'x' },
   { ...zone(), timeZone: 'Mars/Base' },
+  { ...zone(), password: 'fictional-password' },
   { ...limits(1), perDayMinor: '30000' },
   { ...limits(1), perOrderMinor: 40_000 },
   { ...limits(1), version: 9 },
@@ -137,16 +138,18 @@ for (const body of [
   await denied(400, () => post(body));
 await denied(403, () => post({ ...limits(1), companyId: undefined }));
 await denied(400, () => get('a', origin, '&actor=owner'));
-s.verifiedAt = null;
-await denied(403, () => post(zone()), 'reauthentication_required');
 s.recovery = true;
 verify();
-await denied(403, () => post(zone()), 'reauthentication_required');
+await denied(403, () => post(zone()), 'forbidden');
 s.recovery = false;
 await denied(409, () => post(limits(1)), 'time_zone_required');
+// The Owner-level session is enough for the zone; no password travels or is required.
+s.verifiedAt = null;
 const tz = await post(zone());
 assert.equal(tz.status, 200);
 assert.equal(tz.headers.get('cache-control'), 'private, no-store');
+// First limits still need a recent password confirmation.
+verify();
 const saved = await post(limits(1));
 assert.equal(saved.status, 200);
 const body = await saved.json();

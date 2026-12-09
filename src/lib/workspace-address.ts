@@ -40,6 +40,7 @@ const PAGES: Readonly<Record<string, PageAddress>> = {
   setup: { path: '/setup' },
   devices: { path: '/devices' },
   'staff-names': { path: '/staff-names' },
+  'stock-summary': { path: '/stock-summary' },
 };
 
 export function workspacePath({ page, section }: WorkspacePlace): string {

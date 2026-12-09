@@ -9,10 +9,11 @@ export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spen
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review'|'waste-totals'|'menu-prices'|'stock-alerts'|'expiry-reminders';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review'|'waste-totals'|'menu-prices'|'stock-alerts'|'stock-summary'|'expiry-reminders';
 export function routePermission(family:Family,method:string,action?:string,movement?:unknown):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
+  if(family==='stock-summary')return 'members';
   // Reorder suggestions carry price estimates and are a manager's tool: never Staff (decision 0013).
   if(family==='replenishment')return 'operate';
   // Staff count stock (decision 0013, step S5): a count, or packs plus loose units counted; nothing else.

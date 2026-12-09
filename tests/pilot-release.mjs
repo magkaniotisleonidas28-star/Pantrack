@@ -24,10 +24,10 @@ assert.equal(pilot.vars.PANTRACK_CAFE_ACCOUNTS, 'enabled', 'The pilot café uses
 // The repository config holds no secrets or café details: only these settings.
 assert.deepEqual(Object.keys(pilot.vars).sort(), Object.keys(PILOT_VARS).sort());
 
-// The development site is unchanged, including its 10-minute check.
+// Development retains Clover and adds a separate stock summary trigger.
 const dev = unstable_readConfig({ config: 'wrangler.jsonc' });
 assert.equal(dev.name, 'pantrack-dev');
-assert.deepEqual(dev.triggers.crons, ['*/10 * * * *']);
+assert.deepEqual(dev.triggers.crons, ['*/10 * * * *', '*/15 * * * *']);
 assert.equal(dev.d1_databases[0].database_name, 'pantrack-dev-db');
 assert.equal(dev.vars.CLOVER_ENVIRONMENT, undefined);
 assert.ok(pilotBuildProblems({ ...dev, targetEnvironment: undefined }).length >= 4);
@@ -53,6 +53,23 @@ refused({ d1_databases: [...pilot.d1_databases, dev.d1_databases[0]] }, /Databas
 refused({ routes: [{ pattern: 'pantrack.app', custom_domain: true }] }, /Address/);
 refused({ triggers: { crons: ['*/10 * * * *'] } }, /no schedule/);
 refused({ triggers: {} }, /no schedule/);
+const trial = { stockSummaryTrial: true };
+const summaryOnly = { ...pilot, triggers: { crons: ['*/15 * * * *'] } };
+assert.deepEqual(pilotBuildProblems(summaryOnly, trial), []);
+assert.match(pilotBuildProblems(summaryOnly).join(), /no schedule/);
+assert.match(pilotBuildProblems(pilot, trial).join(), /only the stock summary/);
+assert.match(
+  pilotBuildProblems({ ...pilot, triggers: dev.triggers }, trial).join(),
+  /only the stock summary/,
+);
+assert.match(
+  pilotBuildProblems(
+    { ...summaryOnly, vars: { ...pilot.vars, PANTRACK_CLOVER_SYNC_ENABLED: 'enabled' } },
+    trial,
+  ).join(),
+  /Settings/,
+);
+
 refused({ workers_dev: true }, /workers\.dev/);
 refused({ preview_urls: true }, /preview/);
 refused({ r2_buckets: [{ binding: 'FILES', bucket_name: 'x' }] }, /r2_buckets/);
@@ -101,5 +118,5 @@ assert.equal(
 );
 
 console.log(
-  'PASS: the pilot release targets only pantrack-pilot, its custom domain and database, with no schedule and Clover production settings; development is unchanged; CI, migration and upload checks refuse anything else.',
+  'PASS: the pilot release targets only pantrack-pilot, its custom domain and database, with no schedule by default and only the stock summary cron for a trial; Clover remains disabled; CI, migration and upload checks refuse anything else.',
 );
