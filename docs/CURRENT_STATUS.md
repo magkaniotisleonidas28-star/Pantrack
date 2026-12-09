@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-08 for expiry reminders (R3c) and the daily stock summary (R2c)
+Updated: 2026-12-09 for the pilot release of `891f121`
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,18 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Pilot release of 891f121 — 2026-12-09
+
+`main` at `891f121` (#105–#127) now runs on `pilot.pantrack.app` as Worker
+version `3ea76211`, replacing `1d4aa5b5` (`a3f6c81`)
+([evidence](PILOT_RELEASE_891F121_20261209.md)). With the owner's approval, the
+pilot database first got migrations `0059`–`0065`, after a time-travel restore
+point was recorded. `pnpm deploy:pilot --deploy` then checked CI, the
+pilot-only config and the migrations, and Cloudflare serves the new version at
+100%. Sync stays off and the pilot has no schedule, so no stock summary emails
+go out. Signed-out requests reach Cloudflare Access. No one has signed in to
+check the new screens on the pilot yet. This isn't café pilot acceptance.
 
 ## Expiry R3c: "Use soon" and "Expired" in Alerts — 2026-12-08
 
