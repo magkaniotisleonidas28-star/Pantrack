@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-08 for expiry reminders (R3c)
+Updated: 2026-12-08 for the Staff expiry list (R3d)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,15 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Expiry R3d: "Use first / Throw out" on the Staff tablet — 2026-12-08
+
+Staff see a **Use first / Throw out** box above the tablet's tiles when a dated
+delivery is due: **Expired** ones with a **Throw out** button (the amount left
+filled in, editable, "Spoiled / expired", with "Who's this?" when names are on),
+and **Use first** for those within 2 days. Every level reads the list; no prices
+([evidence](R3D_TABLET_EXPIRY_LOCAL_EVIDENCE_20261208.md)). No migration. R3 is
+complete. Local evidence only; next: R4 supplier invoices (owner decisions first).
 
 ## Expiry R3c: "Use soon" and "Expired" in Alerts — 2026-12-08
 
