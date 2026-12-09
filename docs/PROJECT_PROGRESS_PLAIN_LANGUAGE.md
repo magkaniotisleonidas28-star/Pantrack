@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for the supplier invoices plan.
+Updated: 2026-12-08 for the supplier invoices plan and the Staff expiry list.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -25,6 +25,12 @@ updates the prices you leave ticked; Pantrack points out price rises, being
 billed for more than arrived, items it can't match, and totals that don't add
 up ([decision](decisions/0017-supplier-invoices.md)). Next: adding and viewing
 invoices.
+
+**Use first / Throw out on the tablet (2026-12-08).** Staff now see a short
+list above the tablet's tiles: what has **Expired**, with a **Throw out** button
+that records it as waste, and what to **Use first** in the next 2 days
+([record](R3D_TABLET_EXPIRY_LOCAL_EVIDENCE_20261208.md)). Expiry dates are now
+done. Next: supplier invoices, starting with your choices.
 
 **Expiry reminders (2026-12-08).** Alerts on Home now say **Use soon** 2 days
 before a delivery's date and **Expired** from the date, with how much is

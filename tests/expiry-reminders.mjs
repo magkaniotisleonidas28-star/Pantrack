@@ -20,7 +20,8 @@ export * as x from '../../src/lib/expiry-reminders';
 export * as dates from '../../src/lib/delivery-dates';
 export * as inventory from '../../src/app/api/inventory/route';
 export * as waste from '../../src/app/api/waste/route';
-export * as alerts from '../../src/app/api/inventory/alerts/route';`,
+export * as alerts from '../../src/app/api/inventory/alerts/route';
+export * as expiry from '../../src/app/api/inventory/expiry/route';`,
 );
 await build({
   entryPoints: [`${out}/entry.ts`],
@@ -546,4 +547,55 @@ as('manager');
 assert.equal((await get('b')).status, 403, 'Another café');
 globalThis.expiryUser = null;
 assert.equal((await get()).status, 401);
+
+// --- R3d: "Use first / Throw out" on the tablet: every level reads the same list.
+const tabletList = (company = 'a', day = today) =>
+  m.expiry.GET(
+    new Request(`https://app.local/api/inventory/expiry?companyId=${company}&today=${day}`, {
+      headers: { Origin: 'https://app.local' },
+    }),
+  );
+as('manager');
+const forManagers = creamOnly((await (await get()).json()).expiry);
+for (const level of ['employee', 'manager', 'owner']) {
+  as(level);
+  r = await tabletList();
+  assert.equal(r.status, 200, `${level}: ${await r.clone().text()}`);
+  body = await r.json();
+  assert.ok(Date.parse(body.serverNow) > 0);
+  assert.deepEqual(creamOnly(body.reminders), forManagers, `${level} sees what Alerts show`);
+  assert.doesNotMatch(JSON.stringify(body), /price|cost|2400/i, 'No prices or costs');
+}
+as('employee');
+assert.deepEqual(
+  creamOnly((await (await tabletList('a', m.dates.addDays(today, -1))).json()).reminders).map(
+    (e) => e.kind,
+  ),
+  ['use_soon'],
+  'For the tablet’s own day',
+);
+// Staff throw it out from the tablet: the normal waste entry, which clears the delivery.
+const tablet = creamOnly((await (await tabletList()).json()).reminders)[0];
+r = await post(m.waste.POST, 'waste', {
+  productId: 'cream',
+  operationId: crypto.randomUUID(),
+  expectedVersion: tablet.waste.expectedVersion,
+  amount: tablet.waste.amount,
+  unitId: tablet.waste.unitId,
+  effectiveAt: new Date(Date.now() - 1_000).toISOString(),
+  reason: 'spoiled',
+  note: '',
+  clears: tablet.eventId,
+});
+assert.equal(r.status, 200, await r.clone().text());
+assert.deepEqual(creamOnly((await (await tabletList()).json()).reminders), [], 'Thrown out: gone');
+assert.equal(
+  balance('cream').on_hand_minor,
+  '10',
+  'The 12 delivered are gone; the opening 10 stay',
+);
+as('manager');
+assert.equal((await tabletList('b')).status, 403, 'Another café');
+globalThis.expiryUser = null;
+assert.equal((await tabletList()).status, 401);
 console.log('expiry reminders ok');

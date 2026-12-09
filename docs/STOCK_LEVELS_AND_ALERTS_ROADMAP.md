@@ -101,6 +101,12 @@ table (migration 0064): recording the waste marks the delivery as cleared, so th
 reminder goes away even when less than the estimate was found. Next: R3d, the
 tablet list.
 
+R3d is built and owner-approved on a local preview (2026-12-08,
+[evidence](R3D_TABLET_EXPIRY_LOCAL_EVIDENCE_20261208.md)): **Use first / Throw
+out** above the Staff tablet's tiles, with Throw out recording the waste. No
+migration. R3 is complete; next: R4 supplier invoices, decided with the owner
+first.
+
 ## R4 — Supplier invoices
 
 Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md).

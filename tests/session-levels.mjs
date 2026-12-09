@@ -40,6 +40,7 @@ const FAMILY = {
   'inventory/waste-totals': 'waste-totals',
   'inventory/menu-prices': 'menu-prices',
   'inventory/alerts': 'stock-alerts',
+  'inventory/expiry': 'expiry-reminders',
   'inventory/usage': 'inventory',
   payments: 'payments',
   'po-cart-authorizations': 'purchasing',

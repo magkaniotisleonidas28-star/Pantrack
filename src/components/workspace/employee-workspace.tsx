@@ -4,7 +4,8 @@
 // opens in the space under the tiles; when staff names are on it starts there with "Who's
 // this?" (or Skip), and the name goes with that task's entries only. Staff are never sent prices (S4a), so none can show here.
 // Stock has a Count button on each product (S5a): "Who's this?" is asked once, for counting
-// until leaving the Stock page.
+// until leaving the Stock page. Above the tiles, "Use first / Throw out" lists dated deliveries
+// that are due (R3d, decision 0016); Throw out opens like the other tasks.
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -24,11 +25,14 @@ import MenuWasteRecorder from './menu-waste-recorder';
 import StaffDeliveries from './delivery-count';
 import StaffStockCount, { stockAmount } from './staff-stock-count';
 import { RunOutButton } from './run-out';
+import { ExpiryWasteForm } from './expiry-waste-form';
+import { StaffExpiryList, useExpiryReminders } from './staff-expiry';
 import { useWorkspaceTheme } from './workspace-theme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { endStaffTask, startStaffTask } from '@/lib/staff-task';
+import { reminderLine, type ExpiryReminder } from '@/lib/expiry-reminders';
 import './staff-home.css';
 
 type Product = { id: string; name: string; pack: string };
@@ -46,11 +50,12 @@ type Data = {
 };
 type Names = { enabled: boolean; names: { id: string; name: string }[] };
 type View = 'home' | 'recipes' | 'stock';
-type Task = 'waste' | 'run-out' | 'deliveries';
+type Task = 'waste' | 'run-out' | 'deliveries' | 'throw-out';
 const TASK_TITLE: Record<Task, string> = {
   waste: 'Record waste',
   'run-out': 'What ran out?',
   deliveries: 'Count a delivery',
+  'throw-out': 'Throw out',
 };
 
 function Tile({
@@ -106,8 +111,12 @@ export default function EmployeeWorkspace({
     // Counting on the Stock page: the product being counted, and whether a name was given.
     [counting, setCounting] = useState<string | null>(null),
     [countNamed, setCountNamed] = useState(false),
-    [countSaved, setCountSaved] = useState('');
+    [countSaved, setCountSaved] = useState(''),
+    // Throwing out an expired delivery: which one, and what was last recorded.
+    [throwing, setThrowing] = useState<string | null>(null),
+    [thrown, setThrown] = useState('');
   const taskArea = useRef<HTMLElement>(null);
+  const expiry = useExpiryReminders(companyId, refresh);
   // Stock, recipes and the name list; deliveries only while the cart preview serves them.
   useEffect(() => {
     let live = true;
@@ -162,6 +171,7 @@ export default function EmployeeWorkspace({
   }
   function start(next: Task) {
     endStaffTask();
+    setThrown('');
     setTask(next);
     if (askNames) setAsking(true);
     else begin(null);
@@ -175,6 +185,11 @@ export default function EmployeeWorkspace({
     endStaffTask();
     setTask(null);
     setAsking(false);
+    setThrowing(null);
+  }
+  function throwOut(reminder: ExpiryReminder) {
+    start('throw-out');
+    setThrowing(reminder.eventId);
   }
   function go(next: View) {
     closeTask();
@@ -198,6 +213,9 @@ export default function EmployeeWorkspace({
     setCountNamed(true);
   }
   const product = (id: string) => data?.products.find((p) => p.id === id);
+  const productName = (id: string) => product(id)?.name ?? 'A product';
+  // The delivery being thrown out, as last loaded (its stock version moves on after a refresh).
+  const throwingNow = expiry?.reminders.find((r) => r.eventId === throwing) ?? null;
   const match = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
 
   return (
@@ -234,6 +252,14 @@ export default function EmployeeWorkspace({
       {view === 'home' && (
         <section aria-labelledby="staff-home-title">
           <h1 id="staff-home-title">What do you need to do?</h1>
+          {thrown && (
+            <p className="staff-expiry-saved" role="status">
+              {thrown}
+            </p>
+          )}
+          {expiry && expiry.reminders.length > 0 && (
+            <StaffExpiryList view={expiry} productName={productName} onThrowOut={throwOut} />
+          )}
           <div className="staff-tiles">
             <Tile
               icon={<Trash2 size={28} />}
@@ -481,6 +507,34 @@ export default function EmployeeWorkspace({
         {task === 'deliveries' && view === 'home' && !asking && (
           <StaffDeliveries companyId={companyId} />
         )}
+        {task === 'throw-out' &&
+          view === 'home' &&
+          !asking &&
+          (throwingNow && expiry ? (
+            <div className="staff-throw-out">
+              <p>
+                <strong>{productName(throwingNow.productId)}</strong> ·{' '}
+                {reminderLine(throwingNow, expiry.today)}
+              </p>
+              <ExpiryWasteForm
+                key={throwingNow.eventId}
+                companyId={companyId}
+                reminder={throwingNow}
+                name={productName(throwingNow.productId)}
+                calibration={expiry.calibration}
+                large
+                onSaved={() => {
+                  setThrown(`${productName(throwingNow.productId)} recorded as waste.`);
+                  closeTask();
+                  setRefresh((n) => n + 1);
+                }}
+                onCancel={closeTask}
+                onRefresh={() => setRefresh((n) => n + 1)}
+              />
+            </div>
+          ) : (
+            <p className="staff-empty">Already done. Nothing left to throw out.</p>
+          ))}
         <MenuWasteRecorder
           key={'waste-' + wasteLaunch}
           companyId={companyId}

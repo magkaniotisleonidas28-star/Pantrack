@@ -304,6 +304,90 @@
   color: var(--primary);
 }
 
+/* "Use first / Throw out" above the tiles (R3d, decision 0016). */
+.staff-expiry {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card, var(--background));
+}
+.staff-expiry h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.staff-expiry ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.staff-expiry li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.staff-expiry li:first-child {
+  border-top: 0;
+}
+.staff-expiry li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.staff-expiry-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.staff-expiry-title strong {
+  font-size: 18px;
+}
+.staff-expiry li > div > span:not(.staff-expiry-title) {
+  font-size: 16px;
+}
+.staff-expiry small {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.staff-expiry li > [data-slot='button'] {
+  min-height: 52px;
+  touch-action: manipulation;
+}
+.staff-expiry-more {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+  text-align: center;
+}
+.staff-expiry-saved {
+  margin: -8px 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.staff-throw-out {
+  display: grid;
+  gap: 12px;
+}
+.staff-throw-out > p {
+  margin: 0;
+  font-size: 18px;
+}
+.staff-throw-out .expiry-waste-actions [data-slot='button'] {
+  min-height: 52px;
+  min-width: 120px;
+}
+
 /* "Who's this?" */
 .who-dialog {
   max-width: 560px;
@@ -361,6 +445,9 @@
   }
   .staff-count-actions > [data-slot='button'] {
     flex: 1;
+  }
+  .staff-expiry li > [data-slot='button'] {
+    width: 100%;
   }
 }
 
