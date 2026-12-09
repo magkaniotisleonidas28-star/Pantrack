@@ -107,16 +107,32 @@ out** above the Staff tablet's tiles, with Throw out recording the waste. No
 migration. R3 is complete; next: R4 supplier invoices, decided with the owner
 first.
 
-## R4 — Supplier invoices (outline)
+## R4 — Supplier invoices
 
-Agreed direction, to be detailed in its own decision after R3:
-1. Store: photograph or upload an invoice and attach it to its order; owners
-   and managers only.
-2. Read: an AI reads lines and prices under a monthly cap, and a person
-   confirms (the same pattern as photo waste).
-3. Compare the order, the delivery and the invoice: price increases, swaps,
-   missing items and overcharges; confirmed prices can update the catalog.
+Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md).
+- Photos (one per page) or a PDF or image file; email forwarding and supplier
+  feeds later.
+- Attached to the supplier's delivery that day, not to an order.
+- Staff, managers and the owner add and see invoices, prices included (the one
+  exception to "Staff see no prices"); managers and the owner confirm.
+- Kept 7 years from the invoice date, then removed automatically.
+- AI reading under a $10 a month cap, off until the owner turns it on; a
+  person always confirms.
+- Confirming updates the ticked price changes in one step.
+- Flags: price went up, billed more than arrived, different item, doesn't add
+  up.
 
-Decisions needed before R4 starts: how long invoices are kept, who can see
-them, the monthly reading cap, and whether a supplier (such as Amazon
-Business) can provide invoices electronically instead.
+| Step | Outcome | Schema? | Done when |
+| --- | --- | --- | --- |
+| R4a | Decision 0017 and this plan | No | Owner reviewed and merged |
+| R4b | **Add and view invoices.** Every level adds photos or a file with the supplier and day, and sees the café's invoices; managers and the owner can remove an unconfirmed one added by mistake | Yes (invoices, their files; private file storage) | Files stay private to the café; photos re-encoded on the device; size and page limits; a retried upload adds no second invoice; role, anonymous and wrong-café tests, with invoices as the one place Staff receive prices; browser check on desktop, phone and tablet |
+| R4c | **Lines and confirming, with a fake reader.** Lines (item, quantity, unit, price, line total) filled in by a local fake reader or typed; matched to the café's products, unmatched lines held for a person ("not stock" for fees); **Doesn't add up** and **Different item** flags; managers and the owner confirm | Yes (lines, readings, confirmations) | Matching only to the café's own products; a reading never saves by itself; arithmetic tests (rounding, fees, tax, totals); repeated confirm is idempotent; Staff can't confirm; browser check |
+| R4d | **Compare and update costs.** **Price went up** and **Billed more than arrived** against that day's recorded deliveries; the confirm screen lists ticked price changes, saved through the normal product save | Likely no | Comparison tests (no delivery recorded, several deliveries, pack and unit conversions); only ticked lines change costs, with history; no second change on retry; browser check |
+| R4e | **Switch, cap and real reader.** The owner turns reading on; $10 a month cap checked on the server before each reading; the real reader on the owner's OpenAI account | Yes (switch, spending) | Cap and switch tests with the fake; the paid reader runs only with the owner's fresh go-ahead for each test run; cost and accuracy recorded on fictional or owner-supplied invoices |
+| R4f | **Removal after 7 years.** Files and lines past their date are removed by the scheduled job; cost changes already made stay | Likely no | Removal tests at the boundary; never touches another café or a newer invoice; removal is recorded |
+| R4g | **Owner trial and acceptance** | Hosted only with the owner's authorization | Private storage set up on the hosted site; a few weeks of real invoices reviewed with the owner |
+
+Handoffs: R4b adds file storage like the order documents' (workstream C4);
+R4d changes product prices through the existing product save (C1 costs); the
+Staff price exception touches `tests/session-levels.mjs` and the catalog's
+price filtering, which must stay strict everywhere else.

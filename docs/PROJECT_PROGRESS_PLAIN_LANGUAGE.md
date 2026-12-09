@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for the Staff expiry list.
+Updated: 2026-12-08 for the supplier invoices plan and the Staff expiry list.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,16 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Supplier invoices planned (2026-12-08).** You chose: take photos of an
+invoice or upload its file, attached to that day's delivery from the supplier;
+Staff, managers and you can add and see invoices, prices included, and managers
+and you confirm them; kept for 7 years; AI fills in the lines and prices (up to
+$10 a month, off until you turn it on, always checked by a person); confirming
+updates the prices you leave ticked; Pantrack points out price rises, being
+billed for more than arrived, items it can't match, and totals that don't add
+up ([decision](decisions/0017-supplier-invoices.md)). Next: adding and viewing
+invoices.
 
 **Use first / Throw out on the tablet (2026-12-08).** Staff now see a short
 list above the tablet's tiles: what has **Expired**, with a **Throw out** button
