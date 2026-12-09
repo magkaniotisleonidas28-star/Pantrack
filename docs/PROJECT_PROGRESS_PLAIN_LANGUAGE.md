@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for expiry reminders.
+Updated: 2026-12-08 for the Staff expiry list.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Use first / Throw out on the tablet (2026-12-08).** Staff now see a short
+list above the tablet's tiles: what has **Expired**, with a **Throw out** button
+that records it as waste, and what to **Use first** in the next 2 days
+([record](R3D_TABLET_EXPIRY_LOCAL_EVIDENCE_20261208.md)). Expiry dates are now
+done. Next: supplier invoices, starting with your choices.
 
 **Expiry reminders (2026-12-08).** Alerts on Home now say **Use soon** 2 days
 before a delivery's date and **Expired** from the date, with how much is
