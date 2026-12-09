@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for expiry reminders.
+Updated: 2026-12-09 for the pilot release.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,14 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Pilot site updated (2026-12-09).** pilot.pantrack.app now has everything
+built since December 6: café sign-in screens and Owner PIN reset, Staff screens
+and counts, costs, Alerts, delivery dates and expiry reminders, and the stock
+summary setting. Its database was updated first, with a restore point kept in
+case it needs to go back. Clover sync stays off and no emails are sent. Please
+sign in once and check the new screens there
+([record](PILOT_RELEASE_891F121_20261209.md)).
 
 **Expiry reminders (2026-12-08).** Alerts on Home now say **Use soon** 2 days
 before a delivery's date and **Expired** from the date, with how much is
