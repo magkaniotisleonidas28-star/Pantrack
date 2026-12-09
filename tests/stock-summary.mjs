@@ -83,23 +83,15 @@ const realFetch = globalThis.fetch;
 const realLog = console.log;
 const logs = [];
 let provider;
-let providerUser = owner;
 let now = Date.parse('2026-12-07T18:00:00Z');
 const requests = [];
 const sent = new Map();
 Date.now = () => now;
 console.log = (message) => logs.push(message);
 globalThis.fetch = async (url, init) => {
-  if (url === 'https://fictional.supabase.co/auth/v1/token?grant_type=password') {
-    const body = JSON.parse(init.body);
-    return body.password === 'fictional-password' &&
-      body.email === globalThis.summaryFixture.user.email
-      ? Response.json({ access_token: 'fictional-access-token' })
-      : Response.json({}, { status: 400 });
-  }
   if (url === 'https://fictional.supabase.co/auth/v1/user') {
     return Response.json({
-      id: providerUser,
+      id: owner,
       email: globalThis.summaryFixture.user.email,
       email_confirmed_at: '2026-01-01',
     });
@@ -170,8 +162,8 @@ const consent = (
     expectedZoneVersion,
     expectedEmail,
   });
-const changeZone = (timeZone, expectedVersion, password = 'fictional-password') =>
-  post({ companyId: 'juniper', action: 'set_time_zone', expectedVersion, timeZone, password });
+const changeZone = (timeZone, expectedVersion) =>
+  post({ companyId: 'juniper', action: 'set_time_zone', expectedVersion, timeZone });
 const receipt = (company, date) =>
   sql
     .prepare('SELECT * FROM stock_summary_receipts WHERE company_id=? AND local_date=?')
@@ -278,11 +270,7 @@ try {
   });
   await ok(consent('juniper', 0, true), 409);
   await ok(changeZone('Mars/Base', 0), 400);
-  await ok(changeZone('America/New_York', 0, ''), 400);
-  await ok(changeZone('America/New_York', 0, 'wrong'), 403);
-  providerUser = other;
-  await ok(changeZone('America/New_York', 0), 403);
-  providerUser = owner;
+  // The Owner-level session is the proof; no password is asked (managers know it, 0013).
   assert.equal((await ok(changeZone('America/New_York', 0))).timeZone.version, 1);
   await ok(changeZone('UTC', 0), 409);
   await ok(
@@ -560,5 +548,5 @@ try {
   sql.close();
 }
 console.log(
-  'PASS: scheduled stock summary dispatch, D1 consent/claim/receipt lifecycle, tenant rendering, password, windows, retries, holds and opt-out.',
+  'PASS: scheduled stock summary dispatch, D1 consent/claim/receipt lifecycle, tenant rendering, owner-level zone changes, windows, retries, holds and opt-out.',
 );

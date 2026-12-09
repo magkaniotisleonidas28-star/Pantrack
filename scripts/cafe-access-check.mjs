@@ -214,14 +214,21 @@ try {
   await laptop.getByRole('heading', { name: 'Change the Owner PIN' }).waitFor();
   await shot(laptop, '5-laptop-devices-owner');
 
-  // The Owner-level device can confirm a shared time zone without replacing its session.
+  // The Owner-level device preselects its own zone and saves it without a password or a new session.
   await laptop.getByRole('button', { name: 'Stock summary', exact: true }).first().click();
   const summary = laptop.getByRole('region', { name: 'Stock summary', exact: true });
   await summary.getByText(site.person.email).waitFor();
   await summary.getByText('No checks yet').waitFor();
   const dailyEmail = summary.getByRole('switch', { name: 'Daily stock summary' });
   assert.equal(await dailyEmail.getAttribute('aria-checked'), 'false');
-  assert.ok(await dailyEmail.isDisabled(), 'Opt-in requires a time zone');
+  assert.ok(await dailyEmail.isDisabled(), 'Opt-in requires a saved time zone');
+  const zoneSelect = summary.getByLabel('Time zone', { exact: true });
+  assert.equal(
+    await zoneSelect.inputValue(),
+    await laptop.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+    "This device's zone is preselected",
+  );
+  assert.equal(await summary.getByLabel('Current password').count(), 0, 'No password is asked');
   const deviceCookies = () =>
     laptop
       .context()
@@ -232,14 +239,7 @@ try {
           .map(({ name, value }) => ({ name, value })),
       );
   const sessionBeforeZone = await deviceCookies();
-  await summary.getByLabel('Time zone', { exact: true }).fill('America/New_York');
-  await summary.getByLabel('Current password').fill('wrong-password');
-  await summary.getByRole('button', { name: 'Save time zone' }).click();
-  await summary
-    .getByRole('alert')
-    .getByText('The café account password could not be confirmed.')
-    .waitFor();
-  await summary.getByLabel('Current password').fill('local-check-only-password');
+  await zoneSelect.selectOption('America/New_York');
   const [zoneSave] = await Promise.all([
     laptop.waitForResponse(
       (response) =>

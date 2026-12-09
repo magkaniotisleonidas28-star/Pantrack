@@ -1,15 +1,18 @@
 'use client';
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {useRequestScope} from '@/hooks/use-request-scope';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
+import {NativeSelect,NativeSelectOption} from '@/components/ui/native-select';
 import type {SpendingLimits,SpendingLimitsResult,SpendingLimitsStatus} from '@/lib/po-cart-spending-limits-contract';
 import {purchasingCents,purchasingDollars} from './purchasing-client';
+import {deviceTimeZone,timeZoneChoices} from './time-zone-choice';
 import './purchase-order-drafts.css';
 import './spending-limits.css';
 
 // Owner-only spending limits for the fictional cart preview. The server decides access,
 // password confirmation and enforcement; this screen only explains and submits.
+// Until a café zone is saved, this device's zone is preselected and is not unsaved work.
 class LimitsRequestError extends Error {constructor(message:string,public status:number,public code?:string,public uncertain=false){super(message);}}
 async function limitsRequest<T>(companyId:string,body?:Record<string,unknown>):Promise<T>{
   const response=await fetch(`/api/po-cart-spending-limits?companyId=${encodeURIComponent(companyId)}`,body?
@@ -34,13 +37,13 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   const [confirming,setConfirming]=useState(''),[uncertain,setUncertain]=useState(false);
   const pending=useRef<Record<string,unknown>|null>(null),lock=useRef(false),prompt=useRef<HTMLFormElement|null>(null);
-  const zones=useMemo(()=>{try{return Intl.supportedValuesOf('timeZone');}catch{return [];}},[]);
-  const baseline=JSON.stringify([formOf(status?.limits??null),status?.timeZone?.timeZone??'']);
+  const zoneOf=(s:SpendingLimitsStatus|null)=>s?.timeZone?.timeZone??deviceTimeZone();
+  const baseline=JSON.stringify([formOf(status?.limits??null),zoneOf(status)]);
   const dirty=!!status&&JSON.stringify([form,zone])!==baseline;
   useEffect(()=>onDirtyChange(dirty||uncertain||!!confirming),[dirty,uncertain,confirming,onDirtyChange]);
   // The prompt opens at the top of the panel; bring all of it into view, not just the focused field.
   useEffect(()=>{if(confirming)prompt.current?.scrollIntoView({block:'start'});},[confirming]);
-  const adopt=useCallback((next:SpendingLimitsStatus)=>{setStatus(next);setForm(formOf(next.limits));setZone(next.timeZone?.timeZone??'');},[]);
+  const adopt=useCallback((next:SpendingLimitsStatus)=>{setStatus(next);setForm(formOf(next.limits));setZone(next.timeZone?.timeZone??deviceTimeZone());},[]);
   useEffect(()=>{let live=true;void limitsRequest<SpendingLimitsStatus>(companyId).then(data=>{if(live){adopt(data);setEnabled(true);onEnabledChange(true);}})
     .catch(e=>{if(live){setEnabled(false);onEnabledChange(false);if(!(e instanceof LimitsRequestError&&[403,404].includes(e.status)))setError(e.message);}});
     return()=>{live=false;};},[companyId,onEnabledChange,adopt]);
@@ -49,15 +52,15 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
   useEffect(()=>{if(!canRefresh||pending.current)return;const current=beginRefresh();
     void limitsRequest<SpendingLimitsStatus>(companyId).then(data=>{if(current())adopt(data);}).catch(e=>{if(current())setError(e.message);});
   },[companyId,canRefresh,adopt,beginRefresh]);
-  async function send(body:Record<string,unknown>,zonePassword?:string){
+  async function send(body:Record<string,unknown>){
     if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');pending.current=body;
     try{
-      const result=await limitsRequest<SpendingLimitsResult>(companyId,zonePassword?{...body,password:zonePassword}:body);
+      const result=await limitsRequest<SpendingLimitsResult>(companyId,body);
       pending.current=null;setUncertain(false);setConfirming('');adopt(result.current);
       setNotice(result.receipt.action==='set_time_zone'?'Café time zone saved.':'Spending limits saved.');
     }catch(e){
       const failure=e as LimitsRequestError;
-      if(failure.code==='reauthentication_required'){setConfirming(failure.message);if(zonePassword)setError('The café account password could not be confirmed.');return;}
+      if(failure.code==='reauthentication_required'){setConfirming(failure.message);return;}
       if(failure.uncertain){setUncertain(true);setError('The save outcome is uncertain. Retry the same save; it will not be applied twice.');return;}
       pending.current=null;setError(failure.message);
     }finally{lock.current=false;setBusy(false);}
@@ -75,14 +78,10 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
   }
   function saveZone(e:React.FormEvent){
     e.preventDefault();if(!status)return;
-    void send({action:'set_time_zone',companyId,operationId:crypto.randomUUID(),expectedVersion:status.timeZone?.version??0,timeZone:zone.trim()});
+    void send({action:'set_time_zone',companyId,operationId:crypto.randomUUID(),expectedVersion:status.timeZone?.version??0,timeZone:zone});
   }
   async function confirm(e:React.FormEvent){
-    e.preventDefault();if(lock.current||!pending.current)return;
-    if(pending.current.action==='set_time_zone'){
-      const check=password;setPassword('');await send(pending.current,check);return;
-    }
-    lock.current=true;setBusy(true);setError('');
+    e.preventDefault();if(lock.current||!pending.current)return;lock.current=true;setBusy(true);setError('');
     let confirmed=false;
     try{
       const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reauthenticate',password})});
@@ -113,10 +112,12 @@ export default function SpendingLimitsPanel({companyId,active,onEnabledChange,on
         <div><dt>Per order</dt><dd>{shown(owned.perOrderMinor)}</dd><small>The most any single order can be.</small></div></dl>}
     </section>
     <form className="po-section" onSubmit={saveZone}><fieldset disabled={blocked}><legend>Café time zone</legend>
-      <p>Current: {tz??'Not set'}. Changing it always asks for your password, because it moves when a day starts.</p>
-      <label className="po-source">Time zone<Input list="spending-limit-zones" required maxLength={64} value={zone} placeholder="America/New_York" onChange={e=>setZone(e.target.value)}/></label>
-      <datalist id="spending-limit-zones">{zones.map(z=><option key={z} value={z}/>)}</datalist>
-      <div className="inventory-actions"><Button type="submit" disabled={!zone.trim()||zone.trim()===tz}>Save time zone</Button></div></fieldset></form>
+      <p>Current: {tz??'Not set'}. Changing it moves when the café&apos;s day starts, so only the owner can change it.</p>
+      {!tz&&zone&&<p>Not saved yet. We selected this device&apos;s time zone; change it if the café is elsewhere, then save.</p>}
+      <label className="po-source">Time zone<NativeSelect required value={zone} onChange={e=>setZone(e.target.value)}>
+        {!zone&&<NativeSelectOption value="" disabled>Choose a time zone</NativeSelectOption>}
+        {timeZoneChoices(tz,zone).map(z=><NativeSelectOption key={z} value={z}>{z}</NativeSelectOption>)}</NativeSelect></label>
+      <div className="inventory-actions"><Button type="submit" disabled={!zone||zone===tz}>Save time zone</Button></div></fieldset></form>
     <form className="po-section" onSubmit={saveLimits}><fieldset disabled={blocked||!tz}><legend>Limits</legend>
       <p>Enter US dollars. Raising or removing a limit, or setting limits for the first time, asks for your password.</p>
       <div className="po-fields">

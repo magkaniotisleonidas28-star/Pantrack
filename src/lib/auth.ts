@@ -177,25 +177,6 @@ export async function verifyToken(token: string): Promise<Omit<AuthUser, 'level'
   };
 }
 
-/** A password check for one operation. The provider session never replaces a café device. */
-export async function confirmAccountPassword(
-  account: Pick<AuthUser, 'userId' | 'email'>,
-  password: string,
-): Promise<boolean> {
-  try {
-    const result = await supabase('/token?grant_type=password', { email: account.email, password });
-    const token = z
-      .object({ access_token: z.string().min(1).max(20000) })
-      .parse(result).access_token;
-    const verified = await verifyToken(token);
-    return verified.userId === account.userId && verified.email === account.email;
-  } catch (error) {
-    if (error instanceof AuthProviderError && [400, 401, 403, 422, 429].includes(error.status ?? 0))
-      return false;
-    throw error;
-  }
-}
-
 export function audit(companyId: string | null, actor: string, action: string, target = '') {
   return database()
     .prepare(

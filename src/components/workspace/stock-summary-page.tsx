@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { StockSummaryOutcome, StockSummaryStatus } from '@/lib/stock-summary-contract';
+import { deviceTimeZone, timeZoneChoices } from './time-zone-choice';
 import './purchase-order-drafts.css';
 
 const labels: Record<StockSummaryOutcome, string> = {
@@ -17,13 +18,12 @@ const labels: Record<StockSummaryOutcome, string> = {
 
 export default function StockSummaryPage({ companyId }: { companyId: string }) {
   const [view, setView] = useState<StockSummaryStatus | null>(null);
+  // The saved café zone, or this device's zone preselected until the owner saves one.
   const [zone, setZone] = useState('');
-  const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const zones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
 
   useEffect(() => {
     const abort = new AbortController();
@@ -35,7 +35,7 @@ export default function StockSummaryPage({ companyId }: { companyId: string }) {
         const data = (await response.json()) as StockSummaryStatus & { error?: string };
         if (!response.ok) throw new Error(data.error);
         setView(data);
-        setZone(data.timeZone?.name ?? '');
+        setZone(data.timeZone?.name ?? deviceTimeZone());
       })
       .catch((failure: unknown) => {
         if (!abort.signal.aborted)
@@ -80,12 +80,10 @@ export default function StockSummaryPage({ companyId }: { companyId: string }) {
       {
         action: 'set_time_zone',
         expectedVersion: view.timeZone?.version ?? 0,
-        timeZone: zone.trim(),
-        password,
+        timeZone: zone,
       },
       'Café time zone saved.',
     );
-    setPassword('');
   }
 
   function changeConsent(enabled: boolean) {
@@ -146,7 +144,7 @@ export default function StockSummaryPage({ companyId }: { companyId: string }) {
             </dl>
             {!view.sendingAvailable && <p>Sending is paused on this site or for this café.</p>}
             {view.needsConfirmation && <p>Confirm the verified inbox to resume sending.</p>}
-            {!view.timeZone && <p>Set the café time zone before turning on the email.</p>}
+            {!view.timeZone && <p>Save the café time zone before turning on the email.</p>}
             <div className="inventory-actions">
               <Button
                 type="button"
@@ -176,38 +174,33 @@ export default function StockSummaryPage({ companyId }: { companyId: string }) {
                 Shared across Pantrack. The summary uses this time zone starting the following local
                 morning.
               </p>
+              {!view.timeZone && zone && (
+                <p>
+                  Not saved yet. We selected this device&apos;s time zone; change it if the café is
+                  elsewhere, then save.
+                </p>
+              )}
               <label className="po-source">
                 Time zone
-                <Input
-                  list="stock-summary-zones"
+                <NativeSelect
                   required
-                  maxLength={64}
                   value={zone}
-                  placeholder="America/New_York"
                   onChange={(event) => setZone(event.target.value)}
-                />
-              </label>
-              <datalist id="stock-summary-zones">
-                {zones.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-              <label className="po-source">
-                Current password
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  maxLength={1024}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
+                >
+                  {!zone && (
+                    <NativeSelectOption value="" disabled>
+                      Choose a time zone
+                    </NativeSelectOption>
+                  )}
+                  {timeZoneChoices(view.timeZone?.name, zone).map((name) => (
+                    <NativeSelectOption key={name} value={name}>
+                      {name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
               </label>
               <div className="inventory-actions">
-                <Button
-                  type="submit"
-                  disabled={!password || !zone.trim() || zone.trim() === view.timeZone?.name}
-                >
+                <Button type="submit" disabled={!zone || zone === view.timeZone?.name}>
                   Save time zone
                 </Button>
               </div>

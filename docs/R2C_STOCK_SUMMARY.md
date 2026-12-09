@@ -9,8 +9,10 @@ sessions can view the Home alert card. Staff sessions cannot read alerts.
 
 In **Settings → Stock summary**, the owner can see the verified inbox, set the
 shared café time zone, turn the email on or off, and find the last check and its
-receipt reference. Each time-zone save checks the café password for that
-operation and keeps the current device session. The settings start off.
+receipt reference. Until a zone is saved, the screen preselects this device's
+time zone; the owner can pick another before saving. Saving needs only an
+Owner-level session, the same as Spending limits, because managers know the café
+password (decision 0013). The settings start off.
 Opt-in requires one owner with a verified address and an IANA time zone.
 Changing the owner or their verified address invalidates existing consent and
 requires confirmation from the current owner.

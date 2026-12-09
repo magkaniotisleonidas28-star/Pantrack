@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { database } from '@/db/raw';
-import { appOrigin, confirmAccountPassword, type AuthUser } from '@/lib/auth';
+import { appOrigin, type AuthUser } from '@/lib/auth';
 import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { companyAccess } from '@/lib/company-access';
@@ -34,7 +34,6 @@ const change = z.discriminatedUnion('action', [
     companyId,
     expectedVersion: version,
     timeZone: z.string().refine(validTimeZone),
-    password: z.string().min(1).max(1024),
   }),
 ]);
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -88,16 +87,7 @@ export const POST = withCompanyRoute('stock-summary', async (req) => {
     if (input.timeZone === cafe.time_zone) return fail('That time zone is already set.', 400);
     if (!current.ownerEmail || current.ownerEmail !== user.email)
       return fail('A single verified owner inbox is required.', 409);
-    if (!(await confirmAccountPassword(user, input.password)))
-      return fail('The café account password could not be confirmed.', 403);
-    const fresh = await getChatGPTUser();
-    if (
-      !fresh ||
-      fresh.userId !== user.userId ||
-      fresh.deviceId !== user.deviceId ||
-      (await companyAccess(fresh, input.companyId))?.role !== 'owner'
-    )
-      return fail('Owner access is required.', 403);
+    // An Owner-level session (summaryStatus above) is the proof; managers know the password.
     const operation = crypto.randomUUID();
     const result = await db
       .prepare(
@@ -122,7 +112,7 @@ export const POST = withCompanyRoute('stock-summary', async (req) => {
         input.companyId,
         user.userId,
         user.email,
-        fresh.sessionEpoch ?? -1,
+        user.sessionEpoch ?? -1,
         input.expectedVersion,
       )
       .first();

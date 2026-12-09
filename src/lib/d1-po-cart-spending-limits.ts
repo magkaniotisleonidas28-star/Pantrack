@@ -257,11 +257,15 @@ export class D1PoCartSpendingLimits {
         ),
     );
   }
-  /** Moving the day boundary can free daily budget, so every change asks for the password. */
+  /**
+   * Moving the day boundary can free daily budget, so only an Owner-level session (the owner
+   * PIN on a café device) may change it. The password is not asked: managers know it (0013).
+   */
   async setTimeZone(value: unknown): Promise<SpendingLimitsResult> {
     const input = this.parse(setCompanyTimeZoneSchema, value),
       user = await this.owner(input.companyId),
       actor = user.userId;
+    if (user.recovery) fail('forbidden', 'Only the company owner can change the café time zone.');
     if (!validTimeZone(input.timeZone))
       fail('invalid_request', 'Choose a time zone such as America/New_York.');
     const fingerprint = canonicalJson({ actor, input });
@@ -279,7 +283,6 @@ export class D1PoCartSpendingLimits {
       fail('conflict', 'Time zone changed; reload before saving.');
     if (current?.time_zone === input.timeZone)
       fail('invalid_request', 'That time zone is already set.');
-    this.requireVerified(user, 'change the café time zone');
     return this.commit(
       'company_time_zones',
       input.companyId,

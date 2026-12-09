@@ -13,8 +13,8 @@ For the short milestone and A/B/C checklists, use the
 
 ## Stock alerts R2c: Daily stock summary — 2026-12-08
 
-Owners can opt in under **Settings → Stock summary** after confirming the
-café time zone with their password. The morning check uses Home's stock alerts
+Owners can opt in under **Settings → Stock summary** after saving the café
+time zone, which is preselected from their device. The morning check uses Home's stock alerts
 and records each café's outcome once per local date. Migration `0064` adds
 consent and receipts. Local review uses fictional cafés and fake mail. The pilot
 schedule is empty. A hosted trial requires separate approval
