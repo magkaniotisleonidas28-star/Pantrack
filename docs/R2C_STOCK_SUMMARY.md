@@ -25,13 +25,17 @@ recorded as **No alerts**. An email contains up to five alerts, the count of
 additional alerts and the number of stocked products without a forecast, when
 applicable.
 
-Migration `0064` adds versioned consent, audited through `security_audit`,
+Migration `0065` adds versioned consent, audited through `security_audit`,
 and daily receipts indexed by café and local date. A receipt tracks the
 settings and time-zone versions, check and attempt timestamps, outcome and
 provider message ID. Workers claim receipts atomically and require the same
 claim to write results. A request already handed off can still arrive after an
 opt-out. Pending receipts close on a later tick if consent or the zone changes
 or the send window closes.
+
+An existing local preview that applied `0064_stock_summary.sql` keeps its
+settings and receipts when `0064_delivery_clearances.sql` and
+`0065_stock_summary.sql` are applied.
 
 | Last check | Meaning |
 | --- | --- |

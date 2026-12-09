@@ -49,6 +49,7 @@ assert.equal(units.plural('carton', 2), 'cartons');
 assert.equal(units.plural('box', 2), 'boxes');
 assert.equal(units.plural('pastry', 2), 'pastries');
 assert.equal(units.plural('carton', 1), 'carton');
+assert.equal(units.plural('each', 12), 'each', '12 each, not 12 eaches');
 const carton = q('64', 'fl_oz_us');
 assert.equal(units.friendlyContainers(q('224', 'fl_oz_us'), carton, 'carton'), '3½ cartons');
 assert.equal(units.friendlyContainers(q('64', 'fl_oz_us'), carton, 'carton'), '1 carton');

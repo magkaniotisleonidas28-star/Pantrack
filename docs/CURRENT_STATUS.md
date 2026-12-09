@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-08 for expiry dates (R3b)
+Updated: 2026-12-08 for expiry reminders (R3c) and the daily stock summary (R2c)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -11,13 +11,23 @@ October 24 that the hosted app still contains test data.
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
 
+## Expiry R3c: "Use soon" and "Expired" in Alerts — 2026-12-08
+
+Managers and the owner see **Use soon** (from 2 days before) and **Expired**
+(from the date) in Home's Alerts for what's left of each dated delivery, worked
+out with the oldest stock used first. **Record waste** fills in what's left
+(editable) as "Spoiled / expired"; saving clears the delivery in the same save,
+so the reminder goes away. Staff are refused the list; recording waste keeps its
+permission; no prices ([evidence](R3C_EXPIRY_REMINDERS_LOCAL_EVIDENCE_20261208.md)).
+Migration 0064. Local evidence only; next: R3d tablet list.
+
 ## Stock alerts R2c: Daily stock summary — 2026-12-08
 
 Owners can opt in under **Settings → Stock summary** after saving the café
-time zone, which is preselected from their device. The morning check uses Home's stock alerts
-and records each café's outcome once per local date. Migration `0064` adds
-consent and receipts. Local review uses fictional cafés and fake mail. The pilot
-schedule is empty. A hosted trial requires separate approval
+time zone, which is preselected from their device. The morning check uses Home's
+stock alerts and records each café's outcome once per local date. Migration
+`0065` adds consent and receipts. Local review uses fictional cafés and fake
+mail. The pilot schedule is empty. A hosted trial requires separate approval
 ([setup and rollback](R2C_STOCK_SUMMARY.md)).
 
 ## Expiry R3b: Keeps for N days and delivery dates — 2026-12-08

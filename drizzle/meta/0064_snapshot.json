@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2e40ef23-ae30-4166-ae63-59592f3c80c4",
+  "id": "a8e6269a-e254-4fc1-9915-87152d7615cd",
   "prevId": "c3f9c798-1bc7-4032-9d63-6de914930f0c",
   "tables": {
     "auth_fence": {
@@ -2992,6 +2992,89 @@
           "value": "(\"inventory_count_reviews\".\"status\"='open')=(\"inventory_count_reviews\".\"reviewed_at\" IS NULL)"
         }
       }
+    },
+    "inventory_delivery_clearances": {
+      "name": "inventory_delivery_clearances",
+      "columns": {
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "waste_event_id": {
+          "name": "waste_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "inventory_delivery_clearances_waste": {
+          "name": "inventory_delivery_clearances_waste",
+          "columns": [
+            "company_id",
+            "waste_event_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "inventory_delivery_clearances_company_id_companies_id_fk": {
+          "name": "inventory_delivery_clearances_company_id_companies_id_fk",
+          "tableFrom": "inventory_delivery_clearances",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "company_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "inventory_delivery_clearances_company_id_event_id_pk": {
+          "columns": [
+            "company_id",
+            "event_id"
+          ],
+          "name": "inventory_delivery_clearances_company_id_event_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "inventory_delivery_dates": {
       "name": "inventory_delivery_dates",
@@ -12767,280 +12850,6 @@
           "value": "\"stock_level_ignores\".\"level_minor\" GLOB '[0-9]*' AND \"stock_level_ignores\".\"level_minor\" NOT GLOB '*[^0-9]*'"
         }
       }
-    },
-    "stock_summary_receipts": {
-      "name": "stock_summary_receipts",
-      "columns": {
-        "company_id": {
-          "name": "company_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "local_date": {
-          "name": "local_date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "settings_version": {
-          "name": "settings_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "zone_version": {
-          "name": "zone_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "cutoff_at": {
-          "name": "cutoff_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "claim_id": {
-          "name": "claim_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "claim_until": {
-          "name": "claim_until",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "uncertain": {
-          "name": "uncertain",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "first_attempt_at": {
-          "name": "first_attempt_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_attempt_at": {
-          "name": "last_attempt_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_tick": {
-          "name": "last_tick",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "payload": {
-          "name": "payload",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "stock_summary_receipt_id": {
-          "name": "stock_summary_receipt_id",
-          "columns": [
-            "id"
-          ],
-          "isUnique": true
-        },
-        "stock_summary_pending": {
-          "name": "stock_summary_pending",
-          "columns": [
-            "outcome",
-            "claim_until"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "stock_summary_receipts_company_id_companies_id_fk": {
-          "name": "stock_summary_receipts_company_id_companies_id_fk",
-          "tableFrom": "stock_summary_receipts",
-          "tableTo": "companies",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "stock_summary_receipts_company_id_local_date_pk": {
-          "columns": [
-            "company_id",
-            "local_date"
-          ],
-          "name": "stock_summary_receipts_company_id_local_date_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "stock_summary_settings": {
-      "name": "stock_summary_settings",
-      "columns": {
-        "company_id": {
-          "name": "company_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "invalidated": {
-          "name": "invalidated",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "actor": {
-          "name": "actor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "stock_summary_enabled": {
-          "name": "stock_summary_enabled",
-          "columns": [
-            "enabled",
-            "invalidated"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "stock_summary_settings_company_id_companies_id_fk": {
-          "name": "stock_summary_settings_company_id_companies_id_fk",
-          "tableFrom": "stock_summary_settings",
-          "tableTo": "companies",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
     },
     "supplier_simulation_approvals": {
       "name": "supplier_simulation_approvals",

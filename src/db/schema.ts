@@ -1497,6 +1497,19 @@ export const inventoryDeliveryDates=sqliteTable('inventory_delivery_dates',{
  check('inventory_delivery_date_day',sql`${t.useBy} GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'`),
  check('inventory_delivery_date_keeps',sql`${t.keepsForDays} BETWEEN 1 AND 730`),
 ]);
+// R3c (decision 0016): a dated delivery recorded as waste from its expiry reminder. What's left
+// of it is then nothing, whatever the estimate said; kept as recorded.
+export const inventoryDeliveryClearances=sqliteTable('inventory_delivery_clearances',{
+ companyId:text('company_id').notNull().references(()=>companies.id),
+ eventId:text('event_id').notNull(),
+ productId:text('product_id').notNull(),
+ wasteEventId:text('waste_event_id').notNull(),
+ recordedBy:text('recorded_by').notNull(),
+ recordedAt:text('recorded_at').notNull(),
+},t=>[
+ primaryKey({columns:[t.companyId,t.eventId]}),
+ uniqueIndex('inventory_delivery_clearances_waste').on(t.companyId,t.wasteEventId),
+]);
 
 // R2c owner consent and one stock-summary receipt per café calendar date.
 export const stockSummarySettings = sqliteTable('stock_summary_settings', {

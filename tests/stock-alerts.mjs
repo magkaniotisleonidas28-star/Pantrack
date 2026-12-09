@@ -322,7 +322,11 @@ assert.equal(beans.supplierName, 'Quick', 'Soonest delivery of two suppliers');
 assert.equal(beans.daysLeft, 2.3, '2.3 days: after Quick’s 1-day delivery, before its next order');
 assert.equal(view.notEnoughToSay, 1, 'Cups');
 assert.deepEqual(STORED.map(table), before, 'Reading alerts changes nothing');
-assert.deepEqual(await readStockAlerts(db, 'b', { clock }), { alerts: [], notEnoughToSay: 0 });
+assert.deepEqual(await readStockAlerts(db, 'b', { clock }), {
+  alerts: [],
+  notEnoughToSay: 0,
+  expiry: [],
+});
 // Alerts go away by themselves: a manager dismisses tea's reports, a delivery brings milk up.
 for (const id of ['r1', 'r2'])
   sql

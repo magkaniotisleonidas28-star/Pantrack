@@ -1,3 +1,4 @@
+import { readExpiryReminders } from './d1-expiry-reminders';
 import { D1RunOutReports } from './d1-run-out-reports';
 import { D1StockLevels } from './d1-stock-levels';
 import { PRODUCT_P_ACTIVE_SQL } from './product-removal';
@@ -11,16 +12,17 @@ const NOT_ENOUGH = new Set(['needs_history', 'needs_supplier', 'needs_schedule']
 /**
  * R2b (decision 0015): the café's alerts, worked out each time from existing records: open
  * "We ran out" reports, and products that will probably run out before a delivery could arrive or
- * before the next regular order. Reads only; there is nothing to store or clear.
+ * before the next regular order. R3c (decision 0016) adds expiry reminders for `today`, the
+ * device's day. Reads only; there is nothing to store or clear.
  */
 export async function readStockAlerts(
   db: D1Database,
   companyId: string,
-  options: { clock?: Clock } = {},
+  options: { clock?: Clock; today?: string } = {},
 ): Promise<StockAlertsView> {
   const clock = options.clock ?? { now: () => new Date() };
   const now = clock.now();
-  const [levels, open, balances] = await Promise.all([
+  const [levels, open, balances, expiry] = await Promise.all([
     new D1StockLevels(db, { clock }).read(companyId),
     new D1RunOutReports(db, { clock }).open(companyId),
     db
@@ -31,6 +33,7 @@ export async function readStockAlerts(
       )
       .bind(companyId)
       .all<{ product_id: string; dimension: UnitDimension; on_hand_minor: string }>(),
+    readExpiryReminders(db, companyId, options.today ?? now.toISOString().slice(0, 10)),
   ]);
   const alerts: StockAlert[] = [];
   let notEnoughToSay = 0;
@@ -83,5 +86,5 @@ export async function readStockAlerts(
       orderEveryDays: projection.supplier.orderEveryDays,
     });
   }
-  return { alerts: sortAlerts(alerts), notEnoughToSay };
+  return { alerts: sortAlerts(alerts), notEnoughToSay, expiry };
 }

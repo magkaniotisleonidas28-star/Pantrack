@@ -453,8 +453,15 @@
     {
       "idx": 64,
       "version": "6",
-      "when": 1796770365241,
-      "tag": "0064_stock_summary",
+      "when": 1796769435446,
+      "tag": "0064_delivery_clearances",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1796776130704,
+      "tag": "0065_stock_summary",
       "breakpoints": true
     }
   ]

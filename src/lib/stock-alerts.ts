@@ -1,3 +1,4 @@
+import type { ExpiryReminder } from './expiry-reminders';
 import type { SupplierSchedule } from './stock-levels';
 
 /**
@@ -42,6 +43,8 @@ export type StockAlertsView = Readonly<{
   alerts: readonly StockAlert[];
   /** Products with stock but no measured use or delivery schedule, so no projection. */
   notEnoughToSay: number;
+  /** R3c: "Use soon" and "Expired" for what's left of dated deliveries. */
+  expiry: readonly ExpiryReminder[];
 }>;
 
 const DAY_MS = 86_400_000;
