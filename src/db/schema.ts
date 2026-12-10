@@ -1548,3 +1548,49 @@ export const stockSummaryReceipts = sqliteTable('stock_summary_receipts', {
   uniqueIndex('stock_summary_receipt_id').on(t.id),
   index('stock_summary_pending').on(t.outcome, t.claimUntil),
 ]);
+
+// R4b (decision 0017): supplier invoices added by any level, with their page files kept in
+// private storage. Kept until 7 years after the delivery day; removing one added by mistake is
+// recorded (who, when) and only while it is unconfirmed. Confirming arrives in R4c.
+export const supplierInvoices = sqliteTable('supplier_invoices', {
+  companyId: text('company_id').notNull().references(() => companies.id),
+  id: text('id').notNull(),
+  supplierName: text('supplier_name').notNull(),
+  deliveredOn: text('delivered_on').notNull(),
+  keepUntil: text('keep_until').notNull(),
+  fileKind: text('file_kind').notNull(),
+  pageCount: integer('page_count').notNull(),
+  fingerprint: text('fingerprint').notNull(),
+  status: text('status').notNull().default('unconfirmed'),
+  addedBy: text('added_by').notNull(),
+  addedLevel: text('added_level').notNull(),
+  deviceId: text('device_id'),
+  addedAt: text('added_at').notNull(),
+  removedBy: text('removed_by'),
+  removedAt: text('removed_at'),
+  filesRemovedAt: text('files_removed_at'),
+}, t => [
+  primaryKey({columns: [t.companyId, t.id]}),
+  index('supplier_invoices_recent').on(t.companyId, t.status, t.deliveredOn, t.addedAt),
+  check('supplier_invoice_kind', sql`${t.fileKind} IN ('photos','pdf')`),
+  check('supplier_invoice_pages', sql`${t.pageCount} BETWEEN 1 AND 8`),
+  check('supplier_invoice_status', sql`${t.status} IN ('unconfirmed','confirmed','removed')`),
+  check('supplier_invoice_level', sql`${t.addedLevel} IN ('staff','manager','owner')`),
+]);
+
+export const supplierInvoiceFiles = sqliteTable('supplier_invoice_files', {
+  companyId: text('company_id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  page: integer('page').notNull(),
+  sha256: text('sha256').notNull(),
+  mediaType: text('media_type').notNull(),
+  byteSize: integer('byte_size').notNull(),
+  objectKey: text('object_key').notNull(),
+}, t => [
+  primaryKey({columns: [t.companyId, t.invoiceId, t.page]}),
+  foreignKey({columns: [t.companyId, t.invoiceId], foreignColumns: [supplierInvoices.companyId, supplierInvoices.id]}),
+  uniqueIndex('supplier_invoice_file_key').on(t.objectKey),
+  check('supplier_invoice_file_type', sql`${t.mediaType} IN ('image/jpeg','application/pdf')`),
+  check('supplier_invoice_file_page', sql`${t.page} BETWEEN 1 AND 8`),
+  check('supplier_invoice_file_size', sql`${t.byteSize} > 0`),
+]);

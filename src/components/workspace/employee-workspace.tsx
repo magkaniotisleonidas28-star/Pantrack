@@ -5,12 +5,14 @@
 // this?" (or Skip), and the name goes with that task's entries only. Staff are never sent prices (S4a), so none can show here.
 // Stock has a Count button on each product (S5a): "Who's this?" is asked once, for counting
 // until leaving the Stock page. Above the tiles, "Use first / Throw out" lists dated deliveries
-// that are due (R3d, decision 0016); Throw out opens like the other tasks.
+// that are due (R3d, decision 0016); Throw out opens like the other tasks. The Invoices tile opens
+// the café's supplier invoices with a big Add invoice button (R4b, decision 0017).
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  FileText,
   Moon,
   Package,
   PackageX,
@@ -27,6 +29,7 @@ import StaffStockCount, { stockAmount } from './staff-stock-count';
 import { RunOutButton } from './run-out';
 import { ExpiryWasteForm } from './expiry-waste-form';
 import { StaffExpiryList, useExpiryReminders } from './staff-expiry';
+import SupplierInvoices, { useInvoicesReady } from './supplier-invoices';
 import { useWorkspaceTheme } from './workspace-theme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,7 +52,7 @@ type Data = {
   recipes: Recipe[];
 };
 type Names = { enabled: boolean; names: { id: string; name: string }[] };
-type View = 'home' | 'recipes' | 'stock';
+type View = 'home' | 'recipes' | 'stock' | 'invoices';
 type Task = 'waste' | 'run-out' | 'deliveries' | 'throw-out';
 const TASK_TITLE: Record<Task, string> = {
   waste: 'Record waste',
@@ -117,6 +120,7 @@ export default function EmployeeWorkspace({
     [thrown, setThrown] = useState('');
   const taskArea = useRef<HTMLElement>(null);
   const expiry = useExpiryReminders(companyId, refresh);
+  const invoicesReady = useInvoicesReady(companyId);
   // Stock, recipes and the name list; deliveries only while the cart preview serves them.
   useEffect(() => {
     let live = true;
@@ -283,6 +287,14 @@ export default function EmployeeWorkspace({
                 onClick={() => start('deliveries')}
               />
             )}
+            {invoicesReady && (
+              <Tile
+                icon={<FileText size={28} />}
+                label="Invoices"
+                hint="Add a delivery’s invoice, or look one up"
+                onClick={() => go('invoices')}
+              />
+            )}
             <Tile
               icon={<BookOpen size={28} />}
               label="Recipes"
@@ -323,6 +335,13 @@ export default function EmployeeWorkspace({
             </label>
           )}
         </div>
+      )}
+
+      {view === 'invoices' && (
+        <section aria-labelledby="staff-invoices-title">
+          <h1 id="staff-invoices-title">Invoices</h1>
+          <SupplierInvoices companyId={companyId} role="employee" tablet />
+        </section>
       )}
 
       {view === 'recipes' && (

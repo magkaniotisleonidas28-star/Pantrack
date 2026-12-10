@@ -136,3 +136,13 @@ Handoffs: R4b adds file storage like the order documents' (workstream C4);
 R4d changes product prices through the existing product save (C1 costs); the
 Staff price exception touches `tests/session-levels.mjs` and the catalog's
 price filtering, which must stay strict everywhere else.
+
+R4b is built and owner-approved on a local preview (2026-12-09,
+[evidence](R4B_ADD_VIEW_INVOICES_LOCAL_EVIDENCE_20261209.md)): an **Invoices**
+page in the menu and an **Invoices** tile on the Staff tablet, with a big **Add
+invoice** button (photos, one per page, or one PDF; the supplier picked from a
+names-only list or typed; the delivery day). Managers and the owner remove an
+unconfirmed invoice added by mistake. Files are kept in private storage, which
+exists only locally for now: invoices stay off on hosted sites until the owner
+authorizes a private storage area (`PANTRACK_INVOICES` and an `INVOICE_FILES`
+bucket). Migration 0066. Next: R4c, lines and confirming with a fake reader.

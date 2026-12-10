@@ -24,6 +24,7 @@ const PAGES: Readonly<Record<string, PageAddress>> = {
   waste: { path: '/waste', sections: { record: '', setup: 'item-setup', review: 'review' } },
   catalog: { path: '/products' },
   history: { path: '/orders' },
+  invoices: { path: '/invoices' },
   purchasing: { path: '/purchase-orders' },
   'weekly-drafts': { path: '/weekly-drafts' },
   suppliers: {

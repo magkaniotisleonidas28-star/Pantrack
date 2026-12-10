@@ -9,7 +9,7 @@ export type Permission='read'|'operate'|'integrations'|'members'|'finance'|'spen
 export function permitted(role:string,permission:Permission){
   return role==='owner'||role==='manager'&&['read','operate','pause','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission)||role==='employee'&&['read','recordWaste','countDeliveries','reportRunOut','countStock'].includes(permission);
 }
-export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review'|'waste-totals'|'menu-prices'|'stock-alerts'|'stock-summary'|'expiry-reminders';
+export type Family='companies'|'workspace'|'inventory'|'sales'|'register'|'clover'|'clover-not-tracked'|'payments'|'automation'|'members'|'waste'|'waste-shortcuts'|'waste-photo'|'purchasing'|'spending-limits'|'devices'|'replenishment'|'staff-names'|'deliveries'|'run-out'|'count-review'|'waste-totals'|'menu-prices'|'stock-alerts'|'stock-summary'|'expiry-reminders'|'invoices';
 export function routePermission(family:Family,method:string,action?:string,movement?:unknown):Permission{
   // Spending limits and over-limit approvals are the owner's (decision 0013).
   if(family==='spending-limits')return 'spending';
@@ -40,6 +40,8 @@ export function routePermission(family:Family,method:string,action?:string,movem
   if(family==='stock-alerts')return 'operate';
   // Expiry reminders are for every level (decision 0016): Staff see them on the tablet; no prices.
   if(family==='expiry-reminders')return 'read';
+  // Supplier invoices (decision 0017): every level adds and views them; removing one is a manager's.
+  if(family==='invoices')return method==='GET'||action==='add'?'read':'operate';
   if(family==='run-out')return ['confirm','dismiss'].includes(action||'')?'operate':'reportRunOut';
   // Only the owner turns paid photo suggestions on or off and sees their spending.
   if(family==='waste-photo')return 'integrations';
@@ -68,7 +70,7 @@ export function withCompanyRoute(family:Family,handler:(req:Request)=>Promise<Re
         if(!member||!permitted(member.role,routePermission(family,req.method,body?.action,body?.movement)))return Response.json({error:'You do not have permission for this company action.'},{status:403});
         role=member.role;
       }
-      const logged=mutation&&['companies','inventory','register','clover','clover-not-tracked','payments','automation','waste','waste-shortcuts','waste-photo','run-out','count-review','menu-prices'].includes(family);
+      const logged=mutation&&['companies','inventory','register','clover','clover-not-tracked','payments','automation','waste','waste-shortcuts','waste-photo','run-out','count-review','menu-prices','invoices'].includes(family);
       const target=(family==='waste'||family==='waste-shortcuts')&&typeof body?.operationId==='string'
         ?body.operationId.slice(0,80):typeof body?.action==='string'?body.action.slice(0,80):'';
       if(logged)await audit(typeof companyId==='string'?companyId:null,user.userId,family+'.attempt',target).run();

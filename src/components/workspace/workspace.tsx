@@ -13,12 +13,13 @@ import ProductCatalog from './product-catalog';
 import SupplierField,{useSupplierNames} from './supplier-field';
 import WasteCostNote from './waste-cost-note';
 import PaymentMethods from './payment-methods';
-import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound,Mail} from 'lucide-react';
+import {CalendarClock,CreditCard,Gauge,Menu,ChevronRight,Moon,Sun,Trash2,X,Receipt,MoreHorizontal,Home,KeyRound,UserRound,Mail,FileText} from 'lucide-react';
 import HomePanel from './home-panel';
 import {alertTotal,useStockAlerts} from './stock-alerts';
 import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
 import StaffNamesPage from './staff-names-page';
 import StockSummaryPage from './stock-summary-page';
+import SupplierInvoices,{useInvoicesReady} from './supplier-invoices';
 import {StatusBadge} from '@/components/ui/status-badge';
 import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
@@ -59,6 +60,8 @@ const [limitsEnabled,setLimitsEnabled]=useState<boolean|null>(null),[limitsDirty
 const supplierNames=useSupplierNames(companyId,role,registryEnabled,products,!!editing);
 // Payment methods shows in the menu only once card setup works (it said "coming soon" before).
 const [paymentsReady,setPaymentsReady]=useState(false);
+// Supplier invoices (R4b) show only where they are switched on, with private storage.
+const invoicesReady=useInvoicesReady(companyId);
 useEffect(()=>{if(role!=='owner')return;let live=true;fetch('/api/payments?companyId='+encodeURIComponent(companyId),{cache:'no-store'}).then(async r=>r.ok?(await r.json()) as {configured?:boolean}:null).then(body=>{if(live)setPaymentsReady(body?.configured===true);},()=>{});return()=>{live=false;};},[companyId,role]);
 const [weeklyEnabled,setWeeklyEnabled]=useState<boolean|null>(null),[weeklyDirty,setWeeklyDirty]=useState(false);
 const [wasteDirty,setWasteDirty]=useState(false),[inventoryRefresh,setInventoryRefresh]=useState(0);
@@ -70,13 +73,13 @@ const [salesSection,setSalesSection]=useState<SalesSection>(()=>openingSection('
 const [inventoryMode,setInventoryMode]=useState<InventoryMode>('legacy');
 const {theme,toggleTheme}=useWorkspaceTheme();
 // A page this person or café doesn't have says so instead of opening. While a page's switch is still unknown it waits.
-const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner',devices:role!=='owner','stock-summary':role!=='owner'||inventoryMode!=='exact'};
+const featureOff:Partial<Record<string,boolean>>={waste:wasteEnabled===false,purchasing:poEnabled===false,'weekly-drafts':weeklyEnabled===false,'spending-limits':role!=='owner'||limitsEnabled===false,payments:role!=='owner',setup:role!=='owner',devices:role!=='owner','stock-summary':role!=='owner'||inventoryMode!=='exact',invoices:invoicesReady===false};
 // With exact stock, Products is part of Stock (2026-12-07): its old address opens Stock.
 const catalogIsStock=selectedTab==='catalog'&&inventoryMode==='exact';
 const tab=featureOff[selectedTab]?'unavailable':catalogIsStock?'inventory':selectedTab;
 // Stock alerts (R2b, decision 0015) for managers and the owner, reloaded on each visit to Home.
 const stockAlerts=useStockAlerts(companyId,role==='owner'||role==='manager',inventoryRefresh+(tab==='home'?':home':'')),alertCount=alertTotal(stockAlerts);
-const featureWaiting=({waste:wasteEnabled,purchasing:poEnabled,'weekly-drafts':weeklyEnabled,'spending-limits':limitsEnabled} as Record<string,boolean|null>)[tab]===null;
+const featureWaiting=({waste:wasteEnabled,purchasing:poEnabled,'weekly-drafts':weeklyEnabled,'spending-limits':limitsEnabled,invoices:invoicesReady} as Record<string,boolean|null>)[tab]===null;
 const [showOrderDock,setShowOrderDock]=useState(false);
 const orderTotalRef=useRef<HTMLDivElement|null>(null);
 useEffect(()=>{if(tab!=='order')return;const totalRow=orderTotalRef.current;if(!totalRow)return;const observer=new IntersectionObserver(([entry])=>setShowOrderDock(!entry.isIntersecting));observer.observe(totalRow);return()=>{observer.disconnect();setShowOrderDock(false);};},[tab]);
@@ -90,6 +93,7 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   {value:'order',label:'New order',icon:ShoppingBag,group:'Buying'},
   {value:'what-to-buy',label:'What to buy',icon:ClipboardList,group:'Buying'},
   {value:'history',label:'Order history',icon:History,group:'Buying'},
+  ...(invoicesReady?[{value:'invoices',label:'Invoices',icon:FileText,group:'Buying'}]:[]),
   ...(poEnabled?[{value:'purchasing',label:'Purchase-order drafts',icon:ShoppingBag,group:'Buying'}]:[]),
   ...(weeklyEnabled?[{value:'weekly-drafts',label:'Weekly drafts',icon:CalendarClock,group:'Buying'}]:[]),
   {value:'suppliers',label:'Suppliers',icon:Truck,group:'Buying'},
@@ -190,6 +194,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
 {tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
+{tab==='invoices'&&invoicesReady&&<SupplierInvoices key={companyId} companyId={companyId} role={role}/>}
 {role==='owner'&&inventoryMode==='exact'&&tab==='stock-summary'&&<StockSummaryPage key={companyId} companyId={companyId}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
