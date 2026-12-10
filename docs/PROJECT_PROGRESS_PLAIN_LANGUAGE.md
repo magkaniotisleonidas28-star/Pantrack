@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for checking and confirming supplier invoices.
+Updated: 2026-12-10 for invoices that update your prices.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,17 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Invoices that update your prices (2026-12-10).** Before you confirm an
+invoice, Pantrack now compares it with your prices and with what was recorded
+as delivered that day. It flags **Price went up** and **Billed more than
+arrived** (for example "1 of 2 arrived"), and asks "Confirm anyway?" for the
+second. Confirming lists the prices that changed, all ticked; untick any you
+don't want, and the rest are updated, with a record of each change. Products
+you don't count in stock skip the delivery check. Deliveries are still recorded
+on their own, as before
+([record](R4D_INVOICE_COSTS_LOCAL_EVIDENCE_20261210.md)). Next: turning on the
+real invoice reader, with your $10 a month cap.
 
 **Checking and confirming invoices (2026-12-10).** An opened invoice now shows
 its lines and prices. Managers and you fill them in by pressing **Read lines**

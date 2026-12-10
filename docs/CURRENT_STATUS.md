@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for supplier invoice lines and confirming (R4c)
+Updated: 2026-12-10 for comparing invoices and updating costs (R4d)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,21 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4d: compare and update costs — 2026-12-10
+
+Before confirming, managers and the owner see each product on an invoice
+compared with the café's price (**Price went up**; lower and first prices as
+notes) and with the deliveries recorded that day in the café's time zone
+(**Billed more than arrived**, or "None recorded that day"). Cases, gallons,
+pounds and single items are converted through the stock set-up or the pack;
+other units aren't compared. Products not counted in stock skip the delivery
+check. Confirming lists every differing price, ticked; the ticked ones are
+saved with the confirmation in one step, each with a kept history row, and a
+price edited since it was shown is refused. "Billed more than arrived" asks
+"Confirm anyway?". Staff see neither the comparison nor the price changes
+([evidence](R4D_INVOICE_COSTS_LOCAL_EVIDENCE_20261210.md)). Migration 0068.
+Deliveries are still recorded separately. Local evidence only; next: R4e.
 
 ## Supplier invoices R4c: lines and confirming — 2026-12-10
 

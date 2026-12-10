@@ -531,8 +531,15 @@ assert.equal(result.status, 200, result.text);
 assert.equal(result.json.invoice.status, 'confirmed');
 assert.deepEqual(
   { ...result.json.confirmation, confirmedAt: 'x' },
-  { lineVersion: 2, addsUp: false, confirmedAt: 'x', confirmedLevel: 'owner' },
-  'confirmed anyway, and recorded as not adding up',
+  {
+    lineVersion: 2,
+    addsUp: false,
+    billedMore: 0,
+    confirmedAt: 'x',
+    confirmedLevel: 'owner',
+    priceChanges: [],
+  },
+  'confirmed anyway, and recorded as not adding up (no prices ticked, none changed: R4d)',
 );
 assert.equal(globalThis.invoiceAudit.length > 0, true, 'confirming is audited');
 const repeat = await post(owner, {

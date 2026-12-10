@@ -157,3 +157,15 @@ owner (different items first; "Confirm anyway?" when it doesn't add up). Staff
 see the lines and prices, read-only. Waiting invoices show as **Check N
 invoices** on Home and a count next to **Invoices**. Migration 0067. Next: R4d,
 comparing with deliveries and updating costs on the confirm step.
+
+R4d is built and owner-approved on a local preview (2026-12-10,
+[evidence](R4D_INVOICE_COSTS_LOCAL_EVIDENCE_20261210.md)): each product on an
+invoice is compared with the café's price (**Price went up**) and the deliveries
+recorded that day in the café's time zone (**Billed more than arrived**, which
+asks "Confirm anyway?"; products not counted in stock skip it, the owner's
+choices), with buying units, measures and packs converted and anything else
+left alone. Confirming lists every differing price, ticked, and saves the
+ticked ones with the confirmation in one batch, each with a kept history row.
+It needed a migration after all (0068: price-change history and the
+confirmation's delivery check). Deliveries are still recorded separately.
+Next: R4e, the switch, cap and real reader.

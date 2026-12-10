@@ -1,8 +1,18 @@
 import { InvoiceError, type D1SupplierInvoices } from './d1-supplier-invoices';
+import type { UnitDimension } from './inventory-consumption-contract';
+import {
+  compareInvoice,
+  dayIn,
+  knownZone,
+  type ComparedProduct,
+  type StockSetup,
+} from './invoice-comparison';
 import { checkedReading, type InvoiceReader, type ReaderProduct } from './invoice-reader';
 import type { Product } from './pantry';
 import {
   invoiceChecks,
+  shiftDays,
+  type InvoiceComparison,
   type InvoiceConfirmation,
   type InvoiceConfirmRequest,
   type InvoiceDetail,
@@ -10,7 +20,9 @@ import {
   type InvoiceLine,
   type InvoiceLines,
   type InvoiceLinesRequest,
+  type InvoicePriceChange,
   type InvoiceReading,
+  type InvoiceSummary,
   type SavedInvoiceLines,
 } from './supplier-invoice-contract';
 
@@ -19,6 +31,10 @@ import {
 // reader and confirm (the route checks levels). Each save is a new version, all kept; a reading
 // only proposes lines and is never saved as them; confirming names the version it confirms, so
 // nobody confirms lines they haven't seen. Retries with the same operation id change nothing.
+//
+// R4d: managers and the owner also see each product compared with the café's price and that
+// day's recorded deliveries. Confirming saves the ticked price changes in the same batch, each
+// recorded with the price it replaced; the database refuses one whose price moved since.
 
 type Fail = (code: InvoiceError['code'], message: string) => never;
 const fail: Fail = (code, message) => {
@@ -40,10 +56,21 @@ type ConfirmationRow = {
   line_version: number;
   operation_id: string;
   adds_up: number;
+  billed_more: number | null;
   confirmed_at: string;
   confirmed_level: 'manager' | 'owner';
 };
-type Catalog = { active: Map<string, ReaderProduct>; names: Map<string, string> };
+type Catalog = {
+  active: Map<string, ReaderProduct>;
+  names: Map<string, string>;
+  /** Active products as the comparison needs them (R4d). */
+  compared: Map<string, ComparedProduct>;
+};
+type PriceChangeRow = {
+  product_id: string;
+  price_before: number | null;
+  price_after: number;
+};
 
 const tidy = (value: string) => value.replace(/\s+/g, ' ').trim();
 /** What a save holds, without the product names (a renamed product is still the same save). */
@@ -81,7 +108,8 @@ export class D1SupplierInvoiceLines {
         .all<{ id: string; data: string }>()
     ).results;
     const active = new Map<string, ReaderProduct>(),
-      names = new Map<string, string>();
+      names = new Map<string, string>(),
+      compared = new Map<string, ComparedProduct>();
     for (const row of rows) {
       let product: Partial<Product>;
       try {
@@ -92,18 +120,127 @@ export class D1SupplierInvoiceLines {
       const name = typeof product.name === 'string' ? product.name : row.id;
       names.set(row.id, name);
       if (product.removedAt) continue;
+      const unit = typeof product.unit === 'string' ? product.unit : '',
+        price =
+          product.priceKnown !== false && typeof product.price === 'number' && product.price > 0
+            ? Math.round(product.price)
+            : null;
       active.set(row.id, {
         id: row.id,
         name,
-        unit: typeof product.unit === 'string' ? product.unit : '',
+        unit,
         supplier: typeof product.supplier === 'string' ? product.supplier : '',
-        price:
-          product.priceKnown !== false && typeof product.price === 'number' && product.price > 0
-            ? Math.round(product.price)
-            : null,
+        price,
+      });
+      compared.set(row.id, {
+        id: row.id,
+        name,
+        unit,
+        pack: typeof product.pack === 'string' ? product.pack : '',
+        price,
+        ...(product.contents ? { contents: product.contents } : {}),
       });
     }
-    return { active, names };
+    return { active, names, compared };
+  }
+
+  /**
+   * The saved lines against the café's prices and the deliveries recorded on the invoice's day,
+   * in the café's time zone. Only products counted in stock are checked against deliveries.
+   */
+  private async compare(
+    companyId: string,
+    invoice: InvoiceSummary,
+    lines: SavedInvoiceLines,
+    catalog: Catalog,
+    zone: string,
+  ): Promise<InvoiceComparison> {
+    const ids = [
+      ...new Set(
+        lines.lines.flatMap((line) =>
+          line.productId && !line.notStock && catalog.compared.has(line.productId)
+            ? [line.productId]
+            : [],
+        ),
+      ),
+    ];
+    const stock = new Map<string, StockSetup>(),
+      arrived = new Map<string, bigint>();
+    if (ids.length) {
+      const marks = ids.map(() => '?').join(',');
+      const [setups, events] = await Promise.all([
+        this.db
+          .prepare(
+            `SELECT b.product_id,b.dimension,c.purchase_quantity_minor,c.purchase_unit_label
+              FROM inventory_balances_exact b JOIN inventory_config_versions c
+                ON c.company_id=b.company_id AND c.product_id=b.product_id AND c.id=b.config_id
+              WHERE b.company_id=? AND b.product_id IN (${marks})`,
+          )
+          .bind(companyId, ...ids)
+          .all<{
+            product_id: string;
+            dimension: UnitDimension;
+            purchase_quantity_minor: string | null;
+            purchase_unit_label: string;
+          }>(),
+        // A day in any time zone lies within the UTC day before and after it.
+        this.db
+          .prepare(
+            `SELECT product_id,dimension,quantity_minor,effective_at FROM inventory_events_exact
+              WHERE company_id=? AND action IN ('receive','order_receipt') AND effective_at>=? AND effective_at<?
+                AND product_id IN (${marks})`,
+          )
+          .bind(
+            companyId,
+            shiftDays(invoice.deliveredOn, -1) + 'T00:00:00.000Z',
+            shiftDays(invoice.deliveredOn, 2) + 'T00:00:00.000Z',
+            ...ids,
+          )
+          .all<{
+            product_id: string;
+            dimension: string;
+            quantity_minor: string | number | null;
+            effective_at: string;
+          }>(),
+      ]);
+      for (const row of setups.results)
+        stock.set(row.product_id, {
+          dimension: row.dimension,
+          purchaseMinor: row.purchase_quantity_minor,
+          purchaseLabel: row.purchase_unit_label,
+        });
+      for (const event of events.results) {
+        const setup = stock.get(event.product_id),
+          minor = String(event.quantity_minor ?? '');
+        if (!setup || event.dimension !== setup.dimension || !/^\d{1,19}$/.test(minor)) continue;
+        if (dayIn(event.effective_at, zone) !== invoice.deliveredOn) continue;
+        arrived.set(event.product_id, (arrived.get(event.product_id) ?? BigInt(0)) + BigInt(minor));
+      }
+    }
+    return compareInvoice({ lines: lines.lines, products: catalog.compared, stock, arrived });
+  }
+
+  private async priceChanges(
+    companyId: string,
+    invoiceId: string,
+    catalog: Catalog,
+  ): Promise<InvoicePriceChange[]> {
+    const rows = (
+      await this.db
+        .prepare(
+          `SELECT product_id,price_before,price_after FROM supplier_invoice_price_changes
+            WHERE company_id=? AND invoice_id=? ORDER BY rowid`,
+        )
+        .bind(companyId, invoiceId)
+        .all<PriceChangeRow>()
+    ).results;
+    return rows.map((row) => ({
+      productId: row.product_id,
+      productName: catalog.names.get(row.product_id) ?? row.product_id,
+      unit: catalog.compared.get(row.product_id)?.unit ?? '',
+      from: row.price_before,
+      to: row.price_after,
+    }));
   }
 
   private async invoice(companyId: string, invoiceId: string) {
@@ -145,19 +282,23 @@ export class D1SupplierInvoiceLines {
   private async confirmation(companyId: string, invoiceId: string) {
     return this.db
       .prepare(
-        `SELECT line_version,operation_id,adds_up,confirmed_at,confirmed_level
+        `SELECT line_version,operation_id,adds_up,billed_more,confirmed_at,confirmed_level
           FROM supplier_invoice_confirmations WHERE company_id=? AND invoice_id=?`,
       )
       .bind(companyId, invoiceId)
       .first<ConfirmationRow>();
   }
 
-  /** One invoice with its latest lines; managers and the owner also get products to match. */
+  /**
+   * One invoice with its latest lines. Managers and the owner also get products to match and,
+   * before confirming, the comparison; after, the prices confirming changed.
+   */
   async detail(
     companyId: string,
     invoiceId: string,
     level: InvoiceLevel,
     reader: InvoiceReader | null = null,
+    timeZone: string | null = null,
   ): Promise<InvoiceDetail> {
     const invoice = await this.invoice(companyId, invoiceId);
     const [row, confirmed, catalog] = await Promise.all([
@@ -169,6 +310,7 @@ export class D1SupplierInvoiceLines {
       ? {
           lineVersion: confirmed.line_version,
           addsUp: confirmed.adds_up === 1,
+          billedMore: confirmed.billed_more,
           confirmedAt: confirmed.confirmed_at,
           confirmedLevel: confirmed.confirmed_level,
         }
@@ -183,6 +325,16 @@ export class D1SupplierInvoiceLines {
         .map(({ id, name, unit, supplier }) => ({ id, name, unit, supplier }))
         .sort((a, b) => a.name.localeCompare(b.name));
       answer.canRead = !!reader && invoice.status === 'unconfirmed';
+      if (answer.lines && invoice.status === 'unconfirmed')
+        answer.comparison = await this.compare(
+          companyId,
+          invoice,
+          answer.lines,
+          catalog,
+          knownZone(timeZone),
+        );
+      if (confirmation)
+        confirmation.priceChanges = await this.priceChanges(companyId, invoiceId, catalog);
     }
     return answer;
   }
@@ -221,7 +373,10 @@ export class D1SupplierInvoiceLines {
           saveKey(data, input.readingId)
       )
         fail('conflict', 'This save was already used for other lines. Start again.');
-      return { ...(await this.detail(companyId, invoiceId, actor.level)), replayed: true };
+      return {
+        ...(await this.detail(companyId, invoiceId, actor.level, null, input.timeZone)),
+        replayed: true,
+      };
     };
     const earlier = await replay();
     if (earlier) return earlier;
@@ -279,7 +434,10 @@ export class D1SupplierInvoiceLines {
         fail('conflict', 'Someone else changed these lines. Reload them.');
       throw error;
     }
-    return { ...(await this.detail(companyId, invoiceId, actor.level)), replayed: false };
+    return {
+      ...(await this.detail(companyId, invoiceId, actor.level, null, input.timeZone)),
+      replayed: false,
+    };
   }
 
   /** Asks the reader to propose lines. The proposal is recorded but never saved as the lines. */
@@ -367,34 +525,72 @@ export class D1SupplierInvoiceLines {
     return { readingId: operationId, reader: reader.name, ...result, replayed: false };
   }
 
-  /** Confirms the latest lines. Different items must be sorted first; "doesn't add up" needs `anyway`. */
+  /**
+   * Confirms the latest lines and updates the ticked prices, in one batch. Different items must be
+   * sorted first; "doesn't add up" and "billed more than arrived" need `anyway`. Each ticked price
+   * must still be one the comparison offers, from the price shown.
+   */
   async confirm(input: InvoiceConfirmRequest, actor: LinesActor) {
     const { companyId, invoiceId } = input;
-    await this.invoice(companyId, invoiceId);
+    const zone = knownZone(input.timeZone);
+    const invoice = await this.invoice(companyId, invoiceId);
+    const ticked = (changes: { productId: string; to: number }[]) =>
+      JSON.stringify(changes.map((c) => `${c.productId}:${c.to}`).sort());
     const replay = async () => {
       const done = await this.confirmation(companyId, invoiceId);
       if (!done) return null;
       if (done.operation_id !== input.operationId)
         fail('conflict', 'This invoice is already confirmed.');
-      return { ...(await this.detail(companyId, invoiceId, actor.level)), replayed: true };
+      const made = (
+        await this.db
+          .prepare(
+            `SELECT product_id,price_after FROM supplier_invoice_price_changes WHERE company_id=? AND invoice_id=?`,
+          )
+          .bind(companyId, invoiceId)
+          .all<{ product_id: string; price_after: number }>()
+      ).results.map((row) => ({ productId: row.product_id, to: row.price_after }));
+      if (ticked(made) !== ticked(input.prices))
+        fail('conflict', 'This invoice was already confirmed with other prices.');
+      return {
+        ...(await this.detail(companyId, invoiceId, actor.level, null, zone)),
+        replayed: true,
+      };
     };
     const earlier = await replay();
     if (earlier) return earlier;
     const row = await this.latest(companyId, invoiceId);
     if (!row) return fail('invalid_request', 'Save the lines first.');
     if (row.version !== input.lineVersion) fail('conflict', 'The lines changed. Check them again.');
-    const lines = this.saved(row, await this.catalog(companyId));
+    if (new Set(input.prices.map((price) => price.productId)).size !== input.prices.length)
+      fail('invalid_request', 'Each product’s price is changed once.');
+    const catalog = await this.catalog(companyId);
+    const lines = this.saved(row, catalog);
     const checks = invoiceChecks(lines);
     if (checks.differentItems > 0)
       fail('different_items', 'Match each different item, or mark it Not stock.');
+    const comparison = await this.compare(companyId, invoice, lines, catalog, zone);
     if (!checks.addsUp && !input.anyway)
       fail('doesnt_add_up', 'It doesn’t add up. Confirm anyway?');
+    if (comparison.billedMore > 0 && !input.anyway)
+      fail('billed_more', 'Billed for more than arrived. Confirm anyway?');
+    const offered = (prices: InvoicePriceChange[]) =>
+      input.prices.every((price) =>
+        prices.some(
+          (change) =>
+            change.productId === price.productId &&
+            change.from === price.from &&
+            change.to === price.to,
+        ),
+      );
+    const changed = () => fail('prices_changed', 'Prices changed since you checked. Check again.');
+    if (!offered(comparison.priceChanges)) changed();
+    const at = this.now();
     try {
       await this.db.batch([
         this.db
           .prepare(
             `INSERT INTO supplier_invoice_confirmations(company_id,invoice_id,line_version,operation_id,adds_up,
-              confirmed_by,confirmed_level,confirmed_at) VALUES(?,?,?,?,?,?,?,?)`,
+              billed_more,confirmed_by,confirmed_level,confirmed_at) VALUES(?,?,?,?,?,?,?,?,?)`,
           )
           .bind(
             companyId,
@@ -402,10 +598,37 @@ export class D1SupplierInvoiceLines {
             row.version,
             input.operationId,
             checks.addsUp ? 1 : 0,
+            comparison.billedMore,
             actor.userId,
             actor.level,
-            this.now(),
+            at,
           ),
+        // Each change is recorded first: the database refuses it unless the product still has the
+        // price shown, so the update after it never overwrites a newer price.
+        ...input.prices.flatMap((price) => [
+          this.db
+            .prepare(
+              `INSERT INTO supplier_invoice_price_changes(company_id,invoice_id,product_id,operation_id,
+                price_before,price_after,changed_by,changed_level,changed_at) VALUES(?,?,?,?,?,?,?,?,?)`,
+            )
+            .bind(
+              companyId,
+              invoiceId,
+              price.productId,
+              input.operationId,
+              price.from,
+              price.to,
+              actor.userId,
+              actor.level,
+              at,
+            ),
+          this.db
+            .prepare(
+              `UPDATE products SET data=json_set(data,'$.price',?,'$.priceKnown',json('true'))
+                WHERE owner=? AND id=? AND json_extract(data,'$.removedAt') IS NULL`,
+            )
+            .bind(price.to, companyId, price.productId),
+        ]),
         this.db
           .prepare(
             `UPDATE supplier_invoices SET status='confirmed' WHERE company_id=? AND id=? AND status='unconfirmed'`,
@@ -419,8 +642,14 @@ export class D1SupplierInvoiceLines {
         fail('conflict', 'The lines changed. Check them again.');
       const now = await this.invoices.get(companyId, invoiceId);
       if (!now || now.status === 'removed') fail('missing', 'This invoice was not found.');
+      const fresh = await this.catalog(companyId);
+      if (!offered((await this.compare(companyId, invoice, lines, fresh, zone)).priceChanges))
+        changed();
       throw error;
     }
-    return { ...(await this.detail(companyId, invoiceId, actor.level)), replayed: false };
+    return {
+      ...(await this.detail(companyId, invoiceId, actor.level, null, zone)),
+      replayed: false,
+    };
   }
 }

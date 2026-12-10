@@ -3,7 +3,8 @@
 // included (the one place Staff see prices). Managers and the owner fill them in (from the reader,
 // or typed), match each to a product or mark it "not stock", and confirm. Two flags: "Different
 // item" (not matched yet) and "Doesn't add up". A reading only fills the form; nothing is kept as
-// the lines until a person saves.
+// the lines until a person saves. R4d: managers and the owner also see "Price went up" and
+// "Billed more than arrived", and confirming lists every price that differs, ticked, to update.
 import { useEffect, useRef, useState } from 'react';
 import { Plus, ScanText, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ import {
   type InvoiceDetail,
   type InvoiceLine,
   type InvoiceLineInput,
+  type InvoicePriceChange,
+  type InvoiceProductCheck,
   type InvoiceProductChoice,
   type InvoiceReading,
   type InvoiceSummary,
@@ -71,6 +74,15 @@ function draftLine(line: InvoiceLine): DraftLine {
 function shortDay(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
+/** This device's time zone: that day's deliveries are found in it (R4d). */
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const perUnit = (cents: number, unit: string) =>
+  `${formatCents(cents)}${unit ? ` per ${unit}` : ''}`;
+const priceMove = (change: Pick<InvoicePriceChange, 'from' | 'to' | 'unit'>) =>
+  change.from === null
+    ? `New · ${perUnit(change.to, change.unit)}`
+    : `${formatCents(change.from)} → ${perUnit(change.to, change.unit)}`;
+const few = (value: number) => String(Math.round(value * 100) / 100);
 
 /** A draft line as the server takes it, or what is missing. A blank total is quantity × price. */
 function parsedLine(line: DraftLine): { line: InvoiceLineInput } | { problem: string } {
@@ -120,11 +132,67 @@ async function send<T>(body: object): Promise<T> {
   return answer;
 }
 
-/** One saved line, read-only. */
-function LineView({ line, addsUp }: { line: InvoiceLine; addsUp: boolean | null }) {
-  const different = !line.notStock && (line.productId === null || line.productRemoved);
+/** A product compared with the café's price and that day's deliveries (R4d). */
+function ProductNotes({ check }: { check: InvoiceProductCheck }) {
+  const { price, delivery } = check;
+  const unitPrice = price.kind === 'unit',
+    unitDelivery = delivery.kind === 'unit';
   return (
-    <li className="invoice-line" data-flag={different || addsUp === false || undefined}>
+    <span className="invoice-line-checks">
+      {price.kind === 'up' && (
+        <span>
+          <StatusBadge tone="warn">Price went up</StatusBadge>
+          <small>{priceMove({ ...price, unit: check.unit })}</small>
+        </span>
+      )}
+      {(price.kind === 'down' || price.kind === 'new') && (
+        <small>
+          {price.kind === 'down' ? 'Price down · ' : 'Price · '}
+          {priceMove({ ...price, unit: check.unit })}
+        </small>
+      )}
+      {price.kind === 'two_prices' && <small>Two prices for this product</small>}
+      {delivery.kind === 'checked' && delivery.more && (
+        <span>
+          <StatusBadge tone="warn">Billed more than arrived</StatusBadge>
+          <small>
+            {delivery.arrived > 0
+              ? `${few(delivery.arrived)} of ${few(delivery.billed)} arrived`
+              : 'None recorded that day'}
+          </small>
+        </span>
+      )}
+      {delivery.kind === 'not_counted' && <small>Not counted in stock</small>}
+      {(unitPrice || unitDelivery) && (
+        <small>
+          {unitPrice && unitDelivery
+            ? 'Not checked'
+            : unitPrice
+              ? 'Price not checked'
+              : 'Delivery not checked'}{' '}
+          · unit differs
+        </small>
+      )}
+    </span>
+  );
+}
+
+/** One saved line, read-only; the first line of each product carries its comparison. */
+function LineView({
+  line,
+  addsUp,
+  check,
+}: {
+  line: InvoiceLine;
+  addsUp: boolean | null;
+  check?: InvoiceProductCheck;
+}) {
+  const different = !line.notStock && (line.productId === null || line.productRemoved);
+  const flagged =
+    check &&
+    (check.price.kind === 'up' || (check.delivery.kind === 'checked' && check.delivery.more));
+  return (
+    <li className="invoice-line" data-flag={different || addsUp === false || flagged || undefined}>
       <span className="invoice-line-main">
         <strong>{line.description}</strong>
         {line.quantity !== null && (
@@ -144,6 +212,7 @@ function LineView({ line, addsUp }: { line: InvoiceLine; addsUp: boolean | null 
           )}
           {addsUp === false && <StatusBadge tone="warn">Doesn’t add up</StatusBadge>}
         </span>
+        {check && <ProductNotes check={check} />}
       </span>
       <span className="invoice-line-amount">{formatCents(line.lineTotal)}</span>
     </li>
@@ -405,7 +474,8 @@ export default function InvoiceLines({
   invoice: InvoiceSummary;
   /** Managers and the owner. */
   canEdit: boolean;
-  onChanged: (invoice: InvoiceSummary) => void;
+  /** `pricesChanged`: confirming updated product prices, so the product list reloads. */
+  onChanged: (invoice: InvoiceSummary, pricesChanged?: boolean) => void;
 }) {
   const [detail, setDetail] = useState<InvoiceDetail | null>(null),
     [loadProblem, setLoadProblem] = useState(''),
@@ -414,11 +484,12 @@ export default function InvoiceLines({
     [busy, setBusy] = useState<'' | 'read' | 'save' | 'confirm'>(''),
     [problem, setProblem] = useState<Problem | null>(null),
     [asking, setAsking] = useState<'' | 'confirm' | 'anyway'>(''),
+    [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set()),
     [reloads, setReloads] = useState(0);
   // A retried request reuses its id, so the server does it once; any change starts a new one.
   const saveOp = useRef<string | null>(null),
     readOp = useRef<string | null>(null),
-    confirmOp = useRef<{ version: number; id: string } | null>(null);
+    confirmOp = useRef<{ key: string; id: string } | null>(null);
   const setDraft = (next: Draft | null) => {
     saveOp.current = null;
     setDraftState(next);
@@ -427,7 +498,7 @@ export default function InvoiceLines({
   useEffect(() => {
     let live = true;
     fetch(
-      `/api/invoices?companyId=${encodeURIComponent(companyId)}&view=detail&invoiceId=${invoice.id}`,
+      `/api/invoices?companyId=${encodeURIComponent(companyId)}&view=detail&invoiceId=${invoice.id}&timeZone=${encodeURIComponent(timeZone())}`,
       { cache: 'no-store' },
     )
       .then(async (response) => {
@@ -460,10 +531,25 @@ export default function InvoiceLines({
   const confirmed = detail.confirmation;
   const editable = canEdit && detail.invoice.status === 'unconfirmed';
   const checks = saved ? invoiceChecks(saved) : null;
+  const comparison = detail.comparison;
+  // Each product's comparison shows on its first line.
+  const firstLine = new Map<number, InvoiceProductCheck>();
+  if (saved && comparison)
+    for (const check of comparison.products) {
+      const index = saved.lines.findIndex(
+        (line) => line.productId === check.productId && !line.notStock,
+      );
+      if (index >= 0) firstLine.set(index, check);
+    }
+  const priceChanges = comparison?.priceChanges ?? [];
+  const warnings = [
+    ...(checks && !checks.addsUp ? ['Doesn’t add up'] : []),
+    ...(comparison?.billedMore ? ['Billed more than arrived'] : []),
+  ];
 
-  function changed(next: InvoiceDetail) {
+  function changed(next: InvoiceDetail, pricesChanged = false) {
     setDetail(next);
-    onChanged(next.invoice);
+    onChanged(next.invoice, pricesChanged);
   }
   async function read() {
     setBusy('read');
@@ -532,6 +618,7 @@ export default function InvoiceLines({
         readingId: draft.readingId,
         invoiceTotal,
         lines: parsed.map((item) => (item as { line: InvoiceLineInput }).line),
+        timeZone: timeZone(),
       });
       setDraft(null);
       setReadBy(null);
@@ -547,8 +634,12 @@ export default function InvoiceLines({
     if (!saved) return;
     setBusy('confirm');
     setProblem(null);
-    if (confirmOp.current?.version !== saved.version)
-      confirmOp.current = { version: saved.version, id: crypto.randomUUID() };
+    const prices = priceChanges
+      .filter((change) => !unticked.has(change.productId))
+      .map(({ productId, from, to }) => ({ productId, from, to }));
+    // A retry reuses the id only for the same lines and the same ticked prices.
+    const key = `${saved.version}|${JSON.stringify(prices)}`;
+    if (confirmOp.current?.key !== key) confirmOp.current = { key, id: crypto.randomUUID() };
     try {
       const next = await send<InvoiceDetail>({
         companyId,
@@ -557,14 +648,23 @@ export default function InvoiceLines({
         invoiceId: invoice.id,
         lineVersion: saved.version,
         anyway,
+        prices,
+        timeZone: timeZone(),
       });
       setAsking('');
-      changed(next);
+      changed(next, prices.length > 0);
     } catch (error) {
       const failed = error as Problem;
       if (failed.code) confirmOp.current = null;
-      if (failed.code === 'doesnt_add_up') setAsking('anyway');
-      else {
+      if (failed.code === 'doesnt_add_up' || failed.code === 'billed_more') {
+        // Something changed since the lines loaded: show it fresh, then ask.
+        setAsking('anyway');
+        setReloads((n) => n + 1);
+      } else if (failed.code === 'prices_changed') {
+        setAsking('');
+        setProblem(failed);
+        setReloads((n) => n + 1);
+      } else {
         setAsking('');
         setProblem(failed);
       }
@@ -625,7 +725,12 @@ export default function InvoiceLines({
         <>
           <ul className="invoice-line-list">
             {saved.lines.map((line, index) => (
-              <LineView key={index} line={line} addsUp={checks!.lines[index].addsUp} />
+              <LineView
+                key={index}
+                line={line}
+                addsUp={checks!.lines[index].addsUp}
+                check={firstLine.get(index)}
+              />
             ))}
           </ul>
           <dl className="invoice-lines-total">
@@ -644,9 +749,22 @@ export default function InvoiceLines({
               <small>The lines don’t match the invoice total.</small>
             </p>
           )}
+          {confirmed && !!confirmed.priceChanges?.length && (
+            <div className="invoice-prices-updated">
+              <strong>Prices updated</strong>
+              <ul>
+                {confirmed.priceChanges.map((change) => (
+                  <li key={change.productId}>
+                    <span>{change.productName}</span>
+                    <small>{priceMove(change)}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="invoice-detail-note">
             {confirmed
-              ? `Confirmed by ${LEVEL[confirmed.confirmedLevel]} · ${shortDay(confirmed.confirmedAt)}${confirmed.addsUp ? '' : ' · didn’t add up'}`
+              ? `Confirmed by ${LEVEL[confirmed.confirmedLevel]} · ${shortDay(confirmed.confirmedAt)}${confirmed.addsUp ? '' : ' · didn’t add up'}${confirmed.billedMore ? ' · billed more than arrived' : ''}`
               : `Saved by ${LEVEL[saved.savedLevel]} · ${shortDay(saved.savedAt)}${saved.source === 'reader' ? ' · started from a reading' : ''}`}
           </p>
         </>
@@ -663,10 +781,33 @@ export default function InvoiceLines({
           )}
           {asking ? (
             <div className="invoice-confirm-ask" role="group" aria-label="Confirm">
+              {priceChanges.length > 0 && (
+                <fieldset className="invoice-price-changes">
+                  <legend>Update prices</legend>
+                  {priceChanges.map((change) => (
+                    <label key={change.productId}>
+                      <input
+                        type="checkbox"
+                        checked={!unticked.has(change.productId)}
+                        disabled={busy === 'confirm'}
+                        onChange={(event) => {
+                          const next = new Set(unticked);
+                          if (event.target.checked) next.delete(change.productId);
+                          else next.add(change.productId);
+                          setUnticked(next);
+                        }}
+                      />
+                      <span>{change.productName}</span>
+                      <small>{priceMove(change)}</small>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <span>
                 {asking === 'anyway' ? (
                   <>
-                    <strong>Doesn’t add up.</strong> Confirm anyway?
+                    <strong>{warnings.length ? warnings.join(' · ') : 'Check again'}.</strong>{' '}
+                    Confirm anyway?
                   </>
                 ) : (
                   <>
@@ -674,25 +815,27 @@ export default function InvoiceLines({
                   </>
                 )}
               </span>
-              <Button
-                type="button"
-                disabled={busy === 'confirm'}
-                onClick={() => void confirm(asking === 'anyway')}
-              >
-                {busy === 'confirm'
-                  ? 'Confirming…'
-                  : asking === 'anyway'
-                    ? 'Confirm anyway'
-                    : 'Confirm'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy === 'confirm'}
-                onClick={() => setAsking('')}
-              >
-                {asking === 'anyway' ? 'Keep checking' : 'Not yet'}
-              </Button>
+              <span className="invoice-confirm-buttons">
+                <Button
+                  type="button"
+                  disabled={busy === 'confirm'}
+                  onClick={() => void confirm(asking === 'anyway')}
+                >
+                  {busy === 'confirm'
+                    ? 'Confirming…'
+                    : asking === 'anyway'
+                      ? 'Confirm anyway'
+                      : 'Confirm'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy === 'confirm'}
+                  onClick={() => setAsking('')}
+                >
+                  {asking === 'anyway' ? 'Keep checking' : 'Not yet'}
+                </Button>
+              </span>
             </div>
           ) : (
             <div className="invoice-add-actions">
@@ -702,7 +845,8 @@ export default function InvoiceLines({
                   disabled={!!busy || checks!.differentItems > 0}
                   onClick={() => {
                     setProblem(null);
-                    setAsking(checks!.addsUp ? 'confirm' : 'anyway');
+                    setUnticked(new Set());
+                    setAsking(warnings.length ? 'anyway' : 'confirm');
                   }}
                 >
                   Confirm invoice

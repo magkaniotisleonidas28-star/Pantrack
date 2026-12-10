@@ -522,7 +522,7 @@ function InvoiceDetail({
   /** Managers and the owner: remove, fill in lines and confirm. */
   canRemove: boolean;
   onRemoved: () => void;
-  onChanged: (invoice: InvoiceSummary) => void;
+  onChanged: (invoice: InvoiceSummary, pricesChanged?: boolean) => void;
 }) {
   const [confirming, setConfirming] = useState(false),
     [busy, setBusy] = useState(false),
@@ -639,8 +639,11 @@ export default function SupplierInvoices({
   companyId: string;
   role: string;
   tablet?: boolean;
-  /** An invoice was added, confirmed or removed (the menu count and Home's To do). */
-  onChanged?: () => void;
+  /**
+   * An invoice was added, confirmed or removed (the menu count and Home's To do);
+   * `pricesChanged` when confirming updated product prices (R4d).
+   */
+  onChanged?: (change?: { pricesChanged: boolean }) => void;
 }) {
   const canRemove = role === 'owner' || role === 'manager';
   const [list, setList] = useState<InvoiceList | null>(null),
@@ -704,7 +707,7 @@ export default function SupplierInvoices({
     );
     onChanged?.();
   }
-  function updated(invoice: InvoiceSummary) {
+  function updated(invoice: InvoiceSummary, pricesChanged = false) {
     setList((current) =>
       current
         ? {
@@ -713,7 +716,7 @@ export default function SupplierInvoices({
           }
         : current,
     );
-    onChanged?.();
+    onChanged?.({ pricesChanged });
   }
 
   const days: [string, InvoiceSummary[]][] = [];
