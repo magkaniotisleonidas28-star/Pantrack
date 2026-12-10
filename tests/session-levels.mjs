@@ -310,7 +310,9 @@ const ACTIONS = {
   'run-out': ['report', 'confirm'],
   'count-review': ['keep', 'undo'],
   'menu-prices': ['set'],
-  invoices: ['add', 'remove'],
+  // Invoices are off here (no private storage), so every answer is refused before any price;
+  // their one Staff price exception (decision 0017) is tested in supplier-invoice-lines.mjs.
+  invoices: ['add', 'remove', 'lines', 'read', 'confirm'],
   automation: ['run', 'pause', 'save'],
   purchasing: ['create', 'approve_over_cap', 'hold_note'],
   companies: ['rename'],

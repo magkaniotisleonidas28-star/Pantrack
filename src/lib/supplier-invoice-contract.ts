@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-// R4b (decision 0017): what an invoice upload may hold. Shared by the screen and the server, so
-// both refuse the same things. Answers carry no money fields: prices exist only in the page files.
+// R4b and R4c (decision 0017): what an invoice upload and its lines may hold. Shared by the
+// screen and the server, so both refuse and flag the same things. Invoices are the one place
+// Staff see prices (decision 0017, 3): their lines and totals, never the catalog's prices.
 
 /** Longest side of an invoice photo: small print stays readable (waste photos use 1568). */
 export const INVOICE_PHOTO_MAX_SIDE = 2400;
@@ -33,6 +34,8 @@ export type InvoiceSummary = {
   status: 'unconfirmed' | 'confirmed' | 'removed';
   addedAt: string;
   addedLevel: InvoiceLevel;
+  /** The invoice total in cents from the latest saved lines; null before lines are saved (R4c). */
+  invoiceTotal: number | null;
 };
 export type InvoiceList = {
   invoices: InvoiceSummary[];
@@ -158,4 +161,197 @@ export function jpegWithoutMetadata(bytes: Uint8Array): Uint8Array | null {
     at += 2 + length;
   }
   return null;
+}
+
+// --- R4c: lines, readings and confirming.
+
+/** Lines on one invoice. */
+export const INVOICE_MAX_LINES = 60;
+export const INVOICE_LINE_TEXT_MAX = 200;
+export const INVOICE_UNIT_MAX = 30;
+/** The largest amount on a line or invoice, in cents ($1,000,000). */
+export const INVOICE_MONEY_MAX = 100_000_000;
+export const INVOICE_QUANTITY_MAX = 100_000;
+/** A line "adds up" when quantity × price is within a cent of its total (suppliers round differently). */
+export const INVOICE_LINE_TOLERANCE = 1;
+
+/**
+ * One line as a person saves it. Money is in whole cents. A line is matched to one of the café's
+ * products, marked "not stock" (a fee, tax or deposit), or neither yet (a different item).
+ */
+export type InvoiceLineInput = {
+  description: string;
+  quantity: number | null;
+  unit: string | null;
+  unitPrice: number | null;
+  lineTotal: number;
+  productId: string | null;
+  notStock: boolean;
+};
+/** A saved or read line: the product's name as it was, and whether it has since been removed. */
+export type InvoiceLine = InvoiceLineInput & {
+  productName: string | null;
+  productRemoved?: boolean;
+};
+export type InvoiceLines = { invoiceTotal: number; lines: InvoiceLine[] };
+export type SavedInvoiceLines = InvoiceLines & {
+  version: number;
+  source: 'typed' | 'reader';
+  savedAt: string;
+  savedLevel: 'manager' | 'owner';
+};
+export type InvoiceReading = InvoiceLines & { readingId: string; reader: string };
+export type InvoiceConfirmation = {
+  lineVersion: number;
+  addsUp: boolean;
+  confirmedAt: string;
+  confirmedLevel: 'manager' | 'owner';
+};
+/** A product a line can be matched to: names only, never the catalog's price. */
+export type InvoiceProductChoice = { id: string; name: string; unit: string; supplier: string };
+export type InvoiceDetail = {
+  invoice: InvoiceSummary;
+  lines: SavedInvoiceLines | null;
+  confirmation: InvoiceConfirmation | null;
+  /** For managers and the owner: the café's products to match lines to. */
+  products?: InvoiceProductChoice[];
+  /** Whether a reader can fill in the lines (the local fake for now; R4e adds the real one). */
+  canRead?: boolean;
+};
+
+const cents = z.number().int().min(-INVOICE_MONEY_MAX).max(INVOICE_MONEY_MAX);
+const quantity = z
+  .number()
+  .positive()
+  .max(INVOICE_QUANTITY_MAX)
+  .refine(
+    (value) => Math.abs(Math.round(value * 1000) - value * 1000) < 1e-6,
+    'At most 3 decimals',
+  );
+const lineInput = z
+  .object({
+    description: z.string().trim().min(1).max(INVOICE_LINE_TEXT_MAX),
+    quantity: quantity.nullable(),
+    unit: z.string().trim().max(INVOICE_UNIT_MAX).nullable(),
+    unitPrice: cents.nullable(),
+    lineTotal: cents,
+    productId: z.string().min(1).max(200).nullable(),
+    notStock: z.boolean(),
+  })
+  .strict();
+export const invoiceLinesRequest = z
+  .object({
+    companyId: z.string().min(1).max(200),
+    action: z.literal('lines'),
+    operationId: z.string().uuid(),
+    invoiceId: z.string().uuid(),
+    /** The version these lines replace (0 for the first save), so two people can't overwrite each other. */
+    baseVersion: z.number().int().min(0).max(10_000),
+    readingId: z.string().uuid().nullable(),
+    invoiceTotal: cents,
+    lines: z.array(lineInput).min(1).max(INVOICE_MAX_LINES),
+  })
+  .strict();
+export const invoiceReadRequest = z
+  .object({
+    companyId: z.string().min(1).max(200),
+    action: z.literal('read'),
+    operationId: z.string().uuid(),
+    invoiceId: z.string().uuid(),
+  })
+  .strict();
+export const invoiceConfirmRequest = z
+  .object({
+    companyId: z.string().min(1).max(200),
+    action: z.literal('confirm'),
+    operationId: z.string().uuid(),
+    invoiceId: z.string().uuid(),
+    lineVersion: z.number().int().min(1).max(10_000),
+    /** Confirm even though it doesn't add up (decision 0017: the person decides). */
+    anyway: z.boolean(),
+  })
+  .strict();
+export type InvoiceLinesRequest = z.infer<typeof invoiceLinesRequest>;
+export type InvoiceConfirmRequest = z.infer<typeof invoiceConfirmRequest>;
+
+/** Halves round away from zero, as on a till. */
+function roundHalfAway(value: number) {
+  return Math.sign(value) * Math.round(Math.abs(value));
+}
+
+/** Quantity × unit price in whole cents, worked out in thousandths so 2.5 × $3.99 is exact. */
+export function lineAmount(quantity: number, unitPrice: number) {
+  return roundHalfAway((Math.round(quantity * 1000) * unitPrice) / 1000);
+}
+
+export type LineCheck = {
+  /** Null when the line has no quantity or no price to check. */
+  addsUp: boolean | null;
+  /** Quantity × price, when both are there. */
+  expected: number | null;
+  /** Not matched to a product (or its product was removed), and not marked "not stock". */
+  different: boolean;
+};
+export type InvoiceChecks = {
+  lines: LineCheck[];
+  linesTotal: number;
+  /** The lines add up to the invoice total, to the cent. */
+  totalAddsUp: boolean;
+  /** Every checkable line and the total add up. */
+  addsUp: boolean;
+  differentItems: number;
+};
+
+/** The two flags R4c shows: "Doesn't add up" and "Different item". */
+export function invoiceChecks(data: {
+  invoiceTotal: number;
+  lines: (InvoiceLineInput & { productRemoved?: boolean })[];
+}): InvoiceChecks {
+  const lines = data.lines.map((line): LineCheck => {
+    const expected =
+      line.quantity !== null && line.unitPrice !== null
+        ? lineAmount(line.quantity, line.unitPrice)
+        : null;
+    return {
+      expected,
+      addsUp:
+        expected === null ? null : Math.abs(expected - line.lineTotal) <= INVOICE_LINE_TOLERANCE,
+      different: !line.notStock && (line.productId === null || line.productRemoved === true),
+    };
+  });
+  const linesTotal = data.lines.reduce((sum, line) => sum + line.lineTotal, 0);
+  const totalAddsUp = linesTotal === data.invoiceTotal;
+  return {
+    lines,
+    linesTotal,
+    totalAddsUp,
+    addsUp: totalAddsUp && lines.every((line) => line.addsUp !== false),
+    differentItems: lines.filter((line) => line.different).length,
+  };
+}
+
+/** "$1,234.50" from cents. */
+export function formatCents(value: number) {
+  const sign = value < 0 ? '−' : '';
+  const abs = Math.abs(value);
+  return `${sign}$${Math.floor(abs / 100).toLocaleString('en-US')}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** Cents from what a person typed ("12", "12.5", "$1,234.50", "-3.00"); null when it isn't money. */
+export function parseCents(text: string): number | null {
+  const clean = text.replace(/[\s$,]/g, '').replace(/^−/, '-');
+  if (!/^-?(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(clean)) return null;
+  const negative = clean.startsWith('-');
+  const [whole, fraction = ''] = clean.replace('-', '').split('.');
+  const value = Number(whole || '0') * 100 + Number((fraction + '00').slice(0, 2));
+  if (!Number.isSafeInteger(value) || value > INVOICE_MONEY_MAX) return null;
+  return negative ? -value : value;
+}
+
+/** A quantity from what a person typed: more than 0, at most 3 decimals; null otherwise. */
+export function parseQuantity(text: string): number | null {
+  const clean = text.replace(/[\s,]/g, '');
+  if (!/^(\d+(\.\d{0,3})?|\.\d{1,3})$/.test(clean)) return null;
+  const value = Number(clean);
+  return value > 0 && value <= INVOICE_QUANTITY_MAX ? value : null;
 }

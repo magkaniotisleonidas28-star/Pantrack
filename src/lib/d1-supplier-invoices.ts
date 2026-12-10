@@ -24,7 +24,16 @@ import {
 // same upload again returns the same invoice.
 
 export type InvoiceErrorCode =
-  'invalid_request' | 'too_large' | 'conflict' | 'missing' | 'storage_unavailable';
+  | 'invalid_request'
+  | 'too_large'
+  | 'conflict'
+  | 'missing'
+  | 'storage_unavailable'
+  // R4c: confirming and reading.
+  | 'different_items'
+  | 'doesnt_add_up'
+  | 'reader_unavailable'
+  | 'reader_failed';
 export class InvoiceError extends Error {
   constructor(
     public readonly code: InvoiceErrorCode,
@@ -51,6 +60,7 @@ type InvoiceRow = {
   added_at: string;
   added_level: InvoiceLevel;
   files_removed_at: string | null;
+  invoice_total: number | null;
 };
 type FileRow = {
   invoice_id: string;
@@ -60,8 +70,11 @@ type FileRow = {
   byte_size: number;
   object_key: string;
 };
-const INVOICE_COLUMNS =
-  'id,supplier_name,delivered_on,keep_until,file_kind,fingerprint,status,added_at,added_level,files_removed_at';
+// The invoice total comes from the latest saved lines (R4c), when there are any.
+const INVOICE_COLUMNS = `id,supplier_name,delivered_on,keep_until,file_kind,fingerprint,status,added_at,added_level,files_removed_at,
+  (SELECT json_extract(v.data_json,'$.invoiceTotal') FROM supplier_invoice_line_versions v
+    WHERE v.company_id=supplier_invoices.company_id AND v.invoice_id=supplier_invoices.id
+    ORDER BY v.version DESC LIMIT 1) AS invoice_total`;
 
 function decode(data: string): Uint8Array {
   let binary: string;
@@ -94,6 +107,7 @@ function summary(row: InvoiceRow, files: FileRow[]): InvoiceSummary {
     status: row.status,
     addedAt: row.added_at,
     addedLevel: row.added_level,
+    invoiceTotal: typeof row.invoice_total === 'number' ? row.invoice_total : null,
   };
 }
 
@@ -127,9 +141,21 @@ export class D1SupplierInvoices {
         .all<FileRow>()
     ).results;
   }
-  private async read(companyId: string, invoiceId: string) {
+  /** One invoice of the café, or null. */
+  async get(companyId: string, invoiceId: string): Promise<InvoiceSummary | null> {
     const row = await this.row(companyId, invoiceId);
     return row ? summary(row, await this.files(companyId, [row.id])) : null;
+  }
+
+  /** How many invoices wait for a manager or the owner to check and confirm (R4c). */
+  async toCheck(companyId: string): Promise<number> {
+    const row = await this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM supplier_invoices WHERE company_id=? AND status='unconfirmed'`,
+      )
+      .bind(companyId)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
   }
 
   /** The café's invoices, newest delivery first, with the supplier names to choose from. */
@@ -221,7 +247,7 @@ export class D1SupplierInvoices {
       if (!row) return null;
       if (row.fingerprint !== fingerprint)
         fail('conflict', 'This upload was already used for another invoice. Start again.');
-      return { invoice: (await this.read(input.companyId, row.id))!, replayed: true };
+      return { invoice: (await this.get(input.companyId, row.id))!, replayed: true };
     };
     const earlier = await replay();
     if (earlier) return earlier;
@@ -290,7 +316,7 @@ export class D1SupplierInvoices {
       if (raced) return raced;
       throw error;
     }
-    return { invoice: (await this.read(input.companyId, input.operationId))!, replayed: false };
+    return { invoice: (await this.get(input.companyId, input.operationId))!, replayed: false };
   }
 
   /** One page's file, for the café it belongs to. Removed invoices have no pages to open. */

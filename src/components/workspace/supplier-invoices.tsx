@@ -1,9 +1,9 @@
 'use client';
-// Supplier invoices (R4b, decision 0017). One screen for the menu's Invoices page and the Staff
-// tablet's Invoices tile: a big "Add invoice" button, then the café's invoices by delivery day.
-// Every level adds and opens them; managers and the owner can remove one added by mistake.
+// Supplier invoices (R4b and R4c, decision 0017). One screen for the menu's Invoices page and the
+// Staff tablet's Invoices tile: a big "Add invoice" button, then the café's invoices by delivery
+// day. Every level adds and opens them and sees their lines (the one place Staff see prices);
+// managers and the owner fill in the lines, confirm, and remove one added by mistake.
 // Photos are prepared on this device first (resized and re-saved, which drops location data).
-// No prices are sent with the list: they exist only in the pages themselves.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   Camera,
@@ -19,8 +19,11 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { preparePhoto } from '@/lib/photo-prepare';
+import InvoiceLines from './invoice-lines';
 import {
+  formatCents,
   INVOICE_DAYS_BACK,
   INVOICE_MAX_PHOTOS,
   INVOICE_PDF_MAX_BYTES,
@@ -70,9 +73,14 @@ function base64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-/** Whether invoices are switched on for this café (they need private storage). */
-export function useInvoicesReady(companyId: string) {
-  const [ready, setReady] = useState<boolean | null>(null);
+export type InvoiceStatus = { ready: boolean | null; toCheck: number };
+
+/**
+ * Whether invoices are switched on for this café (they need private storage), and how many wait
+ * to be checked (R4c). Asked again whenever `refresh` changes.
+ */
+export function useInvoiceStatus(companyId: string, refresh: unknown = 0): InvoiceStatus {
+  const [status, setStatus] = useState<InvoiceStatus>({ ready: null, toCheck: 0 });
   useEffect(() => {
     let live = true;
     // The answer is read to the end: a reply left unread keeps the request open in the browser.
@@ -80,18 +88,28 @@ export function useInvoicesReady(companyId: string) {
       cache: 'no-store',
     })
       .then(async (response) => {
-        const body = (await response.json().catch(() => null)) as { ready?: boolean } | null;
-        return response.ok && body?.ready === true;
+        const body = (await response.json().catch(() => null)) as {
+          ready?: boolean;
+          toCheck?: number;
+        } | null;
+        return response.ok && body?.ready === true
+          ? { ready: true, toCheck: typeof body.toCheck === 'number' ? body.toCheck : 0 }
+          : { ready: false, toCheck: 0 };
       })
       .then(
-        (ready) => live && setReady(ready),
-        () => live && setReady(false),
+        (next) => live && setStatus(next),
+        () => live && setStatus({ ready: false, toCheck: 0 }),
       );
     return () => {
       live = false;
     };
-  }, [companyId]);
-  return ready;
+  }, [companyId, refresh]);
+  return status;
+}
+
+/** Whether invoices are switched on for this café. */
+export function useInvoicesReady(companyId: string) {
+  return useInvoiceStatus(companyId).ready;
 }
 
 type Photo = { data: string; bytes: number; url: string };
@@ -497,11 +515,14 @@ function InvoiceDetail({
   invoice,
   canRemove,
   onRemoved,
+  onChanged,
 }: {
   companyId: string;
   invoice: InvoiceSummary;
+  /** Managers and the owner: remove, fill in lines and confirm. */
   canRemove: boolean;
   onRemoved: () => void;
+  onChanged: (invoice: InvoiceSummary) => void;
 }) {
   const [confirming, setConfirming] = useState(false),
     [busy, setBusy] = useState(false),
@@ -560,6 +581,12 @@ function InvoiceDetail({
           onClose={() => setViewing(null)}
         />
       )}
+      <InvoiceLines
+        companyId={companyId}
+        invoice={invoice}
+        canEdit={canRemove}
+        onChanged={onChanged}
+      />
       <p className="invoice-detail-note">
         Added by {LEVEL[invoice.addedLevel]} · kept until {invoice.keepUntil.slice(0, 4)}
       </p>
@@ -607,10 +634,13 @@ export default function SupplierInvoices({
   companyId,
   role,
   tablet = false,
+  onChanged,
 }: {
   companyId: string;
   role: string;
   tablet?: boolean;
+  /** An invoice was added, confirmed or removed (the menu count and Home's To do). */
+  onChanged?: () => void;
 }) {
   const canRemove = role === 'owner' || role === 'manager';
   const [list, setList] = useState<InvoiceList | null>(null),
@@ -664,6 +694,7 @@ export default function SupplierInvoices({
     setAdding(false);
     setNotice(`Invoice saved · ${invoice.supplier}`);
     load().then(setList, () => {});
+    onChanged?.();
   }
   function removed(id: string) {
     setOpen(null);
@@ -671,6 +702,18 @@ export default function SupplierInvoices({
     setList((current) =>
       current ? { ...current, invoices: current.invoices.filter((i) => i.id !== id) } : current,
     );
+    onChanged?.();
+  }
+  function updated(invoice: InvoiceSummary) {
+    setList((current) =>
+      current
+        ? {
+            ...current,
+            invoices: current.invoices.map((i) => (i.id === invoice.id ? invoice : i)),
+          }
+        : current,
+    );
+    onChanged?.();
   }
 
   const days: [string, InvoiceSummary[]][] = [];
@@ -756,6 +799,16 @@ export default function SupplierInvoices({
                         : `${invoice.pages.length} page${invoice.pages.length === 1 ? '' : 's'}`}
                     </small>
                   </span>
+                  <span className="invoice-row-side">
+                    {invoice.invoiceTotal !== null && (
+                      <strong>{formatCents(invoice.invoiceTotal)}</strong>
+                    )}
+                    {invoice.status === 'confirmed' ? (
+                      <StatusBadge tone="good">Confirmed</StatusBadge>
+                    ) : (
+                      canRemove && <StatusBadge tone="warn">To check</StatusBadge>
+                    )}
+                  </span>
                   <ChevronDown size={18} className="invoice-row-chevron" aria-hidden="true" />
                 </button>
                 {open === invoice.id && (
@@ -764,6 +817,7 @@ export default function SupplierInvoices({
                     invoice={invoice}
                     canRemove={canRemove}
                     onRemoved={() => removed(invoice.id)}
+                    onChanged={updated}
                   />
                 )}
               </li>
