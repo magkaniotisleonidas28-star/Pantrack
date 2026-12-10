@@ -196,7 +196,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
 {tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
-{tab==='invoices'&&invoicesReady&&<SupplierInvoices key={`invoices-${companyId}`} companyId={companyId} role={role} onChanged={()=>setInvoiceRefresh(n=>n+1)}/>}
+{tab==='invoices'&&invoicesReady&&<SupplierInvoices key={`invoices-${companyId}`} companyId={companyId} role={role} onChanged={change=>{setInvoiceRefresh(n=>n+1);if(change?.pricesChanged)void reloadCatalog().catch(()=>{});}}/>}
 {role==='owner'&&inventoryMode==='exact'&&tab==='stock-summary'&&<StockSummaryPage key={companyId} companyId={companyId}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} invoicesToCheck={invoicesReady?invoicesToCheck:0} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}

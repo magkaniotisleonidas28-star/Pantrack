@@ -451,8 +451,76 @@
   border-radius: 10px;
   background: var(--accent);
 }
-.invoice-confirm-ask span {
+.invoice-confirm-ask > span:not(.invoice-confirm-buttons) {
   flex-basis: 100%;
+}
+.invoice-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+/* Comparing with prices and deliveries (R4d) */
+.invoice-line-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.invoice-line-checks > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.invoice-price-changes {
+  flex-basis: 100%;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.invoice-price-changes legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+.invoice-price-changes label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.invoice-price-changes input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+.invoice-price-changes small,
+.invoice-prices-updated small {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.invoice-prices-updated {
+  display: grid;
+  gap: 4px;
+}
+.invoice-prices-updated ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invoice-prices-updated li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
 }
 
 /* Filling in lines */
@@ -568,6 +636,12 @@
 @media (max-width: 560px) {
   .invoice-edit-line {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .invoice-price-changes label {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .invoice-price-changes label small {
+    grid-column: 2;
   }
   .invoice-row-side {
     flex-direction: column;

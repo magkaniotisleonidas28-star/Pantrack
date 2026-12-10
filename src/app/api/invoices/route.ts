@@ -16,9 +16,10 @@ import {
   invoiceRemoveRequest,
 } from '@/lib/supplier-invoice-contract';
 
-// R4b and R4c (decision 0017): supplier invoices. Every level adds and views them, lines and
+// R4b, R4c and R4d (decision 0017): supplier invoices. Every level adds and views them, lines and
 // prices included (the one place Staff see prices); managers and the owner remove an unconfirmed
-// one, save its lines, ask the reader and confirm (permissions in withCompanyRoute). Off unless
+// one, save its lines, ask the reader, compare it with prices and deliveries, and confirm, which
+// updates the ticked prices (permissions in withCompanyRoute). Off unless
 // PANTRACK_INVOICES is "enabled" and private storage (INVOICE_FILES) is bound, so the hosted site
 // is unchanged until the owner has a private storage area set up.
 
@@ -55,6 +56,8 @@ function failure(error: unknown) {
           doesnt_add_up: 409,
           reader_unavailable: 503,
           reader_failed: 503,
+          billed_more: 409,
+          prices_changed: 409,
         }[error.code],
       },
     );
@@ -92,7 +95,10 @@ async function handleGET(req: Request) {
     if (invoiceId && params.get('view') === 'detail') {
       const id = z.string().uuid().parse(invoiceId);
       const { level } = await actor(companyId);
-      return Response.json(await lines().detail(companyId, id, level, reader()));
+      // The device's time zone finds that day's deliveries (R4d).
+      return Response.json(
+        await lines().detail(companyId, id, level, reader(), params.get('timeZone')),
+      );
     }
     if (invoiceId) {
       const id = z.string().uuid().parse(invoiceId);

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
-// R4b and R4c (decision 0017): what an invoice upload and its lines may hold. Shared by the
-// screen and the server, so both refuse and flag the same things. Invoices are the one place
-// Staff see prices (decision 0017, 3): their lines and totals, never the catalog's prices.
+// R4b, R4c and R4d (decision 0017): what an invoice upload and its lines may hold, and how they
+// compare with the café's prices and deliveries. Shared by the screen and the server, so both
+// refuse and flag the same things. Invoices are the one place Staff see prices (decision 0017,
+// 3): their lines and totals, never the catalog's prices (so no comparison for Staff).
 
 /** Longest side of an invoice photo: small print stays readable (waste photos use 1568). */
 export const INVOICE_PHOTO_MAX_SIDE = 2400;
@@ -80,7 +81,7 @@ export function calendarDay(value: unknown): string | null {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : value;
 }
 
-function shiftDays(value: string, days: number) {
+export function shiftDays(value: string, days: number) {
   const date = new Date(value + 'T00:00:00.000Z');
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
@@ -204,8 +205,12 @@ export type InvoiceReading = InvoiceLines & { readingId: string; reader: string 
 export type InvoiceConfirmation = {
   lineVersion: number;
   addsUp: boolean;
+  /** Products billed for more than arrived when it was confirmed; null before R4d. */
+  billedMore: number | null;
   confirmedAt: string;
   confirmedLevel: 'manager' | 'owner';
+  /** For managers and the owner: the prices confirming changed. */
+  priceChanges?: InvoicePriceChange[];
 };
 /** A product a line can be matched to: names only, never the catalog's price. */
 export type InvoiceProductChoice = { id: string; name: string; unit: string; supplier: string };
@@ -217,6 +222,54 @@ export type InvoiceDetail = {
   products?: InvoiceProductChoice[];
   /** Whether a reader can fill in the lines (the local fake for now; R4e adds the real one). */
   canRead?: boolean;
+  /** For managers and the owner, before confirming: the lines against prices and deliveries. */
+  comparison?: InvoiceComparison;
+};
+
+// --- R4d: comparing with the café's prices and that day's deliveries.
+
+/** The highest price a product can have, in cents (the product save's limit). */
+export const PRODUCT_PRICE_MAX = 10_000_000;
+
+/** A price confirming offers to change, per the product's buying unit ("per case"). */
+export type InvoicePriceChange = {
+  productId: string;
+  productName: string;
+  /** The product's buying unit. */
+  unit: string;
+  /** The café's price before; null when it had none. */
+  from: number | null;
+  to: number;
+};
+/**
+ * The invoice's price for one product, per its buying unit. `unit`: a line's unit can't be turned
+ * into the buying unit; `two_prices`: its lines disagree; `none`: no price to compare.
+ */
+export type InvoicePriceCheck =
+  | { kind: 'same' | 'up' | 'down' | 'new'; from: number | null; to: number }
+  | { kind: 'unit' | 'two_prices' | 'none' };
+/**
+ * What was billed against what arrived that day, in the first line's unit. `not_counted`: the
+ * product isn't counted in stock, so it isn't checked (owner, 2026-12-10); `unit`: a line's unit
+ * can't be turned into stock.
+ */
+export type InvoiceDeliveryCheck =
+  | { kind: 'checked'; billed: number; arrived: number; more: boolean }
+  | { kind: 'not_counted' | 'unit' };
+export type InvoiceProductCheck = {
+  productId: string;
+  productName: string;
+  unit: string;
+  price: InvoicePriceCheck;
+  delivery: InvoiceDeliveryCheck;
+};
+export type InvoiceComparison = {
+  /** One per matched product, in the order the lines first name them. */
+  products: InvoiceProductCheck[];
+  /** Every price that differs, all offered ticked (decision 0017, 6). */
+  priceChanges: InvoicePriceChange[];
+  pricesUp: number;
+  billedMore: number;
 };
 
 const cents = z.number().int().min(-INVOICE_MONEY_MAX).max(INVOICE_MONEY_MAX);
@@ -250,6 +303,8 @@ export const invoiceLinesRequest = z
     readingId: z.string().uuid().nullable(),
     invoiceTotal: cents,
     lines: z.array(lineInput).min(1).max(INVOICE_MAX_LINES),
+    /** The café's time zone (the device's), for the comparison sent back (R4d). */
+    timeZone: z.string().min(1).max(64).default('UTC'),
   })
   .strict();
 export const invoiceReadRequest = z
@@ -267,8 +322,23 @@ export const invoiceConfirmRequest = z
     operationId: z.string().uuid(),
     invoiceId: z.string().uuid(),
     lineVersion: z.number().int().min(1).max(10_000),
-    /** Confirm even though it doesn't add up (decision 0017: the person decides). */
+    /** Confirm even though it doesn't add up or was billed for more than arrived. */
     anyway: z.boolean(),
+    /** The ticked price changes, as they were shown; any change since is refused. */
+    prices: z
+      .array(
+        z
+          .object({
+            productId: z.string().min(1).max(200),
+            from: z.number().int().min(0).max(PRODUCT_PRICE_MAX).nullable(),
+            to: z.number().int().min(1).max(PRODUCT_PRICE_MAX),
+          })
+          .strict(),
+      )
+      .max(INVOICE_MAX_LINES)
+      .default([]),
+    /** The café's time zone (the device's), to find that day's deliveries. */
+    timeZone: z.string().min(1).max(64).default('UTC'),
   })
   .strict();
 export type InvoiceLinesRequest = z.infer<typeof invoiceLinesRequest>;

@@ -33,7 +33,10 @@ export type InvoiceErrorCode =
   | 'different_items'
   | 'doesnt_add_up'
   | 'reader_unavailable'
-  | 'reader_failed';
+  | 'reader_failed'
+  // R4d: billed for more than arrived (needs "anyway"); a ticked price no longer matches.
+  | 'billed_more'
+  | 'prices_changed';
 export class InvoiceError extends Error {
   constructor(
     public readonly code: InvoiceErrorCode,

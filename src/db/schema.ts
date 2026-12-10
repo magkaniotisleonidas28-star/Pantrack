@@ -1645,9 +1645,34 @@ export const supplierInvoiceConfirmations = sqliteTable('supplier_invoice_confir
   confirmedBy: text('confirmed_by').notNull(),
   confirmedLevel: text('confirmed_level').notNull(),
   confirmedAt: text('confirmed_at').notNull(),
+  // R4d: products billed for more than arrived that day when confirmed; null before R4d.
+  billedMore: integer('billed_more'),
 }, t => [
   primaryKey({columns: [t.companyId, t.invoiceId]}),
   foreignKey({columns: [t.companyId, t.invoiceId, t.lineVersion], foreignColumns: [supplierInvoiceLineVersions.companyId, supplierInvoiceLineVersions.invoiceId, supplierInvoiceLineVersions.version]}),
   check('supplier_invoice_confirm_adds_up', sql`${t.addsUp} IN (0,1)`),
   check('supplier_invoice_confirm_level', sql`${t.confirmedLevel} IN ('manager','owner')`),
+]);
+
+// R4d (decision 0017): each price a confirmed invoice changed, kept as written. Written in the
+// confirm's own batch, before the product's price, and only while it still has the price shown.
+export const supplierInvoicePriceChanges = sqliteTable('supplier_invoice_price_changes', {
+  companyId: text('company_id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  productId: text('product_id').notNull(),
+  operationId: text('operation_id').notNull(),
+  priceBefore: integer('price_before'),
+  priceAfter: integer('price_after').notNull(),
+  changedBy: text('changed_by').notNull(),
+  changedLevel: text('changed_level').notNull(),
+  changedAt: text('changed_at').notNull(),
+}, t => [
+  primaryKey({columns: [t.companyId, t.invoiceId, t.productId]}),
+  foreignKey({columns: [t.companyId, t.invoiceId], foreignColumns: [supplierInvoiceConfirmations.companyId, supplierInvoiceConfirmations.invoiceId]}),
+  foreignKey({columns: [t.companyId, t.productId], foreignColumns: [products.owner, products.id]}),
+  index('supplier_invoice_price_changes_product').on(t.companyId, t.productId, t.changedAt),
+  check('supplier_invoice_price_after', sql`${t.priceAfter} BETWEEN 1 AND 10000000`),
+  check('supplier_invoice_price_before', sql`${t.priceBefore} IS NULL OR ${t.priceBefore} BETWEEN 0 AND 10000000`),
+  check('supplier_invoice_price_differs', sql`${t.priceBefore} IS NULL OR ${t.priceBefore} <> ${t.priceAfter}`),
+  check('supplier_invoice_price_level', sql`${t.changedLevel} IN ('manager','owner')`),
 ]);

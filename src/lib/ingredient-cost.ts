@@ -20,7 +20,9 @@ const PACK_UNITS: Array<[RegExp, CuratedUnitId]> = [
   [/^(kg|kilos?|kilograms?)$/, 'kg'],
   [/^(g|grams?)$/, 'g'],
 ];
-const unitOf = (word: string) => PACK_UNITS.find(([pattern]) => pattern.test(word.trim()))?.[1];
+/** A measure from a word on a pack or invoice ("gal", "lb", "fl oz"), or undefined. */
+export const unitOf = (word: string) =>
+  PACK_UNITS.find(([pattern]) => pattern.test(word.trim()))?.[1];
 
 export type PackText = {
   /** Items in one order unit: 4 in "4 × 1 gallon", 1 in "5 lb bag". */
