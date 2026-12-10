@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-09 for adding and viewing supplier invoices.
+Updated: 2026-12-10 for checking and confirming supplier invoices.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,17 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Checking and confirming invoices (2026-12-10).** An opened invoice now shows
+its lines and prices. Managers and you fill them in by pressing **Read lines**
+(for now a pretend reader on the test computer; the real one comes later and
+stays off until you turn it on) or by typing, and match each line to a product,
+or mark it **Not stock** for fees and tax. Pantrack points out a **Different
+item** (sort it before confirming) and when it **Doesn't add up** (you can
+confirm anyway). Staff see the lines but can't change them. Home shows **Check
+2 invoices** when some are waiting
+([record](R4C_INVOICE_LINES_LOCAL_EVIDENCE_20261210.md)). Next: comparing with
+what was delivered and updating your prices when you confirm.
 
 **Adding and viewing invoices (2026-12-09).** There is now an **Invoices**
 page in the menu, and an **Invoices** tile on the Staff tablet with a big **Add

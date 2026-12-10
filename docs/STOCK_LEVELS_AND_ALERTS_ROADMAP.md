@@ -146,3 +146,14 @@ unconfirmed invoice added by mistake. Files are kept in private storage, which
 exists only locally for now: invoices stay off on hosted sites until the owner
 authorizes a private storage area (`PANTRACK_INVOICES` and an `INVOICE_FILES`
 bucket). Migration 0066. Next: R4c, lines and confirming with a fake reader.
+
+R4c is built and owner-approved on a local preview (2026-12-10,
+[evidence](R4C_INVOICE_LINES_LOCAL_EVIDENCE_20261210.md)): each invoice's lines
+(item, quantity, unit, price, line total) and invoice total, filled in by the
+local test reader (`PANTRACK_INVOICE_READER=fake`) or typed by a manager or the
+owner, matched to the café's own products or marked **Not stock**; the
+**Different item** and **Doesn't add up** flags; confirming by managers and the
+owner (different items first; "Confirm anyway?" when it doesn't add up). Staff
+see the lines and prices, read-only. Waiting invoices show as **Check N
+invoices** on Home and a count next to **Invoices**. Migration 0067. Next: R4d,
+comparing with deliveries and updating costs on the confirm step.

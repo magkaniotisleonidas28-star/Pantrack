@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-09 for adding and viewing supplier invoices (R4b)
+Updated: 2026-12-10 for supplier invoice lines and confirming (R4c)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,21 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4c: lines and confirming — 2026-12-10
+
+Each invoice now has lines (item, quantity, unit, price, line total) and an
+invoice total. Managers and the owner fill them in with **Read lines** (only a
+local test reader exists, `PANTRACK_INVOICE_READER=fake`; a reading never saves
+by itself) or by typing, match each line to one of the café's own products or
+mark it **Not stock**, and confirm. Flags: **Different item** (must be sorted
+before confirming) and **Doesn't add up** (can be confirmed anyway, which is
+recorded). Every save is a kept version; retries and repeated confirms change
+nothing; confirmed invoices are kept as confirmed. Staff see the lines and
+prices, read-only (the one place Staff see prices). Home shows **Check N
+invoices** and the menu a count, for managers and the owner
+([evidence](R4C_INVOICE_LINES_LOCAL_EVIDENCE_20261210.md)). Migration 0067.
+Local evidence only; next: R4d, comparing with deliveries and updating costs.
 
 ## Supplier invoices R4b: add and view — 2026-12-09
 

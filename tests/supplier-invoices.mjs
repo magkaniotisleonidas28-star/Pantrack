@@ -259,9 +259,11 @@ assert.equal((await add([['image/jpeg', jpeg()]])).json.code, 'invoices_off', 'n
 globalThis.invoiceEnv = { PANTRACK_INVOICES: 'enabled', INVOICE_FILES: bucket };
 assert.deepEqual((await call('GET', { companyId: 'a' }, staff, '&view=status')).json, {
   ready: true,
+  toCheck: 0,
 });
 
-// Staff add two photos; the answer and the list carry no money fields.
+// Staff add two photos. Before lines are saved (R4c), the answer and the list carry no prices:
+// the invoice total is empty and there are no other money fields.
 const page1 = jpeg(5000),
   page2 = jpeg(7000);
 const operationId = crypto.randomUUID();
@@ -332,6 +334,7 @@ for (const user of [staff, manager, { userId: 'u-cafe', level: 'owner' }]) {
     [operationId],
   );
   assert.doesNotMatch(list.text, MONEY);
+  assert.equal(list.json.invoices[0].invoiceTotal, null);
 }
 const opened = await call('GET', { companyId: 'a' }, staff, `&invoiceId=${operationId}&page=2`);
 assert.equal(opened.status, 200);

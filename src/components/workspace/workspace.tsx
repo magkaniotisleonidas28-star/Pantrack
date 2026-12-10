@@ -19,7 +19,7 @@ import {alertTotal,useStockAlerts} from './stock-alerts';
 import {DevicesPage,PinPauseNotice,type CafeSession} from './cafe-access';
 import StaffNamesPage from './staff-names-page';
 import StockSummaryPage from './stock-summary-page';
-import SupplierInvoices,{useInvoicesReady} from './supplier-invoices';
+import SupplierInvoices,{useInvoiceStatus} from './supplier-invoices';
 import {StatusBadge} from '@/components/ui/status-badge';
 import './workspace-look.css';
 import {Sheet,SheetTrigger,SheetContent,SheetTitle,SheetDescription} from '@/components/ui/sheet';
@@ -61,7 +61,9 @@ const supplierNames=useSupplierNames(companyId,role,registryEnabled,products,!!e
 // Payment methods shows in the menu only once card setup works (it said "coming soon" before).
 const [paymentsReady,setPaymentsReady]=useState(false);
 // Supplier invoices (R4b) show only where they are switched on, with private storage.
-const invoicesReady=useInvoicesReady(companyId);
+// Invoices (R4b, R4c): on only with private storage; the count of invoices to check is for managers and the owner.
+const [invoiceRefresh,setInvoiceRefresh]=useState(0);
+const invoiceStatus=useInvoiceStatus(companyId,`${invoiceRefresh}:${selectedTab==='home'}`),invoicesReady=invoiceStatus.ready,invoicesToCheck=role==='owner'||role==='manager'?invoiceStatus.toCheck:0;
 useEffect(()=>{if(role!=='owner')return;let live=true;fetch('/api/payments?companyId='+encodeURIComponent(companyId),{cache:'no-store'}).then(async r=>r.ok?(await r.json()) as {configured?:boolean}:null).then(body=>{if(live)setPaymentsReady(body?.configured===true);},()=>{});return()=>{live=false;};},[companyId,role]);
 const [weeklyEnabled,setWeeklyEnabled]=useState<boolean|null>(null),[weeklyDirty,setWeeklyDirty]=useState(false);
 const [wasteDirty,setWasteDirty]=useState(false),[inventoryRefresh,setInventoryRefresh]=useState(0);
@@ -129,7 +131,7 @@ useEffect(()=>{
 function chooseSubsection(id:string){if(navTab==='inventory'){if(id==='products')setTab('catalog');else{setTab('inventory');setInventorySection(id as InventorySection);}}else if(tab==='waste')setWasteSection(id as WasteSection);else if(tab==='sales')setSalesSection(id as SalesSection);else setSupplierSection(id as SupplierSection);setNavigationOpen(false);}
 function renderNavigation(mobile=false){return <nav aria-label="Workspace sections" className="sidebar-navigation">{navigation.map(({value,label,icon:Icon,group},index)=><div className="sidebar-group" key={value}>
   {group!==navigation[index-1]?.group&&<div className="sidebar-group-heading" aria-hidden="true"><span className="sidebar-item-label">{group}</span></div>}
-  <button type="button" className="sidebar-main-item" aria-label={value==='home'&&alertCount?`${label}, ${alertCount} alert${alertCount===1?'':'s'}`:label} title={label} aria-current={navTab===value&&!subsections.length?'page':undefined} data-active={navTab===value} onClick={event=>{if(!mobile)event.currentTarget.focus();if(value==='what-to-buy'){setTab('inventory');setInventorySection('plan');}else{setTab(value);if(value==='inventory'&&inventorySection==='plan')setInventorySection('stock');}if(mobile&&value!=='inventory'&&value!=='waste'&&value!=='sales')setNavigationOpen(false);}}><Icon size={18}/><span className="sidebar-item-label">{label}</span>{value==='history'&&orders.length>0&&<span className="count sidebar-item-label">{orders.length}</span>}{value==='home'&&alertCount>0&&<><span className="count sidebar-item-label" data-tone="alert">{alertCount}</span><span className="nav-alert-dot" aria-hidden="true"/></>}</button>
+  <button type="button" className="sidebar-main-item" aria-label={value==='home'&&alertCount?`${label}, ${alertCount} alert${alertCount===1?'':'s'}`:value==='invoices'&&invoicesToCheck?`${label}, ${invoicesToCheck} to check`:label} title={label} aria-current={navTab===value&&!subsections.length?'page':undefined} data-active={navTab===value} onClick={event=>{if(!mobile)event.currentTarget.focus();if(value==='what-to-buy'){setTab('inventory');setInventorySection('plan');}else{setTab(value);if(value==='inventory'&&inventorySection==='plan')setInventorySection('stock');}if(mobile&&value!=='inventory'&&value!=='waste'&&value!=='sales')setNavigationOpen(false);}}><Icon size={18}/><span className="sidebar-item-label">{label}</span>{value==='history'&&orders.length>0&&<span className="count sidebar-item-label">{orders.length}</span>}{value==='invoices'&&invoicesToCheck>0&&<span className="count sidebar-item-label">{invoicesToCheck}</span>}{value==='home'&&alertCount>0&&<><span className="count sidebar-item-label" data-tone="alert">{alertCount}</span><span className="nav-alert-dot" aria-hidden="true"/></>}</button>
   {navTab===value&&subsections.length>0&&<div className="sidebar-subsections">{subsections.map(item=><button type="button" key={item.id} aria-current={activeSubsection===item.id?'page':undefined} onClick={()=>chooseSubsection(item.id)}>{item.label}{'soon' in item&&item.soon&&<span className="soon-badge">Soon</span>}</button>)}</div>}
 </div>)}</nav>;}
 const [removing,setRemoving]=useState<Order|null>(null);
@@ -194,10 +196,10 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='unavailable'&&<section className="empty"><h1>This page isn’t available</h1><p>It may be switched off for this café, or only an owner can open it. If it usually works, refresh to try again.</p><Button onClick={()=>setTab('home')}>Go to Home</Button></section>}
 {tab==='home'&&role==='owner'&&<PinPauseNotice companyId={companyId} onOpen={()=>setTab('devices')}/>}
 {tab==='staff-names'&&<StaffNamesPage companyId={companyId} role={role}/>}
-{tab==='invoices'&&invoicesReady&&<SupplierInvoices key={companyId} companyId={companyId} role={role}/>}
+{tab==='invoices'&&invoicesReady&&<SupplierInvoices key={`invoices-${companyId}`} companyId={companyId} role={role} onChanged={()=>setInvoiceRefresh(n=>n+1)}/>}
 {role==='owner'&&inventoryMode==='exact'&&tab==='stock-summary'&&<StockSummaryPage key={companyId} companyId={companyId}/>}
 {tab==='devices'&&<DevicesPage companyId={companyId} session={cafeSession??{device:null,freshPassword:false}} onSetUp={onCafeSetup} onChanged={()=>onAccessChanged?.()}/>}
-{tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
+{tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} invoicesToCheck={invoicesReady?invoicesToCheck:0} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>
 <div className="order-layout"><section className="product-panel"><div className="catalog-tools"><div className="search"><Search size={18}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, suppliers, or SKUs" aria-label="Search products"/></div><div className="filters">{categories.map(c=><button className={category===c?'active':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}<button className={inOrderOnly?'active':''} aria-pressed={inOrderOnly} onClick={()=>setInOrderOnly(v=>!v)}>In my order ({items.length})</button></div></div>
 {loading?<div className="loading">{[1,2,3,4].map(i=><Skeleton key={i} className="h-16 w-full mb-4"/>)}</div>:<OrderProductList companyId={companyId} products={shown} totalCount={orderable.length} qty={qty} onQuantity={quantity} searching={!!search.trim()}/>}{!loading&&shown.length===0&&<div className="empty">{inOrderOnly&&!items.length?'Nothing in your order yet.':'No matching products. Try another search.'}</div>}<div className="table-foot">{shown.length} products <span>USD · prices are estimates</span></div></section>

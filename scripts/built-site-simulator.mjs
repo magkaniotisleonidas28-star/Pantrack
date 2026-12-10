@@ -54,8 +54,12 @@ export async function builtSite({ bindings = {} } = {}) {
       ...['d1', 'migrations', 'apply', 'DB', '--local', '--config', 'wrangler.local.jsonc'],
       ...['--persist-to', state],
     ],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    // Wrangler reprints the whole migration list after each batch. At 68 migrations that passed
+    // Node's default 1 MB buffer, which stopped reading it: later migrations were skipped while
+    // the exit still looked successful. Allow plenty, and refuse a cut-off run.
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 },
   );
+  assert.ifError(migrated.error);
   assert.equal(migrated.status, 0, migrated.stderr);
   const databaseId = /"database_id":\s*"([^"]+)"/.exec(
     readFileSync('wrangler.local.jsonc', 'utf8'),

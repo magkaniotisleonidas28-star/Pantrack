@@ -4,17 +4,29 @@ import { database } from '@/db/raw';
 import { withCompanyRoute } from '@/lib/authorization';
 import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { companyAccess } from '@/lib/company-access';
+import { D1SupplierInvoiceLines } from '@/lib/d1-supplier-invoice-lines';
 import { D1SupplierInvoices, InvoiceError, type InvoiceActor } from '@/lib/d1-supplier-invoices';
 import { R2InvoiceObjects } from '@/lib/invoice-files';
-import { invoiceAddRequest, invoiceRemoveRequest } from '@/lib/supplier-invoice-contract';
+import { fakeInvoiceReader, type InvoiceReader } from '@/lib/invoice-reader';
+import {
+  invoiceAddRequest,
+  invoiceConfirmRequest,
+  invoiceLinesRequest,
+  invoiceReadRequest,
+  invoiceRemoveRequest,
+} from '@/lib/supplier-invoice-contract';
 
-// R4b (decision 0017): supplier invoices. Every level adds and views them (Staff included; the
-// prices are only inside the page files, never in these answers); managers and the owner remove
-// an unconfirmed one (permissions in withCompanyRoute). Off unless PANTRACK_INVOICES is
-// "enabled" and private storage (INVOICE_FILES) is bound, so the hosted site is unchanged until
-// the owner has a private storage area set up.
+// R4b and R4c (decision 0017): supplier invoices. Every level adds and views them, lines and
+// prices included (the one place Staff see prices); managers and the owner remove an unconfirmed
+// one, save its lines, ask the reader and confirm (permissions in withCompanyRoute). Off unless
+// PANTRACK_INVOICES is "enabled" and private storage (INVOICE_FILES) is bound, so the hosted site
+// is unchanged until the owner has a private storage area set up.
 
-type Bindings = { PANTRACK_INVOICES?: string; INVOICE_FILES?: R2Bucket };
+type Bindings = {
+  PANTRACK_INVOICES?: string;
+  INVOICE_FILES?: R2Bucket;
+  PANTRACK_INVOICE_READER?: string;
+};
 const bindings = () => env as unknown as Bindings;
 const off = () =>
   Response.json({ error: 'Invoices are off.', code: 'invoices_off' }, { status: 404 });
@@ -22,7 +34,11 @@ const service = () => {
   const bucket = bindings().INVOICE_FILES;
   return new D1SupplierInvoices(database(), bucket ? new R2InvoiceObjects(bucket) : null);
 };
+const lines = () => new D1SupplierInvoiceLines(database(), service());
 const ready = () => bindings().PANTRACK_INVOICES === 'enabled' && !!bindings().INVOICE_FILES;
+/** Only the offline fake for now (R4c); R4e adds the real reader behind the owner's switch and cap. */
+const reader = (): InvoiceReader | null =>
+  bindings().PANTRACK_INVOICE_READER === 'fake' ? fakeInvoiceReader : null;
 
 function failure(error: unknown) {
   if (error instanceof InvoiceError)
@@ -35,6 +51,10 @@ function failure(error: unknown) {
           conflict: 409,
           missing: 404,
           storage_unavailable: 503,
+          different_items: 409,
+          doesnt_add_up: 409,
+          reader_unavailable: 503,
+          reader_failed: 503,
         }[error.code],
       },
     );
@@ -65,8 +85,15 @@ async function handleGET(req: Request) {
   const params = new URL(req.url).searchParams;
   const companyId = params.get('companyId')!;
   try {
-    if (params.get('view') === 'status') return Response.json({ ready: true });
+    // Ready, and how many invoices wait to be checked (the menu count and Home's To do).
+    if (params.get('view') === 'status')
+      return Response.json({ ready: true, toCheck: await service().toCheck(companyId) });
     const invoiceId = params.get('invoiceId');
+    if (invoiceId && params.get('view') === 'detail') {
+      const id = z.string().uuid().parse(invoiceId);
+      const { level } = await actor(companyId);
+      return Response.json(await lines().detail(companyId, id, level, reader()));
+    }
     if (invoiceId) {
       const id = z.string().uuid().parse(invoiceId);
       const file = await service().file(companyId, id, Number(params.get('page') ?? '1'));
@@ -100,6 +127,18 @@ async function handlePOST(req: Request) {
       return Response.json(
         await service().remove(input.companyId, input.invoiceId, await actor(input.companyId)),
       );
+    }
+    if (body.action === 'lines') {
+      const input = invoiceLinesRequest.parse(body);
+      return Response.json(await lines().save(input, await actor(input.companyId)));
+    }
+    if (body.action === 'read') {
+      const input = invoiceReadRequest.parse(body);
+      return Response.json(await lines().read(input, await actor(input.companyId), reader()));
+    }
+    if (body.action === 'confirm') {
+      const input = invoiceConfirmRequest.parse(body);
+      return Response.json(await lines().confirm(input, await actor(input.companyId)));
     }
     return Response.json({ error: 'Unknown action.', code: 'invalid_request' }, { status: 400 });
   } catch (error) {

@@ -40,7 +40,8 @@ export function routePermission(family:Family,method:string,action?:string,movem
   if(family==='stock-alerts')return 'operate';
   // Expiry reminders are for every level (decision 0016): Staff see them on the tablet; no prices.
   if(family==='expiry-reminders')return 'read';
-  // Supplier invoices (decision 0017): every level adds and views them; removing one is a manager's.
+  // Supplier invoices (decision 0017): every level adds and views them; removing one, saving its
+  // lines, reading and confirming are a manager's and the owner's.
   if(family==='invoices')return method==='GET'||action==='add'?'read':'operate';
   if(family==='run-out')return ['confirm','dismiss'].includes(action||'')?'operate':'reportRunOut';
   // Only the owner turns paid photo suggestions on or off and sees their spending.

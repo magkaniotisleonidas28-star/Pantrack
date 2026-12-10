@@ -64,6 +64,7 @@ export default function HomePanel({
   orders,
   draftCount,
   refreshKey,
+  invoicesToCheck = 0,
   onNavigate,
   onStockChanged = () => {},
 }: {
@@ -77,6 +78,8 @@ export default function HomePanel({
   orders: Order[];
   draftCount: number;
   refreshKey: number;
+  /** Supplier invoices waiting for a manager or the owner to check and confirm (R4c). */
+  invoicesToCheck?: number;
   onNavigate: (tab: string) => void;
   /** Stock changed from Home (waste from an expiry reminder). */
   onStockChanged?: () => void;
@@ -240,6 +243,15 @@ export default function HomePanel({
         time: `${counts.setup} min`,
         tab: 'inventory',
         action: 'Set up',
+      },
+    canManage &&
+      invoicesToCheck > 0 && {
+        key: 'invoices',
+        title: `Check ${invoicesToCheck} invoice${invoicesToCheck === 1 ? '' : 's'}`,
+        detail: 'Match the lines, then confirm.',
+        time: `${Math.max(2, 2 * invoicesToCheck)} min`,
+        tab: 'invoices',
+        action: 'Check',
       },
     draftCount > 0 && {
       key: 'draft',

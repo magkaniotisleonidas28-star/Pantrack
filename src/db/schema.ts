@@ -1594,3 +1594,60 @@ export const supplierInvoiceFiles = sqliteTable('supplier_invoice_files', {
   check('supplier_invoice_file_page', sql`${t.page} BETWEEN 1 AND 8`),
   check('supplier_invoice_file_size', sql`${t.byteSize} > 0`),
 ]);
+
+// R4c (decision 0017): an invoice's lines as a manager or the owner saved them (each save is a
+// new version, all kept); readings, which only propose lines and never save them; and the
+// confirmation. Migration 0067's triggers keep each as written.
+export const supplierInvoiceLineVersions = sqliteTable('supplier_invoice_line_versions', {
+  companyId: text('company_id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  version: integer('version').notNull(),
+  operationId: text('operation_id').notNull(),
+  dataJson: text('data_json').notNull(),
+  source: text('source').notNull(),
+  readingId: text('reading_id'),
+  savedBy: text('saved_by').notNull(),
+  savedLevel: text('saved_level').notNull(),
+  savedAt: text('saved_at').notNull(),
+}, t => [
+  primaryKey({columns: [t.companyId, t.invoiceId, t.version]}),
+  foreignKey({columns: [t.companyId, t.invoiceId], foreignColumns: [supplierInvoices.companyId, supplierInvoices.id]}),
+  uniqueIndex('supplier_invoice_line_operation').on(t.companyId, t.operationId),
+  check('supplier_invoice_line_json', sql`json_valid(${t.dataJson})`),
+  check('supplier_invoice_line_source', sql`${t.source} IN ('typed','reader')`),
+  check('supplier_invoice_line_version', sql`${t.version} >= 1`),
+  check('supplier_invoice_line_level', sql`${t.savedLevel} IN ('manager','owner')`),
+]);
+
+export const supplierInvoiceReadings = sqliteTable('supplier_invoice_readings', {
+  companyId: text('company_id').notNull(),
+  id: text('id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  reader: text('reader').notNull(),
+  requestedBy: text('requested_by').notNull(),
+  requestedAt: text('requested_at').notNull(),
+  outcome: text('outcome').notNull(),
+  resultJson: text('result_json'),
+}, t => [
+  primaryKey({columns: [t.companyId, t.id]}),
+  foreignKey({columns: [t.companyId, t.invoiceId], foreignColumns: [supplierInvoices.companyId, supplierInvoices.id]}),
+  index('supplier_invoice_readings_invoice').on(t.companyId, t.invoiceId, t.requestedAt),
+  check('supplier_invoice_reading_outcome', sql`${t.outcome} IN ('read','failed')`),
+  check('supplier_invoice_reading_result', sql`(${t.outcome}='read' AND ${t.resultJson} IS NOT NULL AND json_valid(${t.resultJson})) OR (${t.outcome}='failed' AND ${t.resultJson} IS NULL)`),
+]);
+
+export const supplierInvoiceConfirmations = sqliteTable('supplier_invoice_confirmations', {
+  companyId: text('company_id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  lineVersion: integer('line_version').notNull(),
+  operationId: text('operation_id').notNull(),
+  addsUp: integer('adds_up').notNull(),
+  confirmedBy: text('confirmed_by').notNull(),
+  confirmedLevel: text('confirmed_level').notNull(),
+  confirmedAt: text('confirmed_at').notNull(),
+}, t => [
+  primaryKey({columns: [t.companyId, t.invoiceId]}),
+  foreignKey({columns: [t.companyId, t.invoiceId, t.lineVersion], foreignColumns: [supplierInvoiceLineVersions.companyId, supplierInvoiceLineVersions.invoiceId, supplierInvoiceLineVersions.version]}),
+  check('supplier_invoice_confirm_adds_up', sql`${t.addsUp} IN (0,1)`),
+  check('supplier_invoice_confirm_level', sql`${t.confirmedLevel} IN ('manager','owner')`),
+]);
