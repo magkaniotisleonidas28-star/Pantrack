@@ -116,8 +116,8 @@ Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md
 - Staff, managers and the owner add and see invoices, prices included (the one
   exception to "Staff see no prices"); managers and the owner confirm.
 - Kept 7 years from the invoice date, then removed automatically.
-- AI reading under a $10 a month cap, off until the owner turns it on; a
-  person always confirms.
+- AI reading under a $10 a month cap, on wherever a reader is set up (no
+  switch: the owner's change, 2026-12-10); a person always confirms.
 - Confirming updates the ticked price changes in one step.
 - Flags: price went up, billed more than arrived, different item, doesn't add
   up.
@@ -128,9 +128,10 @@ Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md
 | R4b | **Add and view invoices.** Every level adds photos or a file with the supplier and day, and sees the café's invoices; managers and the owner can remove an unconfirmed one added by mistake | Yes (invoices, their files; private file storage) | Files stay private to the café; photos re-encoded on the device; size and page limits; a retried upload adds no second invoice; role, anonymous and wrong-café tests, with invoices as the one place Staff receive prices; browser check on desktop, phone and tablet |
 | R4c | **Lines and confirming, with a fake reader.** Lines (item, quantity, unit, price, line total) filled in by a local fake reader or typed; matched to the café's products, unmatched lines held for a person ("not stock" for fees); **Doesn't add up** and **Different item** flags; managers and the owner confirm | Yes (lines, readings, confirmations) | Matching only to the café's own products; a reading never saves by itself; arithmetic tests (rounding, fees, tax, totals); repeated confirm is idempotent; Staff can't confirm; browser check |
 | R4d | **Compare and update costs.** **Price went up** and **Billed more than arrived** against that day's recorded deliveries; the confirm screen lists ticked price changes, saved through the normal product save | Likely no | Comparison tests (no delivery recorded, several deliveries, pack and unit conversions); only ticked lines change costs, with history; no second change on retry; browser check |
-| R4e | **Switch, cap and real reader.** The owner turns reading on; $10 a month cap checked on the server before each reading; the real reader on the owner's OpenAI account | Yes (switch, spending) | Cap and switch tests with the fake; the paid reader runs only with the owner's fresh go-ahead for each test run; cost and accuracy recorded on fictional or owner-supplied invoices |
+| R4e | **Cap and real reader.** Reading is on wherever a reader is set up (no switch, the owner's change on 2026-12-10); an invoice is read the first time a manager or the owner opens it; $10 a month cap checked on the server before each reading; the real reader on the owner's OpenAI account. Two parts: the cap with the fake reader, then the real reader | Yes (spending) | Cap tests with the fake; the paid reader runs only with the owner's fresh go-ahead for each test run; cost and accuracy recorded on fictional or owner-supplied invoices |
 | R4f | **Removal after 7 years.** Files and lines past their date are removed by the scheduled job; cost changes already made stay | Likely no | Removal tests at the boundary; never touches another café or a newer invoice; removal is recorded |
 | R4g | **Owner trial and acceptance** | Hosted only with the owner's authorization | Private storage set up on the hosted site; a few weeks of real invoices reviewed with the owner |
+| R4h | **Add to stock from an invoice** (the owner's choice, 2026-12-10). After confirming, the invoice offers to add what arrived to stock, with amounts filled in from its lines; a person checks them and confirms before anything is saved. Products already recorded that day are skipped, so nothing is counted twice; the delivery is dated on the invoice's day | Likely yes | Only the checked amounts are added; nothing for products not counted in stock, already recorded or removed; units converted as in R4d or left for a person; a retry adds nothing twice; level, anonymous and wrong-café tests; browser check |
 
 Handoffs: R4b adds file storage like the order documents' (workstream C4);
 R4d changes product prices through the existing product save (C1 costs); the
@@ -168,4 +169,15 @@ left alone. Confirming lists every differing price, ticked, and saves the
 ticked ones with the confirmation in one batch, each with a kept history row.
 It needed a migration after all (0068: price-change history and the
 confirmation's delivery check). Deliveries are still recorded separately.
-Next: R4e, the switch, cap and real reader.
+Next: R4e, the cap and real reader.
+
+R4e part 1 is built locally (2026-12-10,
+[evidence](R4E_INVOICE_READING_CAP_LOCAL_EVIDENCE_20261210.md)): the first time
+a manager or the owner opens an invoice with no lines, it is read (the owner's
+choice); opening it again shows that reading instead of paying for another.
+Reading has no switch (the owner's change): it runs wherever a reader is set up,
+under each café's **$10 a month** cap, which the server and the database check
+before every reading; a failed reading keeps its reserve. The owner sees the
+month's spending on the Invoices page. Only the local fake reader exists so
+far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
+account. The owner also added R4h, adding stock from a confirmed invoice.

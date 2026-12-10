@@ -12,6 +12,15 @@
 .invoices-empty strong {
   color: var(--foreground);
 }
+/* R4e: the owner's reading costs this month. */
+.invoice-reading-usage {
+  margin: -8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.invoice-reading-usage strong {
+  color: var(--foreground);
+}
 .invoices-notice {
   margin: 0;
   padding: 10px 14px;

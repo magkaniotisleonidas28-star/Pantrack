@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for comparing invoices and updating costs (R4d)
+Updated: 2026-12-10 for the invoice reading cap (R4e part 1)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,21 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4e part 1: reading on opening, under the cap — 2026-12-10
+
+The first time a manager or the owner opens an invoice with no lines, it is read
+and the lines are filled in for a person to check ("Reading the invoice…");
+opening it again shows that reading instead of reading again, and **Read lines**
+reads afresh. There is no on/off switch (the owner's change to decision 0017):
+reading runs wherever a reader is set up, under a **$10 a month** cap per café.
+Each reading first holds a $0.10 reserve against the month, in one statement
+and again in a database rule, then records what it cost; a failed reading keeps
+its reserve. At the cap, reading stops until next month and typing still works.
+Only the owner sees the month's spending
+([evidence](R4E_INVOICE_READING_CAP_LOCAL_EVIDENCE_20261210.md)). Migration
+0069. Still only the local fake reader. Local evidence only; next: R4e part 2,
+the real reader. Planned: R4h, adding stock from a confirmed invoice.
 
 ## Supplier invoices R4d: compare and update costs — 2026-12-10
 

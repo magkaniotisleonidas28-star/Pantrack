@@ -1676,3 +1676,28 @@ export const supplierInvoicePriceChanges = sqliteTable('supplier_invoice_price_c
   check('supplier_invoice_price_differs', sql`${t.priceBefore} IS NULL OR ${t.priceBefore} <> ${t.priceAfter}`),
   check('supplier_invoice_price_level', sql`${t.changedLevel} IN ('manager','owner')`),
 ]);
+
+// R4e (decision 0017, 5): each reading's claim on the café's $10 a month. Claimed with a reserve
+// before the reader runs (only while the month has room), then settled once with what it cost.
+export const supplierInvoiceReadingClaims = sqliteTable('supplier_invoice_reading_claims', {
+  companyId: text('company_id').notNull(),
+  readingId: text('reading_id').notNull(),
+  invoiceId: text('invoice_id').notNull(),
+  reader: text('reader').notNull(),
+  claimedBy: text('claimed_by').notNull(),
+  claimedAt: text('claimed_at').notNull(),
+  status: text('status').notNull(),
+  provider: text('provider'),
+  model: text('model'),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  costMicroUsd: integer('cost_micro_usd').notNull(),
+  settledAt: text('settled_at'),
+}, t => [
+  primaryKey({columns: [t.companyId, t.readingId]}),
+  foreignKey({columns: [t.companyId, t.invoiceId], foreignColumns: [supplierInvoices.companyId, supplierInvoices.id]}),
+  index('supplier_invoice_reading_claims_month').on(t.companyId, t.claimedAt),
+  check('supplier_invoice_claim_status', sql`${t.status} IN ('pending','read','failed')`),
+  check('supplier_invoice_claim_cost', sql`${t.costMicroUsd} >= 0`),
+  check('supplier_invoice_claim_settled', sql`(${t.status} = 'pending') = (${t.settledAt} IS NULL)`),
+]);

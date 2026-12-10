@@ -1,3 +1,4 @@
+import { D1InvoiceReading, type ReadingClaim } from './d1-invoice-reading';
 import { InvoiceError, type D1SupplierInvoices } from './d1-supplier-invoices';
 import type { UnitDimension } from './inventory-consumption-contract';
 import {
@@ -7,7 +8,12 @@ import {
   type ComparedProduct,
   type StockSetup,
 } from './invoice-comparison';
-import { checkedReading, type InvoiceReader, type ReaderProduct } from './invoice-reader';
+import {
+  checkedReading,
+  type InvoiceReader,
+  type ReaderOutput,
+  type ReaderProduct,
+} from './invoice-reader';
 import type { Product } from './pantry';
 import {
   invoiceChecks,
@@ -35,6 +41,9 @@ import {
 // R4d: managers and the owner also see each product compared with the café's price and that
 // day's recorded deliveries. Confirming saves the ticked price changes in the same batch, each
 // recorded with the price it replaced; the database refuses one whose price moved since.
+//
+// R4e: a reading runs only while the month's $10 has room; it claims a reserve first and settles
+// with what it cost, together with the reading it records.
 
 type Fail = (code: InvoiceError['code'], message: string) => never;
 const fail: Fail = (code, message) => {
@@ -90,11 +99,14 @@ const saveKey = (data: InvoiceLines, readingId: string | null) =>
   ]);
 
 export class D1SupplierInvoiceLines {
+  private readonly reading: D1InvoiceReading;
   constructor(
     private readonly db: D1Database,
     private readonly invoices: D1SupplierInvoices,
     private readonly options: { clock?: { now(): Date } } = {},
-  ) {}
+  ) {
+    this.reading = new D1InvoiceReading(db, options);
+  }
   private now() {
     return (this.options.clock?.now() ?? new Date()).toISOString();
   }
@@ -279,6 +291,32 @@ export class D1SupplierInvoiceLines {
     };
   }
 
+  /** The latest successful reading of an invoice, with removed products marked. */
+  private async latestReading(
+    companyId: string,
+    invoiceId: string,
+    catalog: Catalog,
+  ): Promise<InvoiceReading | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT id,reader,result_json FROM supplier_invoice_readings
+          WHERE company_id=? AND invoice_id=? AND outcome='read' ORDER BY requested_at DESC,rowid DESC LIMIT 1`,
+      )
+      .bind(companyId, invoiceId)
+      .first<{ id: string; reader: string; result_json: string | null }>();
+    if (!row?.result_json) return null;
+    const data = JSON.parse(row.result_json) as InvoiceLines;
+    return {
+      readingId: row.id,
+      reader: row.reader,
+      invoiceTotal: data.invoiceTotal,
+      lines: data.lines.map((line) => ({
+        ...line,
+        productRemoved: line.productId ? !catalog.active.has(line.productId) : false,
+      })),
+    };
+  }
+
   private async confirmation(companyId: string, invoiceId: string) {
     return this.db
       .prepare(
@@ -324,7 +362,13 @@ export class D1SupplierInvoiceLines {
       answer.products = [...catalog.active.values()]
         .map(({ id, name, unit, supplier }) => ({ id, name, unit, supplier }))
         .sort((a, b) => a.name.localeCompare(b.name));
-      answer.canRead = !!reader && invoice.status === 'unconfirmed';
+      // Reading needs a reader on this server and room in the month (R4e).
+      const open = invoice.status === 'unconfirmed';
+      const usage = reader && open ? await this.reading.usage(companyId, true) : null;
+      answer.canRead = !!usage && !usage.limitReached;
+      if (usage?.limitReached) answer.readingLimitReached = true;
+      if (open && !answer.lines)
+        answer.latestReading = await this.latestReading(companyId, invoiceId, catalog);
       if (answer.lines && invoice.status === 'unconfirmed')
         answer.comparison = await this.compare(
           companyId,
@@ -476,6 +520,30 @@ export class D1SupplierInvoiceLines {
     const invoice = await this.invoice(companyId, invoiceId);
     if (invoice.status === 'confirmed') fail('conflict', 'This invoice is confirmed.');
     if (!reader) return fail('reader_unavailable', 'Reading isn’t available. Type the lines in.');
+    // The month's reserve is held before anything is read (R4e).
+    let claim: ReadingClaim;
+    try {
+      claim = await this.reading.claim({
+        companyId,
+        readingId: operationId,
+        invoiceId,
+        reader: reader.name,
+        actor: actor.userId,
+      });
+    } catch (error) {
+      const raced = await replay();
+      if (raced) return raced;
+      if ((await this.invoices.get(companyId, invoiceId))?.status !== 'unconfirmed')
+        fail('conflict', 'This invoice is confirmed.');
+      throw error;
+    }
+    if (claim === 'cap_reached')
+      fail('cap_reached', 'This month’s $10 for reading invoices is used. Type the lines in.');
+    if (claim === 'exists') {
+      const raced = await replay();
+      if (raced) return raced;
+      fail('reader_failed', 'That reading didn’t finish. Read again, or type the lines in.');
+    }
     const catalog = await this.catalog(companyId);
     const record = (outcome: 'read' | 'failed', result: InvoiceLines | null) =>
       this.db
@@ -492,11 +560,10 @@ export class D1SupplierInvoiceLines {
           this.now(),
           outcome,
           result ? JSON.stringify(result) : null,
-        )
-        .run();
-    let result: InvoiceLines;
+        );
+    let result: InvoiceLines, output: ReaderOutput;
     try {
-      const raw = await reader.read({
+      output = await reader.read({
         supplier: invoice.supplier,
         deliveredOn: invoice.deliveredOn,
         kind: invoice.kind,
@@ -509,13 +576,22 @@ export class D1SupplierInvoiceLines {
           return pages;
         },
       });
-      result = checkedReading(raw, [...catalog.active.values()]);
+      result = checkedReading(output.proposal, [...catalog.active.values()]);
     } catch {
-      await record('failed', null).catch(() => {});
+      // The reserve stays counted: a failed reading may still have been billed.
+      await this.db
+        .batch([
+          this.reading.settle(companyId, operationId, 'failed', null),
+          record('failed', null),
+        ])
+        .catch(() => {});
       return fail('reader_failed', 'The lines couldn’t be read. Type them in.');
     }
     try {
-      await record('read', result);
+      await this.db.batch([
+        this.reading.settle(companyId, operationId, 'read', output),
+        record('read', result),
+      ]);
     } catch (error) {
       // Another try with this id may have recorded it first.
       const raced = await replay();

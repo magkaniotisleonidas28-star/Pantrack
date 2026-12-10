@@ -36,7 +36,9 @@ export type InvoiceErrorCode =
   | 'reader_failed'
   // R4d: billed for more than arrived (needs "anyway"); a ticked price no longer matches.
   | 'billed_more'
-  | 'prices_changed';
+  | 'prices_changed'
+  // R4e: this month's $10 for reading is used.
+  | 'cap_reached';
 export class InvoiceError extends Error {
   constructor(
     public readonly code: InvoiceErrorCode,

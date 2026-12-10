@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// R4b, R4c and R4d (decision 0017): what an invoice upload and its lines may hold, and how they
-// compare with the café's prices and deliveries. Shared by the screen and the server, so both
+// R4b–R4e (decision 0017): what an invoice upload and its lines may hold, how they compare with
+// the café's prices and deliveries, and the monthly cap on reading them. Shared by the screen and the server, so both
 // refuse and flag the same things. Invoices are the one place Staff see prices (decision 0017,
 // 3): their lines and totals, never the catalog's prices (so no comparison for Staff).
 
@@ -220,8 +220,12 @@ export type InvoiceDetail = {
   confirmation: InvoiceConfirmation | null;
   /** For managers and the owner: the café's products to match lines to. */
   products?: InvoiceProductChoice[];
-  /** Whether a reader can fill in the lines (the local fake for now; R4e adds the real one). */
+  /** Whether a reader can fill in the lines: one is set up and this month's cap has room (R4e). */
   canRead?: boolean;
+  /** A reader is set up, but this month's $10 is used (R4e). */
+  readingLimitReached?: boolean;
+  /** Before lines are saved: the latest reading, to check without paying to read again (R4e). */
+  latestReading?: InvoiceReading | null;
   /** For managers and the owner, before confirming: the lines against prices and deliveries. */
   comparison?: InvoiceComparison;
 };
@@ -425,3 +429,29 @@ export function parseQuantity(text: string): number | null {
   const value = Number(clean);
   return value > 0 && value <= INVOICE_QUANTITY_MAX ? value : null;
 }
+
+// --- R4e: the monthly cap on reading invoices (decision 0017, 5; on whenever a reader is set up).
+
+/** What reading invoices may cost each café a month: $10, in millionths of a dollar. */
+export const INVOICE_READING_CAP_MICRO_USD = 10_000_000;
+/**
+ * Held against the cap while an invoice is read, and kept if the reading fails (it may have been
+ * billed). A real reader must keep each reading under it.
+ */
+export const INVOICE_READING_RESERVE_MICRO_USD = 100_000;
+
+/** The cap starts again on the first of each calendar month, UTC. */
+export function readingMonthStart(now: Date) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+}
+
+/** This month's reading spending, for the owner. */
+export type InvoiceReadingUsage = {
+  /** A reader is set up on this server; nothing shows otherwise. */
+  connected: boolean;
+  spentMicroUsd: number;
+  capMicroUsd: number;
+  /** Another reading would pass the cap. */
+  limitReached: boolean;
+  monthStart: string;
+};
