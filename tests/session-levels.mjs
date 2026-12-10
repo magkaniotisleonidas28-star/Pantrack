@@ -43,8 +43,6 @@ const FAMILY = {
   'inventory/expiry': 'expiry-reminders',
   'inventory/usage': 'inventory',
   invoices: 'invoices',
-  // R4e: the owner's switch for reading invoices and its spending (owner only).
-  'invoices/reading': 'invoice-reading',
   payments: 'payments',
   'po-cart-authorizations': 'purchasing',
   'po-cart-confirmations': 'purchasing',

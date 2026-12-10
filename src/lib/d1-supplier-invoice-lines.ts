@@ -10,6 +10,7 @@ import {
 } from './invoice-comparison';
 import {
   checkedReading,
+  ReaderNotSent,
   type InvoiceReader,
   type ReaderOutput,
   type ReaderProduct,
@@ -538,7 +539,7 @@ export class D1SupplierInvoiceLines {
       throw error;
     }
     if (claim === 'cap_reached')
-      fail('cap_reached', 'This month’s $10 for reading invoices is used. Type the lines in.');
+      fail('cap_reached', 'Reading is paused until next month. Type the lines in.');
     if (claim === 'exists') {
       const raced = await replay();
       if (raced) return raced;
@@ -577,15 +578,22 @@ export class D1SupplierInvoiceLines {
         },
       });
       result = checkedReading(output.proposal, [...catalog.active.values()]);
-    } catch {
-      // The reserve stays counted: a failed reading may still have been billed.
+    } catch (error) {
+      // The reserve stays counted, since a failed reading may still have been billed, unless the
+      // reader refused before sending anything.
+      const notSent = error instanceof ReaderNotSent;
       await this.db
         .batch([
-          this.reading.settle(companyId, operationId, 'failed', null),
+          this.reading.settle(companyId, operationId, 'failed', null, notSent),
           record('failed', null),
         ])
         .catch(() => {});
-      return fail('reader_failed', 'The lines couldn’t be read. Type them in.');
+      return fail(
+        'reader_failed',
+        notSent
+          ? 'This invoice can’t be read automatically. Type the lines in.'
+          : 'The lines couldn’t be read. Type them in.',
+      );
     }
     try {
       await this.db.batch([

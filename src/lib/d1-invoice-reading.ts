@@ -43,7 +43,7 @@ export class D1InvoiceReading {
     return Number(row?.spent ?? 0);
   }
 
-  /** This month's spending (shown to the owner only). */
+  /** This month's spending, for the server's checks; the app never shows it (developers track it). */
   async usage(companyId: string, connected: boolean): Promise<InvoiceReadingUsage> {
     const now = this.now();
     const spentMicroUsd = await this.spent(companyId, now);
@@ -100,12 +100,16 @@ export class D1InvoiceReading {
     return earlier ? 'exists' : 'cap_reached';
   }
 
-  /** Settles a claim once: what the reading cost, or its reserve when it failed. */
+  /**
+   * Settles a claim once: what the reading cost, or its reserve when it failed. `notSent`: the
+   * reader refused before sending anything, so nothing was billed.
+   */
   settle(
     companyId: string,
     readingId: string,
     outcome: 'read' | 'failed',
     cost: ReadingCost | null,
+    notSent = false,
   ): D1PreparedStatement {
     return this.db
       .prepare(
@@ -119,9 +123,11 @@ export class D1InvoiceReading {
         cost ? whole(cost.inputTokens) : null,
         cost ? whole(cost.outputTokens) : null,
         // A failed reading may still have been billed, so its reserve stays counted.
-        outcome === 'failed' || !cost
-          ? INVOICE_READING_RESERVE_MICRO_USD
-          : whole(cost.costMicroUsd),
+        notSent
+          ? 0
+          : outcome === 'failed' || !cost
+            ? INVOICE_READING_RESERVE_MICRO_USD
+            : whole(cost.costMicroUsd),
         this.now(),
         companyId,
         readingId,

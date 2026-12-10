@@ -4,8 +4,9 @@ import { invoiceHarness } from './helpers/invoice-harness.mjs';
 // R4e (decision 0017, 5): each café's $10 a month cap on reading invoices, with the offline fake
 // reader and test readers that report a cost. Reading is on whenever a reader is set up (the owner
 // chose no switch); every reading claims a reserve first and settles with its cost; a failed
-// reading keeps its reserve; the database refuses a claim past the cap, even past the code. Only
-// the owner sees the spending.
+// reading keeps its reserve; the database refuses a claim past the cap, even past the code.
+// Spending is never shown in the app (the owner's choice; developers track it), and a cap that
+// stops reading says so without money.
 const h = await invoiceHarness(
   'supplier-invoice-reading',
   `export * from '../../src/lib/supplier-invoice-contract';
@@ -14,8 +15,7 @@ export * from '../../src/lib/d1-supplier-invoices';
 export * from '../../src/lib/d1-supplier-invoice-lines';
 export * from '../../src/lib/d1-invoice-reading';
 export { permitted, routePermission } from '../../src/lib/authorization';
-export { GET, POST } from '../../src/app/api/invoices/route';
-export * as readingRoute from '../../src/app/api/invoices/reading/route';`,
+export { GET, POST } from '../../src/app/api/invoices/route';`,
 );
 const { m, sql, db, call, count, staff, manager, owner, other } = h;
 const CAP = m.INVOICE_READING_CAP_MICRO_USD;
@@ -23,17 +23,8 @@ const RESERVE = m.INVOICE_READING_RESERVE_MICRO_USD;
 assert.equal(CAP, 10_000_000, '$10');
 assert.ok(RESERVE > 0 && RESERVE < CAP);
 
-const spending = async (companyId, user) => {
-  globalThis.invoiceUser = user;
-  const response = await m.readingRoute.GET(
-    new Request(`https://app.local/api/invoices/reading?companyId=${companyId}`),
-  );
-  const json = await response
-    .clone()
-    .json()
-    .catch(() => null);
-  return { status: response.status, json, text: JSON.stringify(json) };
-};
+/** Spending, as the server works it out; no answer in the app carries it. */
+const SPENDING = /spent|MicroUsd|capMicro/;
 
 // --- The café's products and an invoice to read.
 for (const [id, name, price] of [
@@ -82,28 +73,6 @@ const claims = () =>
     .all()
     .map((row) => ({ ...row }));
 
-// --- The spending: the owner's only, and there's nothing to change.
-assert.deepEqual(Object.keys(m.readingRoute), ['GET'], 'no switch');
-assert.equal((await spending('a', null)).status, 401, 'signed out');
-assert.equal((await spending('a', other)).status, 403, 'another café');
-assert.equal((await spending('a', staff)).status, 403, 'Staff');
-assert.equal((await spending('a', manager)).status, 403, 'managers');
-assert.equal(m.permitted('manager', m.routePermission('invoice-reading', 'GET')), false);
-assert.equal(m.permitted('owner', m.routePermission('invoice-reading', 'GET')), true);
-let usage = await spending('a', owner);
-assert.equal(usage.status, 200, usage.text);
-assert.deepEqual(
-  { ...usage.json, monthStart: undefined },
-  {
-    connected: false,
-    spentMicroUsd: 0,
-    capMicroUsd: CAP,
-    limitReached: false,
-    monthStart: undefined,
-  },
-  'no reader set up',
-);
-
 // No reader on the server: nothing to read with, and nothing claimed.
 assert.equal((await detail(manager)).json.canRead, false);
 assert.equal((await read(manager)).json.code, 'reader_unavailable');
@@ -112,8 +81,6 @@ assert.equal(count('supplier_invoice_readings'), 0);
 
 // With a reader set up, reading is on: no switch to turn.
 globalThis.invoiceEnv = { ...globalThis.invoiceEnv, PANTRACK_INVOICE_READER: 'fake' };
-assert.equal((await spending('a', owner)).json.connected, true);
-assert.equal((await spending('b', other)).json.spentMicroUsd, 0, 'each café has its own');
 let managerView;
 managerView = (await detail(manager)).json;
 assert.equal(managerView.canRead, true);
@@ -122,6 +89,7 @@ const staffView = (await detail(staff)).json;
 for (const key of ['canRead', 'readingLimitReached', 'latestReading'])
   assert.equal(key in staffView, false, `Staff get no ${key}`);
 assert.doesNotMatch(JSON.stringify(staffView), /spent|cost|micro/i);
+assert.doesNotMatch(JSON.stringify(managerView), SPENDING);
 
 const readingId = op();
 const reading = await read(manager, readingId);
@@ -206,7 +174,7 @@ const spend = async (now, cost) => {
 for (let i = 0; i < 99; i++) await spend('2026-12-02T10:00:00.000Z', 99_000);
 await spend('2026-12-02T10:00:00.000Z', 49_000);
 const reading9 = new m.D1InvoiceReading(db, { clock: { now: () => new Date(DEC) } });
-usage = await reading9.usage('a', true);
+let usage = await reading9.usage('a', true);
 assert.equal(usage.spentMicroUsd, 9_850_000);
 assert.equal(usage.limitReached, false);
 assert.equal(usage.monthStart, '2026-12-01T00:00:00.000Z');
@@ -266,17 +234,23 @@ assert.equal(reads, 2, 'the reader never ran');
 const capped = await read(manager);
 assert.equal(capped.status, 429);
 assert.equal(capped.json.code, 'cap_reached');
-assert.match(capped.json.error, /\$10/);
+assert.equal(capped.json.error, 'Reading is paused until next month. Type the lines in.');
 managerView = (await detail(manager)).json;
 assert.equal(managerView.canRead, false);
 assert.equal(managerView.readingLimitReached, true);
-usage = await spending('a', owner);
-assert.equal(usage.json.limitReached, true);
-assert.equal(usage.json.spentMicroUsd, CAP);
 assert.equal(
-  (await spending('b', other)).json.limitReached,
+  (await reading9.usage('b', true)).limitReached,
   false,
   'another café’s month is its own',
+);
+// The owner's view says reading is paused, never what it cost.
+const ownerView = await detail(owner);
+assert.equal(ownerView.json.readingLimitReached, true);
+assert.doesNotMatch(ownerView.text, SPENDING, 'no spending in the owner’s answer');
+assert.doesNotMatch(
+  (await call('GET', { companyId: 'a' }, owner)).text,
+  SPENDING,
+  'nor in the invoice list',
 );
 const typed = await call(
   'POST',
@@ -378,6 +352,39 @@ await assert.rejects(readAt(MAR, costing(1), stuck, second), (error) =>
 );
 assert.equal(reads, before, 'not read again under the same id');
 
+// --- A reader that refuses before sending anything (a file it can't read) costs nothing.
+const APR = '2027-04-02T10:00:00.000Z',
+  notSent = op(),
+  beforeRefusal = reads;
+await assert.rejects(
+  readAt(
+    APR,
+    {
+      name: 'careful',
+      async read() {
+        reads++;
+        throw new m.ReaderNotSent('INVOICE_READER_PDF_PAGES');
+      },
+    },
+    notSent,
+    second,
+  ),
+  (error) => error.code === 'reader_failed' && /can’t be read automatically/.test(error.message),
+);
+assert.equal(reads, beforeRefusal + 1);
+assert.deepEqual(
+  {
+    ...sql
+      .prepare(
+        `SELECT c.status,c.cost_micro_usd AS cost,r.outcome FROM supplier_invoice_reading_claims c
+          JOIN supplier_invoice_readings r ON r.company_id=c.company_id AND r.id=c.reading_id
+          WHERE c.reading_id=?`,
+      )
+      .get(notSent),
+  },
+  { status: 'failed', cost: 0, outcome: 'failed' },
+);
+
 // --- The rules on the tables.
 const settled = sql
   .prepare(`SELECT reading_id FROM supplier_invoice_reading_claims WHERE status='read' LIMIT 1`)
@@ -429,5 +436,5 @@ assert.throws(
 assert.throws(() => claimRow(op(), FEB, 0, 'no-such-invoice'), /open invoice|FOREIGN KEY/);
 
 console.log(
-  'Supplier invoice reading: always on, cap, spending, failures, retries and rules passed.',
+  'Supplier invoice reading: always on, cap, no spending shown, failures, retries and rules passed.',
 );

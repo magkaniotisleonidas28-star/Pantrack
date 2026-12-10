@@ -177,7 +177,22 @@ a manager or the owner opens an invoice with no lines, it is read (the owner's
 choice); opening it again shows that reading instead of paying for another.
 Reading has no switch (the owner's change): it runs wherever a reader is set up,
 under each café's **$10 a month** cap, which the server and the database check
-before every reading; a failed reading keeps its reserve. The owner sees the
-month's spending on the Invoices page. Only the local fake reader exists so
-far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
+before every reading; a failed reading keeps its reserve. Only the local fake
+reader exists so far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
 account. The owner also added R4h, adding stock from a confirmed invoice.
+
+R4e part 2 is built locally (2026-12-10,
+[evidence](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md),
+[setup](INVOICE_READING_OPENAI_SETUP.md)): the OpenAI reader on the owner's key
+(`PANTRACK_INVOICE_READER=openai`, `OPENAI_INVOICE_API_KEY`), one request per
+reading with nothing kept at OpenAI, sending the pages and the café's product
+names and units only. The most a reading can cost is worked out before sending
+($0.059 for 8 photos, $0.077 for an 8-page PDF, under the $0.10 reserve); a PDF
+whose pages can't be counted, or anything that could cost more, isn't sent and
+costs nothing. As the owner asked, no screen shows what reading costs (part 1
+had a spending line for the owner); developers track it, and at the cap an
+invoice says "Reading is paused until next month." Checked with a pretend
+connection. Then the owner's paid test on this computer read 4 made-up invoices
+(two photos, two PDFs, 30 lines) with every amount and total right, for $0.014
+in all. Next: R4f, removal after seven years; real invoices are tried in the
+owner trial (R4g).

@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for invoices that read themselves.
+Updated: 2026-12-10 for the real invoice reader and its paid test.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -16,13 +16,27 @@ preview, and it is built in four steps:
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
 
+**The real invoice reader (2026-12-10).** Pantrack can now read invoices with
+your OpenAI account, as soon as you add a key for it
+([setup](INVOICE_READING_OPENAI_SETUP.md)). It sends the invoice's pages and
+your products' names and units, nothing else, and OpenAI is asked not to keep
+them. Before sending, Pantrack works out the most the reading could cost; it
+never sends one that could cost more than 10 cents (a one-page photo costs
+about a cent). A PDF it can't count the pages of is left for typing, at no cost.
+As you asked, no screen shows what reading costs; Pantrack's developers keep
+track of it, and at the limit an invoice just says reading is paused until next
+month ([record](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md)). In the
+paid test you authorized, on the test computer, it read 4 made-up invoices
+(two photos and two PDFs, 30 lines). It got every amount and total right, in
+about 3 seconds each, for about 1.4 cents in all. Real invoices come in your
+trial later.
+
 **Invoices that read themselves (2026-12-10).** The first time a manager or
 you open an invoice with no lines, Pantrack reads it and fills in the lines for
 a person to check. Opening it again shows that reading, so it isn't paid for
 twice; **Read lines** reads it again. As you asked, there's no on/off switch:
 reading is on, with a **$10 a month** limit per café checked before every
-reading. At the limit, reading stops until next month and typing still works.
-You see this month's spending on the Invoices page
+reading. At the limit, reading stops until next month and typing still works
 ([record](R4E_INVOICE_READING_CAP_LOCAL_EVIDENCE_20261210.md)). For now it uses
 the pretend reader on the test computer. Next: the real reader on your OpenAI
 account. Also planned, as you asked: adding stock from a confirmed invoice,

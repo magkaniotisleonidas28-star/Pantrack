@@ -445,9 +445,9 @@ export function readingMonthStart(now: Date) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 }
 
-/** This month's reading spending, for the owner. */
+/** This month's reading spending, for the server's checks; never shown in the app (owner, 2026-12-10). */
 export type InvoiceReadingUsage = {
-  /** A reader is set up on this server; nothing shows otherwise. */
+  /** A reader is set up on this server. */
   connected: boolean;
   spentMicroUsd: number;
   capMicroUsd: number;

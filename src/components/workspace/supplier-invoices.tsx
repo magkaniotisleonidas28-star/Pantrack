@@ -22,7 +22,6 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { preparePhoto } from '@/lib/photo-prepare';
 import InvoiceLines from './invoice-lines';
-import InvoiceReadingUsageNote from './invoice-reading-usage';
 import {
   formatCents,
   INVOICE_DAYS_BACK,
@@ -737,7 +736,6 @@ export default function SupplierInvoices({
         </div>
       )}
       <p className="invoices-intro">Supplier invoices from each delivery, kept 7 years.</p>
-      {role === 'owner' && <InvoiceReadingUsageNote companyId={companyId} />}
       {notice && (
         <p className="invoices-notice" role="status">
           {notice}
