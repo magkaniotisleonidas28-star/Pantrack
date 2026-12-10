@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for the OpenAI invoice reader (R4e part 2)
+Updated: 2026-12-10 for the OpenAI invoice reader (R4e part 2) and its paid test
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -24,9 +24,14 @@ reading costs: the owner's spending line and its address are removed, and at
 the cap an invoice says "Reading is paused until next month."; developers track
 spending
 ([evidence](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md),
-[setup](INVOICE_READING_OPENAI_SETUP.md)). No migration. Tested with a pretend
-connection only: no request has been sent to OpenAI. Next: the paid test, with
-the owner's key and go-ahead.
+[setup](INVOICE_READING_OPENAI_SETUP.md)). No migration. Checked with a pretend
+connection. Then came the owner-authorized **paid test, on this computer only**,
+with the owner's key: 4 made-up invoices (one- and two-page photos, one- and
+three-page PDFs) in exactly 4 requests. All 30 lines and all 4 totals were
+read right, products were matched where named, and the 4 readings cost $0.0143
+in all, each under its pre-send maximum. Afterwards the preview went back to
+the pretend reader. Hosted sites are untouched, and real supplier invoices are
+untested. Next: R4f.
 
 ## Supplier invoices R4e part 1: reading on opening, under the cap — 2026-12-10
 

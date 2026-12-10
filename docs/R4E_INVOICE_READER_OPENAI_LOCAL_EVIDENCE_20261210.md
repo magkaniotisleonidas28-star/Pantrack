@@ -3,10 +3,11 @@
 Recorded: 2026-12-10. Branch: `workstream-c/r4e-openai-reader`, built on R4e
 part 1 (PR #134). Step R4e (part 2) of the
 [roadmap](STOCK_LEVELS_AND_ALERTS_ROADMAP.md#r4--supplier-invoices), following
-[decision 0017](decisions/0017-supplier-invoices.md). No migration. **Local
-evidence only, with a pretend connection:** no request was sent to OpenAI, no
-key was used, and nothing was deployed. The paid test needs the owner's key and
-fresh go-ahead ([setup](INVOICE_READING_OPENAI_SETUP.md)).
+[decision 0017](decisions/0017-supplier-invoices.md). No migration. The checks
+below use a pretend connection. After them, the owner authorized one **paid
+test on this computer** (4 made-up invoices with their key; see
+[Paid test](#paid-test-local-server-real-openai)). Nothing was deployed, and no
+hosted site was used ([setup](INVOICE_READING_OPENAI_SETUP.md)).
 
 ## What changed
 
@@ -78,7 +79,7 @@ fresh go-ahead ([setup](INVOICE_READING_OPENAI_SETUP.md)).
 | `pnpm db:check` | passed (70 ordered migrations; none added here) |
 | `pnpm build` | passed |
 | `pnpm db:migrate:local` | passed (nothing to apply) |
-| `pnpm test:local` | passed with the main checkout's settings (the preview's settings turn on previews this check expects off) |
+| `pnpm test:local` | passed in a temporary copy at the same commit with the main checkout's settings (the preview's settings turn on previews this check expects off, and its file is never swapped once it holds the owner's key) |
 | `pnpm products:check` | passed |
 | `pnpm a8:check:browser` | passed |
 
@@ -110,15 +111,56 @@ cost bound; `store: true`; following redirects; ignoring object streams when
 counting PDF pages; sending the `p` refs as product IDs; a refused reading
 keeping its reserve; spending added to the invoice answer.
 
+## Paid test (local server, real OpenAI)
+
+On 2026-12-10 the owner saved their own key ("Pantrack invoices") in the
+preview's local settings file and wrote: "the key is saved, i authorize a paid
+test". That was for the 4 made-up invoices proposed beforehand, at most $0.40
+in all. The key was never shown, printed or copied. The preview's reader was
+set to `openai` only for the run and set back to `fake` straight after. The
+server was stopped first, so opening an invoice in the preview can't start a
+paid reading.
+
+**How it ran.** A script drew 4 fictional invoices for the fictional preview
+café and added them through the app's own API as the local test user. It then
+asked for one reading of each, stopping at the first failure; none failed. It
+sent exactly **4 requests**. No retries, and no browser opened an invoice. The
+photos were tilted pages on a dark background, saved as JPEG. The PDFs were
+browser-made letter pages.
+
+| Invoice | Lines read | Printed lines matched | Total | Products matched | Time | Tokens in / out | Recorded cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A. One-page photo, dairy, 4 products + surcharge | 5 | 5 of 5 | $134.70 ✓ | 4 of 4, surcharge none | 3.2 s | 3,521 / 206 | $0.0036 |
+| B. Two-page photo, supplies, credit, fee, tax | 9 | 9 of 9 | $232.14 ✓ | 6 of 6, credit to lids, fee and tax none | 2.9 s | 6,462 / 342 | $0.0064 |
+| C. One-page PDF, coffee, shipping | 3 | 3 of 3 | $328.00 ✓ | 2 of 2, shipping none | 2.1 s | 742 / 121 | $0.0011 |
+| D. Three-page PDF, bakery week, 13 lines | 13 | 13 of 13 | $263.10 ✓ | croissants 6 of 6; muffins and almond croissants none | 3.4 s | 1,155 / 523 | $0.0032 |
+
+**Total recorded: $0.0143** (14,275 µ$) for 4 readings. Of the authorized $0.40,
+about 1.4 cents was used; OpenAI's usage page is the bill.
+
+- Every quantity, unit, unit price, line total and invoice total matched the
+  printed invoice, including the credits (−$10.00, −$6.60). The tax line had
+  no quantity or unit price, as printed.
+- Products: products only on the invoice were left unmatched (muffins, almond
+  croissants; "Almond croissants" did not match "Croissants"). Fees, shipping
+  and tax got no product. Both credit lines were matched to the product they
+  credit (lids, croissants); a person checks that before saving.
+- No reading went over its pre-send maximum: no `invoice_reader.over_estimate`
+  line in the server log, and no errors. PDFs used far fewer tokens than the
+  6,000-a-page allowance (742 for one page, 1,155 for three). The allowance
+  stays as it is: scanned PDFs, sent as page pictures, cost more.
+- The cap records show 4 `read` claims settled at their actual cost, under the
+  model `gpt-5.4-mini-2026-03-17`.
+
+The made-up files, the script and its results are kept outside the repository
+on this computer only. They contain no key and no real data.
+
 ## Not done here
 
-- **The paid test.** It needs the owner's key in the local settings file and
-  their fresh go-ahead for a set number of readings, on made-up invoices or
-  ones the owner supplies. It records what was read, the mistakes, and each
-  reading's real cost (and so whether the PDF page estimate holds).
-- **PDFs from other programs.** Browser-made PDFs were counted correctly;
-  PDFs from accounting programs often use compressed object streams, which the
-  counter opens (tested with made-up files). The paid test should include one
-  real supplier PDF if the owner has one.
+- **Real supplier invoices.** The paid test used clean made-up invoices.
+  Handwriting, blurry or dark photos, scanned PDFs and PDFs from accounting
+  programs are untested with the real reader. Browser-made PDFs were counted
+  correctly, and the counter opens compressed object streams (tested with
+  made-up files). The owner trial (R4g) should include a few real invoices.
 - **Hosted:** invoices stay off on hosted sites until the owner authorizes a
   private storage area and the key there (R4g).

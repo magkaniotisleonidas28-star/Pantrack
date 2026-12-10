@@ -191,5 +191,8 @@ names and units only. The most a reading can cost is worked out before sending
 whose pages can't be counted, or anything that could cost more, isn't sent and
 costs nothing. As the owner asked, no screen shows what reading costs (part 1
 had a spending line for the owner); developers track it, and at the cap an
-invoice says "Reading is paused until next month." Tested with a pretend
-connection only. Next: the paid test, with the owner's key and go-ahead.
+invoice says "Reading is paused until next month." Checked with a pretend
+connection. Then the owner's paid test on this computer read 4 made-up invoices
+(two photos, two PDFs, 30 lines) with every amount and total right, for $0.014
+in all. Next: R4f, removal after seven years; real invoices are tried in the
+owner trial (R4g).

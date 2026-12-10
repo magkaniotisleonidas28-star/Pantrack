@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for the real invoice reader.
+Updated: 2026-12-10 for the real invoice reader and its paid test.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -25,9 +25,11 @@ never sends one that could cost more than 10 cents (a one-page photo costs
 about a cent). A PDF it can't count the pages of is left for typing, at no cost.
 As you asked, no screen shows what reading costs; Pantrack's developers keep
 track of it, and at the limit an invoice just says reading is paused until next
-month ([record](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md)). Nothing has
-been sent to OpenAI yet: the first paid test waits for your key and your
-go-ahead.
+month ([record](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md)). In the
+paid test you authorized, on the test computer, it read 4 made-up invoices
+(two photos and two PDFs, 30 lines). It got every amount and total right, in
+about 3 seconds each, for about 1.4 cents in all. Real invoices come in your
+trial later.
 
 **Invoices that read themselves (2026-12-10).** The first time a manager or
 you open an invoice with no lines, Pantrack reads it and fills in the lines for
