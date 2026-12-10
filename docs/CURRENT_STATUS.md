@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-08 for the supplier invoices plan (R4) and the Staff expiry list (R3d)
+Updated: 2026-12-09 for adding and viewing supplier invoices (R4b)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,20 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4b: add and view — 2026-12-09
+
+Every level adds a supplier invoice (photos, one per page, or one PDF, with the
+supplier and delivery day) and sees the café's invoices: an **Invoices** page in
+the menu and an **Invoices** tile on the Staff tablet. Managers and the owner
+remove an unconfirmed one added by mistake (recorded; its files are deleted).
+Photos are re-saved on the device and the server drops any hidden photo details
+before storing; files stay in private storage for their café; up to 8 photos or
+one 10 MB PDF; a retried upload adds no second invoice. Answers carry no money
+fields: prices are only inside the pages
+([evidence](R4B_ADD_VIEW_INVOICES_LOCAL_EVIDENCE_20261209.md)). Migration 0066.
+Off on hosted sites until the owner authorizes private storage. Local evidence
+only; next: R4c lines and confirming with a fake reader.
 
 ## Supplier invoices planned (R4) — 2026-12-08
 

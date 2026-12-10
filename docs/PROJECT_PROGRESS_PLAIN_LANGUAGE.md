@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-08 for the supplier invoices plan and the Staff expiry list.
+Updated: 2026-12-09 for adding and viewing supplier invoices.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,15 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Adding and viewing invoices (2026-12-09).** There is now an **Invoices**
+page in the menu, and an **Invoices** tile on the Staff tablet with a big **Add
+invoice** button: take a photo of each page, or choose a PDF, pick the supplier
+and the delivery day. Everyone can open the pages; managers and you can remove
+one added by mistake. Nothing is read by AI yet, and invoices stay off on the
+hosted site until you approve setting up private storage for the files
+([record](R4B_ADD_VIEW_INVOICES_LOCAL_EVIDENCE_20261209.md)). Next: the lines
+and prices screen, with a pretend reader first.
 
 **Supplier invoices planned (2026-12-08).** You chose: take photos of an
 invoice or upload its file, attached to that day's delivery from the supplier;

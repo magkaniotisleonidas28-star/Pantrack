@@ -11,4 +11,7 @@
       "migrations_dir": "drizzle",
     },
   ],
+  // Local-only private storage for supplier invoices (R4b). The hosted config has none until
+  // the owner authorizes a private storage area; invoices stay off there.
+  "r2_buckets": [{ "binding": "INVOICE_FILES", "bucket_name": "pantrack-local-invoices" }],
 }
