@@ -1572,6 +1572,9 @@ export const supplierInvoices = sqliteTable('supplier_invoices', {
 }, t => [
   primaryKey({columns: [t.companyId, t.id]}),
   index('supplier_invoices_recent').on(t.companyId, t.status, t.deliveredOn, t.addedAt),
+  // R4f: the scheduled job finds invoices past their date, and files a removal left behind.
+  index('supplier_invoices_keep_until').on(t.keepUntil),
+  index('supplier_invoices_files_left').on(t.status, t.filesRemovedAt),
   check('supplier_invoice_kind', sql`${t.fileKind} IN ('photos','pdf')`),
   check('supplier_invoice_pages', sql`${t.pageCount} BETWEEN 1 AND 8`),
   check('supplier_invoice_status', sql`${t.status} IN ('unconfirmed','confirmed','removed')`),
@@ -1700,4 +1703,19 @@ export const supplierInvoiceReadingClaims = sqliteTable('supplier_invoice_readin
   check('supplier_invoice_claim_status', sql`${t.status} IN ('pending','read','failed')`),
   check('supplier_invoice_claim_cost', sql`${t.costMicroUsd} >= 0`),
   check('supplier_invoice_claim_settled', sql`(${t.status} = 'pending') = (${t.settledAt} IS NULL)`),
+]);
+
+/**
+ * R4f (decision 0017, 4): the record that an invoice was removed after its seven years. Only ids
+ * and dates: the invoice, its files, lines, readings and confirmation are gone; product costs it
+ * changed stay with the products.
+ */
+export const supplierInvoiceRemovals = sqliteTable('supplier_invoice_removals', {
+  companyId: text('company_id').notNull().references(() => companies.id),
+  invoiceId: text('invoice_id').notNull(),
+  deliveredOn: text('delivered_on').notNull(),
+  keepUntil: text('keep_until').notNull(),
+  removedAt: text('removed_at').notNull(),
+}, t => [
+  primaryKey({columns: [t.companyId, t.invoiceId]}),
 ]);

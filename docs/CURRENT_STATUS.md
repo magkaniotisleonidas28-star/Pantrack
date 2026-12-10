@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for the OpenAI invoice reader (R4e part 2) and its paid test
+Updated: 2026-12-10 for removing invoices after seven years (R4f)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,25 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4f: removal after seven years — 2026-12-10
+
+Invoices are now removed after their seven years (decision 0017, 4), built
+locally. The 15-minute scheduled job removes each invoice whose kept-until day
+(the delivery day seven years on) is over everywhere: the second UTC day after
+it, by the database's clock. The whole invoice goes: its pages in private
+storage, lines, readings, reading costs, confirmation and the price changes it
+recorded. Product costs it changed stay. Each removal is recorded in
+`supplier_invoice_removals` with only ids and dates. The database refuses any
+other removal: unrecorded, early, or with anything of the invoice left. The job
+also finishes deleting pages a failed "remove" left behind. Each run takes up to
+20 invoices, oldest first, and failures are retried on the next run. Without
+private storage it does nothing, so hosted sites are unchanged. **Migration
+0070**, the roadmap's "likely no" schema proving wrong: the old rules refused
+any deletion. Checked with focused tests (15 of 15 deliberate breakages caught),
+on Wrangler's local runtime with real local D1 and R2, and with the full local
+checks ([evidence](R4F_INVOICE_REMOVAL_LOCAL_EVIDENCE_20261210.md)). Local
+evidence only. Next: R4h, adding stock from a confirmed invoice.
 
 ## Supplier invoices R4e part 2: the OpenAI reader — 2026-12-10
 
