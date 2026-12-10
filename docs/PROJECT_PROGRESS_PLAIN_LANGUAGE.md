@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for invoices that update your prices.
+Updated: 2026-12-10 for invoices that read themselves.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,18 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Invoices that read themselves (2026-12-10).** The first time a manager or
+you open an invoice with no lines, Pantrack reads it and fills in the lines for
+a person to check. Opening it again shows that reading, so it isn't paid for
+twice; **Read lines** reads it again. As you asked, there's no on/off switch:
+reading is on, with a **$10 a month** limit per café checked before every
+reading. At the limit, reading stops until next month and typing still works.
+You see this month's spending on the Invoices page
+([record](R4E_INVOICE_READING_CAP_LOCAL_EVIDENCE_20261210.md)). For now it uses
+the pretend reader on the test computer. Next: the real reader on your OpenAI
+account. Also planned, as you asked: adding stock from a confirmed invoice,
+with a person checking the amounts first.
 
 **Invoices that update your prices (2026-12-10).** Before you confirm an
 invoice, Pantrack now compares it with your prices and with what was recorded

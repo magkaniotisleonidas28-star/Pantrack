@@ -37,7 +37,7 @@ const service = () => {
 };
 const lines = () => new D1SupplierInvoiceLines(database(), service());
 const ready = () => bindings().PANTRACK_INVOICES === 'enabled' && !!bindings().INVOICE_FILES;
-/** Only the offline fake for now (R4c); R4e adds the real reader behind the owner's switch and cap. */
+/** Only the offline fake for now (R4c); reading runs whenever one is set up, under the $10 cap (R4e). */
 const reader = (): InvoiceReader | null =>
   bindings().PANTRACK_INVOICE_READER === 'fake' ? fakeInvoiceReader : null;
 
@@ -58,6 +58,7 @@ function failure(error: unknown) {
           reader_failed: 503,
           billed_more: 409,
           prices_changed: 409,
+          cap_reached: 429,
         }[error.code],
       },
     );

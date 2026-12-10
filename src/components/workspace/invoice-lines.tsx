@@ -5,7 +5,9 @@
 // item" (not matched yet) and "Doesn't add up". A reading only fills the form; nothing is kept as
 // the lines until a person saves. R4d: managers and the owner also see "Price went up" and
 // "Billed more than arrived", and confirming lists every price that differs, ticked, to update.
-import { useEffect, useRef, useState } from 'react';
+// R4e: the first time a manager or the owner opens an invoice without lines, it's read (the
+// owner's choice); a reading already made fills the form instead.
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Plus, ScanText, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -494,7 +496,49 @@ export default function InvoiceLines({
     saveOp.current = null;
     setDraftState(next);
   };
-
+  // A reading only fills the form. Readings are offered before lines are saved, so it starts the
+  // first version.
+  const fill = (reading: InvoiceReading) => {
+    setReadBy(reading.reader);
+    setDraft({
+      baseVersion: 0,
+      readingId: reading.readingId,
+      invoiceTotal: money(reading.invoiceTotal),
+      lines: reading.lines.length ? reading.lines.map(draftLine) : [emptyLine()],
+    });
+  };
+  const read = async () => {
+    setBusy('read');
+    setProblem(null);
+    readOp.current ??= crypto.randomUUID();
+    try {
+      const reading = await send<InvoiceReading>({
+        companyId,
+        action: 'read',
+        invoiceId: invoice.id,
+        operationId: readOp.current,
+      });
+      readOp.current = null;
+      fill(reading);
+    } catch (error) {
+      const failed = error as Problem;
+      if (failed.code) readOp.current = null;
+      // This month's $10 is used: the invoice shows that, with typing.
+      if (failed.code === 'cap_reached') setReloads((n) => n + 1);
+      else setProblem(failed);
+    } finally {
+      setBusy('');
+    }
+  };
+  // Once per opening: the last reading fills the form, or, with none yet, it's read now.
+  const opened = useRef(false);
+  const onOpened = useEffectEvent((loaded: InvoiceDetail) => {
+    if (opened.current) return;
+    opened.current = true;
+    if (!canEdit || loaded.invoice.status !== 'unconfirmed' || loaded.lines) return;
+    if (loaded.latestReading) fill(loaded.latestReading);
+    else if (loaded.canRead) void read();
+  });
   useEffect(() => {
     let live = true;
     fetch(
@@ -509,7 +553,11 @@ export default function InvoiceLines({
         return body;
       })
       .then(
-        (body) => live && setDetail(body),
+        (body) => {
+          if (!live) return;
+          setDetail(body);
+          onOpened(body);
+        },
         (error: Error) =>
           live &&
           setLoadProblem(error instanceof TypeError ? 'No connection. Try again.' : error.message),
@@ -550,32 +598,6 @@ export default function InvoiceLines({
   function changed(next: InvoiceDetail, pricesChanged = false) {
     setDetail(next);
     onChanged(next.invoice, pricesChanged);
-  }
-  async function read() {
-    setBusy('read');
-    setProblem(null);
-    readOp.current ??= crypto.randomUUID();
-    try {
-      const reading = await send<InvoiceReading>({
-        companyId,
-        action: 'read',
-        invoiceId: invoice.id,
-        operationId: readOp.current,
-      });
-      readOp.current = null;
-      setReadBy(reading.reader);
-      setDraft({
-        baseVersion: saved?.version ?? 0,
-        readingId: reading.readingId,
-        invoiceTotal: money(reading.invoiceTotal),
-        lines: reading.lines.length ? reading.lines.map(draftLine) : [emptyLine()],
-      });
-    } catch (error) {
-      if ((error as Problem).code) readOp.current = null;
-      setProblem(error as Problem);
-    } finally {
-      setBusy('');
-    }
   }
   function typeLines() {
     setProblem(null);
@@ -717,10 +739,24 @@ export default function InvoiceLines({
         )}
       </div>
       {!saved ? (
-        <p className="invoice-lines-empty">
-          <strong>No lines yet.</strong>{' '}
-          {editable ? 'Read them, or type them in.' : 'A manager adds them.'}
-        </p>
+        busy === 'read' ? (
+          <p className="invoice-lines-empty" role="status">
+            <strong>Reading the invoice…</strong> A few seconds.
+          </p>
+        ) : editable && detail.readingLimitReached ? (
+          <p className="invoice-lines-empty">
+            <strong>This month’s $10 for reading is used.</strong> Type the lines in.
+          </p>
+        ) : (
+          <p className="invoice-lines-empty">
+            <strong>No lines yet.</strong>{' '}
+            {!editable
+              ? 'A manager adds them.'
+              : detail.canRead
+                ? 'Read them, or type them in.'
+                : 'Type them in.'}
+          </p>
+        )
       ) : (
         <>
           <ul className="invoice-line-list">

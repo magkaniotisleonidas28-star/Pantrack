@@ -165,7 +165,7 @@ const fakeProducts = [
 assert.deepEqual(
   (
     await m.fakeInvoiceReader.read({ supplier: 'northline dairy', products: fakeProducts })
-  ).lines.map((l) => [l.productId, l.quantity, l.unitPrice, l.lineTotal]),
+  ).proposal.lines.map((l) => [l.productId, l.quantity, l.unitPrice, l.lineTotal]),
   [
     ['m', 6, 1000, 6000],
     ['', 1, 500, 500],
@@ -173,9 +173,9 @@ assert.deepEqual(
   'a product without a known price gets a stand-in price',
 );
 assert.deepEqual(
-  (await m.fakeInvoiceReader.read({ supplier: 'Someone new', products: fakeProducts })).lines.map(
-    (l) => l.productId,
-  ),
+  (
+    await m.fakeInvoiceReader.read({ supplier: 'Someone new', products: fakeProducts })
+  ).proposal.lines.map((l) => l.productId),
   ['c', 'm', ''],
 );
 
@@ -342,11 +342,24 @@ const sneaky = await service().read(
     read: async (input) => {
       assert.ok(!input.products.some((p) => p.id === 'p-b' || p.id === 'p-old'));
       return {
-        lines: [
-          { description: 'Beans', quantity: 1, unitPrice: 100, lineTotal: 100, productId: 'p-b' },
-          { description: 'Cream', quantity: 1, unitPrice: 100, lineTotal: 100, productId: 'p-old' },
-          { description: 'Fee', lineTotal: 100, notStock: true },
-        ],
+        proposal: {
+          lines: [
+            { description: 'Beans', quantity: 1, unitPrice: 100, lineTotal: 100, productId: 'p-b' },
+            {
+              description: 'Cream',
+              quantity: 1,
+              unitPrice: 100,
+              lineTotal: 100,
+              productId: 'p-old',
+            },
+            { description: 'Fee', lineTotal: 100, notStock: true },
+          ],
+        },
+        provider: 'sneaky',
+        model: 'sneaky',
+        inputTokens: 0,
+        outputTokens: 0,
+        costMicroUsd: 0,
       };
     },
   },

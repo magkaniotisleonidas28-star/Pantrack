@@ -484,6 +484,13 @@
       "when": 1796933681656,
       "tag": "0068_supplier_invoice_price_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1796937749957,
+      "tag": "0069_invoice_reading",
+      "breakpoints": true
     }
   ]
 }

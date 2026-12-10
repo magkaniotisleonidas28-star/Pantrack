@@ -1,6 +1,7 @@
 # Decision: supplier invoices
 
-- Status: accepted by the owner on 2026-12-08; implementation in steps
+- Status: accepted by the owner on 2026-12-08; implementation in steps;
+  amended by the owner on 2026-12-10 (reading has no switch; see the end)
 - Date: 2026-12-08
 - Roadmap: step R4 ([plan](../STOCK_LEVELS_AND_ALERTS_ROADMAP.md#r4--supplier-invoices))
 - Builds on: recording deliveries, product costs (C1), photo waste suggestions
@@ -110,4 +111,21 @@ not in Pantrack (ordering in Pantrack is still a preview).
 - Electronic invoices straight from suppliers that offer them (for example
   Amazon Business, once its account is verified).
 - Recording a delivery straight from a confirmed invoice, instead of
-  separately.
+  separately: the owner chose it on 2026-12-10, planned as step R4h (a person
+  checks the amounts before stock changes).
+
+## Amendment: reading is always on — 2026-12-10
+
+On seeing the preview, the owner asked for no on/off switch: "invoice reading
+should be automatically turned on". Reading now runs wherever a reader is set
+up on the server, under the same **$10 a month** cap per café, checked on the
+server before every reading; once reached, reading stops until next month and
+typing still works. This replaces "off until the owner turns it on" (5) and
+"only the owner turns AI reading on or off" (Safeguards); only the owner sees
+the spending. The server's reader setting is what stops reading altogether.
+
+The owner also chose when it reads: **the first time a manager or the owner
+opens an invoice** that has no lines, not as soon as it's added, so an invoice
+removed as a mistake costs nothing. Opening it again shows that reading instead
+of paying for another; **Read lines** reads again. A person still checks and
+saves every reading.

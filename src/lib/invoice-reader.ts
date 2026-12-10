@@ -11,8 +11,8 @@ import {
 // R4c (decision 0017): a reader proposes an invoice's lines; a person checks and saves them. A
 // reading is never saved as lines on its own. Whatever a reader returns is treated as untrusted
 // text: a line may only point at one of the café's own products, and anything else is left
-// unmatched for a person ("Pantrack never guesses"). R4e adds the real reader behind a switch and
-// a monthly cap; until then only the offline fake exists.
+// unmatched for a person ("Pantrack never guesses"). A reading runs only while the café's month
+// has room under the $10 cap (R4e); each reader reports what its reading cost.
 
 export type ReaderProduct = {
   id: string;
@@ -31,10 +31,20 @@ export type ReaderInput = {
   /** The page files, loaded only by a reader that looks at them. */
   pages(): Promise<{ mediaType: string; bytes: Uint8Array }[]>;
 };
+/** What a reader returns: an untrusted proposal, checked before anyone sees it, and its cost. */
+export type ReaderOutput = {
+  proposal: unknown;
+  provider: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  /** What this reading cost, in millionths of a US dollar. */
+  costMicroUsd: number;
+};
 export interface InvoiceReader {
   /** Recorded with each reading, such as "fake". */
   readonly name: string;
-  read(input: ReaderInput): Promise<unknown>;
+  read(input: ReaderInput): Promise<ReaderOutput>;
 }
 
 const text = (value: unknown, max: number) =>
@@ -123,6 +133,13 @@ export const fakeInvoiceReader: InvoiceReader = {
       lineTotal: FAKE_READER_FEE,
       productId: '',
     });
-    return { invoiceTotal: lines.reduce((sum, line) => sum + line.lineTotal, 0), lines };
+    return {
+      proposal: { invoiceTotal: lines.reduce((sum, line) => sum + line.lineTotal, 0), lines },
+      provider: 'fake',
+      model: 'fake',
+      inputTokens: 0,
+      outputTokens: 0,
+      costMicroUsd: 0,
+    };
   },
 };
