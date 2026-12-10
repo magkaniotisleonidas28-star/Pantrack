@@ -129,7 +129,7 @@ Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md
 | R4c | **Lines and confirming, with a fake reader.** Lines (item, quantity, unit, price, line total) filled in by a local fake reader or typed; matched to the café's products, unmatched lines held for a person ("not stock" for fees); **Doesn't add up** and **Different item** flags; managers and the owner confirm | Yes (lines, readings, confirmations) | Matching only to the café's own products; a reading never saves by itself; arithmetic tests (rounding, fees, tax, totals); repeated confirm is idempotent; Staff can't confirm; browser check |
 | R4d | **Compare and update costs.** **Price went up** and **Billed more than arrived** against that day's recorded deliveries; the confirm screen lists ticked price changes, saved through the normal product save | Likely no | Comparison tests (no delivery recorded, several deliveries, pack and unit conversions); only ticked lines change costs, with history; no second change on retry; browser check |
 | R4e | **Cap and real reader.** Reading is on wherever a reader is set up (no switch, the owner's change on 2026-12-10); an invoice is read the first time a manager or the owner opens it; $10 a month cap checked on the server before each reading; the real reader on the owner's OpenAI account. Two parts: the cap with the fake reader, then the real reader | Yes (spending) | Cap tests with the fake; the paid reader runs only with the owner's fresh go-ahead for each test run; cost and accuracy recorded on fictional or owner-supplied invoices |
-| R4f | **Removal after 7 years.** Files and lines past their date are removed by the scheduled job; cost changes already made stay | Likely no | Removal tests at the boundary; never touches another café or a newer invoice; removal is recorded |
+| R4f | **Removal after 7 years.** Files and lines past their date are removed by the scheduled job; cost changes already made stay | Yes (migration 0070: removal records, and the rules that allowed no deletion) | Removal tests at the boundary; never touches another café or a newer invoice; removal is recorded |
 | R4g | **Owner trial and acceptance** | Hosted only with the owner's authorization | Private storage set up on the hosted site; a few weeks of real invoices reviewed with the owner |
 | R4h | **Add to stock from an invoice** (the owner's choice, 2026-12-10). After confirming, the invoice offers to add what arrived to stock, with amounts filled in from its lines; a person checks them and confirms before anything is saved. Products already recorded that day are skipped, so nothing is counted twice; the delivery is dated on the invoice's day | Likely yes | Only the checked amounts are added; nothing for products not counted in stock, already recorded or removed; units converted as in R4d or left for a person; a retry adds nothing twice; level, anonymous and wrong-café tests; browser check |
 
@@ -196,3 +196,13 @@ connection. Then the owner's paid test on this computer read 4 made-up invoices
 (two photos, two PDFs, 30 lines) with every amount and total right, for $0.014
 in all. Next: R4f, removal after seven years; real invoices are tried in the
 owner trial (R4g).
+
+R4f is built locally (2026-12-10,
+[evidence](R4F_INVOICE_REMOVAL_LOCAL_EVIDENCE_20261210.md)). The 15-minute job
+removes an invoice once its kept-until day (the delivery day seven years on) is
+over everywhere: its pages, lines, readings, reading costs, confirmation and
+recorded price changes. Product costs it changed stay. Each removal is recorded
+with only ids and dates, and the database refuses any removal that isn't
+recorded or comes early. Migration 0070. Without private storage the job does
+nothing, so hosted sites are unchanged. Next: R4h, adding stock from a confirmed
+invoice; R4g, the owner trial, needs hosted storage first.

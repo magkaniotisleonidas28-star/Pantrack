@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for the real invoice reader and its paid test.
+Updated: 2026-12-10 for removing old invoices after seven years.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,16 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Old invoices removed after seven years (2026-12-10).** As you decided, each
+invoice is kept for seven years from its delivery day (the "kept until" date on
+it), then Pantrack removes it automatically: its pictures or PDF, its lines and
+its confirmation. The product costs it changed stay. Each removal is noted in a
+small record (no amounts or names), and the database refuses to remove an
+invoice early or without that note. It runs with the background job that
+already runs every 15 minutes. Nothing real can be removed before late 2032
+([record](R4F_INVOICE_REMOVAL_LOCAL_EVIDENCE_20261210.md)). Next: adding stock
+from a confirmed invoice.
 
 **The real invoice reader (2026-12-10).** Pantrack can now read invoices with
 your OpenAI account, as soon as you add a key for it
