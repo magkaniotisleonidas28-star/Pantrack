@@ -1,5 +1,7 @@
 {
   "enabledPlugins": {
-    "playwright@anthropic-plugin-directory": true
+    "playwright@anthropic-plugin-directory": true,
+    "context7@anthropic-plugin-directory": true,
+    "frontend-design@anthropic-plugin-directory": true
   }
 }
