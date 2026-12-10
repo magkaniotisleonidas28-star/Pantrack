@@ -539,7 +539,7 @@ export class D1SupplierInvoiceLines {
       throw error;
     }
     if (claim === 'cap_reached')
-      fail('cap_reached', 'This month’s $10 for reading invoices is used. Type the lines in.');
+      fail('cap_reached', 'Reading is paused until next month. Type the lines in.');
     if (claim === 'exists') {
       const raced = await replay();
       if (raced) return raced;

@@ -43,6 +43,9 @@ that file on your computer, and the file is never saved to Git.
   the lines to be typed, and nothing is charged.
 - Only your products' names and units are sent with the pages, never prices
   or anything else from Pantrack. OpenAI is asked not to keep the request.
+- Pantrack doesn't show what reading costs (your choice); its developers track
+  it. The $10 a month limit still applies, and at the limit an invoice says
+  reading is paused until next month.
 
 ## 3. The live site (later, step R4g)
 

@@ -121,8 +121,14 @@ should be automatically turned on". Reading now runs wherever a reader is set
 up on the server, under the same **$10 a month** cap per café, checked on the
 server before every reading; once reached, reading stops until next month and
 typing still works. This replaces "off until the owner turns it on" (5) and
-"only the owner turns AI reading on or off" (Safeguards); only the owner sees
-the spending. The server's reader setting is what stops reading altogether.
+"only the owner turns AI reading on or off and sees its spending"
+(Safeguards). The server's reader setting is what stops reading altogether.
+
+Later the same day the owner asked to hide spending from the app, since people
+can't act on it: **no screen shows what reading costs**, not even to the owner;
+Pantrack's developers track it (each reading's tokens and cost are recorded).
+At the cap an invoice just says "Reading is paused until next month. Type the
+lines in."
 
 The owner also chose when it reads: **the first time a manager or the owner
 opens an invoice** that has no lines, not as soon as it's added, so an invoice

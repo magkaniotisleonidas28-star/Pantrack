@@ -43,7 +43,7 @@ export class D1InvoiceReading {
     return Number(row?.spent ?? 0);
   }
 
-  /** This month's spending (shown to the owner only). */
+  /** This month's spending, for the server's checks; the app never shows it (developers track it). */
   async usage(companyId: string, connected: boolean): Promise<InvoiceReadingUsage> {
     const now = this.now();
     const spentMicroUsd = await this.spent(companyId, now);

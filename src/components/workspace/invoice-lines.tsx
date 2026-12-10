@@ -523,7 +523,7 @@ export default function InvoiceLines({
     } catch (error) {
       const failed = error as Problem;
       if (failed.code) readOp.current = null;
-      // This month's $10 is used: the invoice shows that, with typing.
+      // The month's cap is reached: the invoice says reading is paused, with typing.
       if (failed.code === 'cap_reached') setReloads((n) => n + 1);
       else setProblem(failed);
     } finally {
@@ -745,7 +745,7 @@ export default function InvoiceLines({
           </p>
         ) : editable && detail.readingLimitReached ? (
           <p className="invoice-lines-empty">
-            <strong>This month’s $10 for reading is used.</strong> Type the lines in.
+            <strong>Reading is paused until next month.</strong> Type the lines in.
           </p>
         ) : (
           <p className="invoice-lines-empty">

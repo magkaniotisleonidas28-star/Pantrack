@@ -52,10 +52,18 @@ fresh go-ahead ([setup](INVOICE_READING_OPENAI_SETUP.md)).
 - **Which reader** ([`invoice-reader-setup.ts`](../src/lib/invoice-reader-setup.ts)):
   `PANTRACK_INVOICE_READER=fake` is the pretend reader; `openai` uses the key
   in the `OPENAI_INVOICE_API_KEY` secret, never in the code or Git; anything
-  else means no reader. Both invoice routes use the same setup, so the owner's
-  spending line shows whenever a reader is set up.
+  else means no reader.
 - **On screen:** a reading by OpenAI says "Filled in by AI. Check each line
   against the pages."
+- **No spending on screen (the owner, 2026-12-10):** "hide the mention of API
+  usage from the UI because users would not be able to do anything with that
+  information. Usage will be tracked through Pantrack's developers." Part 1's
+  owner-only line ("Reading: $0.00 of $10.00 used this month."), its address
+  (`GET /api/invoices/reading`) and its `invoice-reading` permission family are
+  removed. At the cap, an invoice says "Reading is paused until next month.
+  Type the lines in.", with no money. The cap itself is unchanged. Developers
+  see each reading's provider, model, tokens and cost in
+  `supplier_invoice_reading_claims`, and the OpenAI project's usage page.
 
 ## Verification
 
@@ -63,7 +71,7 @@ fresh go-ahead ([setup](INVOICE_READING_OPENAI_SETUP.md)).
 | --- | --- |
 | `node tests/openai-invoice-reader.mjs` | Passed |
 | `node tests/supplier-invoice-reading.mjs` and the other invoice tests | Passed |
-| Deliberate breakages | 6 of 6 caught (see below) |
+| Deliberate breakages | 7 of 7 caught (see below) |
 | PDF page counts on browser-made PDFs (1, 3 and 6 pages) | Matched the Mac's PDFKit |
 | `pnpm typecheck` | passed |
 | `pnpm test` | passed (223 suites) |
@@ -92,12 +100,15 @@ negative or fractional, too large), plus a network error and a time-out; and a
 reading over its estimate recorded as reported and logged.
 [`tests/supplier-invoice-reading.mjs`](../tests/supplier-invoice-reading.mjs)
 adds: a reader refusing before sending settles the claim at $0 and records a
-failed reading.
+failed reading; at the cap the refusal and the owner's and managers' answers
+carry no money or spending fields (a deliberate leak of spending into the
+invoice answer was caught). `tests/session-levels.mjs` no longer lists the
+removed address.
 
 Deliberate breakages, each caught and then restored (checked with `cmp`): no
 cost bound; `store: true`; following redirects; ignoring object streams when
 counting PDF pages; sending the `p` refs as product IDs; a refused reading
-keeping its reserve.
+keeping its reserve; spending added to the invoice answer.
 
 ## Not done here
 

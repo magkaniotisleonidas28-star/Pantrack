@@ -19,7 +19,10 @@ and the café's product names and units only. The most a reading can cost is
 worked out before anything is sent and must stay under the $0.10 reserve (at
 most $0.059 for 8 photos, $0.077 for an 8-page PDF); a PDF whose pages can't be
 counted, or anything that could cost more, isn't sent and costs nothing. What
-OpenAI reports is what is recorded
+OpenAI reports is what is recorded. As the owner asked, no screen shows what
+reading costs: the owner's spending line and its address are removed, and at
+the cap an invoice says "Reading is paused until next month."; developers track
+spending
 ([evidence](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md),
 [setup](INVOICE_READING_OPENAI_SETUP.md)). No migration. Tested with a pretend
 connection only: no request has been sent to OpenAI. Next: the paid test, with
@@ -35,7 +38,7 @@ reading runs wherever a reader is set up, under a **$10 a month** cap per café.
 Each reading first holds a $0.10 reserve against the month, in one statement
 and again in a database rule, then records what it cost; a failed reading keeps
 its reserve. At the cap, reading stops until next month and typing still works.
-Only the owner sees the month's spending
+Part 1 showed the owner the month's spending; part 2 removed it (below)
 ([evidence](R4E_INVOICE_READING_CAP_LOCAL_EVIDENCE_20261210.md)). Migration
 0069. Still only the local fake reader. Local evidence only; next: R4e part 2,
 the real reader. Planned: R4h, adding stock from a confirmed invoice.

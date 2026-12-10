@@ -177,9 +177,8 @@ a manager or the owner opens an invoice with no lines, it is read (the owner's
 choice); opening it again shows that reading instead of paying for another.
 Reading has no switch (the owner's change): it runs wherever a reader is set up,
 under each café's **$10 a month** cap, which the server and the database check
-before every reading; a failed reading keeps its reserve. The owner sees the
-month's spending on the Invoices page. Only the local fake reader exists so
-far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
+before every reading; a failed reading keeps its reserve. Only the local fake
+reader exists so far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
 account. The owner also added R4h, adding stock from a confirmed invoice.
 
 R4e part 2 is built locally (2026-12-10,
@@ -190,5 +189,7 @@ reading with nothing kept at OpenAI, sending the pages and the café's product
 names and units only. The most a reading can cost is worked out before sending
 ($0.059 for 8 photos, $0.077 for an 8-page PDF, under the $0.10 reserve); a PDF
 whose pages can't be counted, or anything that could cost more, isn't sent and
-costs nothing. Tested with a pretend connection only. Next: the paid test, with
-the owner's key and go-ahead.
+costs nothing. As the owner asked, no screen shows what reading costs (part 1
+had a spending line for the owner); developers track it, and at the cap an
+invoice says "Reading is paused until next month." Tested with a pretend
+connection only. Next: the paid test, with the owner's key and go-ahead.
