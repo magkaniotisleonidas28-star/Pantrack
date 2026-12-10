@@ -69,6 +69,19 @@ the task's risk and the milestone definition of done.
 Before frozen-source checks, stage intended source additions/removals so Git's
 inventory matches disk. Keep source and that inventory unchanged until checks end.
 
+Use Playwright for every browser test or screen check: the repository's
+`playwright-core` scripts for repeatable checks, and Playwright MCP browser tools
+for interactive checks. Do not test with other browser automation, such as
+Puppeteer, Selenium, Claude in Chrome, a built-in browser pane, or desktop
+control. This rule covers testing only, not product browser code.
+
+Keep the owner-approved Mercury-style look for every screen change. Do not add
+new colours, fonts, or layout styles without the owner's approval.
+
+Before using a library or platform feature, check its current documentation;
+this stack changes quickly. Never put source code, secrets, or customer data
+into a documentation search.
+
 The normal complete local pipeline is:
 
 ```sh
