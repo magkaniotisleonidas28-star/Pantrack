@@ -31,6 +31,17 @@ export type ReaderInput = {
   /** The page files, loaded only by a reader that looks at them. */
   pages(): Promise<{ mediaType: string; bytes: Uint8Array }[]>;
 };
+/**
+ * Thrown by a reader that refuses before sending anything (a file it can't read, or a reading
+ * that could cost more than its reserve): nothing was billed, so the reading costs nothing.
+ */
+export class ReaderNotSent extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'ReaderNotSent';
+  }
+}
+
 /** What a reader returns: an untrusted proposal, checked before anyone sees it, and its cost. */
 export type ReaderOutput = {
   proposal: unknown;

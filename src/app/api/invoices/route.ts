@@ -7,7 +7,7 @@ import { companyAccess } from '@/lib/company-access';
 import { D1SupplierInvoiceLines } from '@/lib/d1-supplier-invoice-lines';
 import { D1SupplierInvoices, InvoiceError, type InvoiceActor } from '@/lib/d1-supplier-invoices';
 import { R2InvoiceObjects } from '@/lib/invoice-files';
-import { fakeInvoiceReader, type InvoiceReader } from '@/lib/invoice-reader';
+import { configuredInvoiceReader, type InvoiceReaderSettings } from '@/lib/invoice-reader-setup';
 import {
   invoiceAddRequest,
   invoiceConfirmRequest,
@@ -23,10 +23,9 @@ import {
 // PANTRACK_INVOICES is "enabled" and private storage (INVOICE_FILES) is bound, so the hosted site
 // is unchanged until the owner has a private storage area set up.
 
-type Bindings = {
+type Bindings = InvoiceReaderSettings & {
   PANTRACK_INVOICES?: string;
   INVOICE_FILES?: R2Bucket;
-  PANTRACK_INVOICE_READER?: string;
 };
 const bindings = () => env as unknown as Bindings;
 const off = () =>
@@ -37,9 +36,8 @@ const service = () => {
 };
 const lines = () => new D1SupplierInvoiceLines(database(), service());
 const ready = () => bindings().PANTRACK_INVOICES === 'enabled' && !!bindings().INVOICE_FILES;
-/** Only the offline fake for now (R4c); reading runs whenever one is set up, under the $10 cap (R4e). */
-const reader = (): InvoiceReader | null =>
-  bindings().PANTRACK_INVOICE_READER === 'fake' ? fakeInvoiceReader : null;
+/** The fake locally or the owner's OpenAI reader; reading runs whenever one is set up, under the $10 cap (R4e). */
+const reader = () => configuredInvoiceReader(bindings());
 
 function failure(error: unknown) {
   if (error instanceof InvoiceError)

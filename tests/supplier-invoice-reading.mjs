@@ -378,6 +378,39 @@ await assert.rejects(readAt(MAR, costing(1), stuck, second), (error) =>
 );
 assert.equal(reads, before, 'not read again under the same id');
 
+// --- A reader that refuses before sending anything (a file it can't read) costs nothing.
+const APR = '2027-04-02T10:00:00.000Z',
+  notSent = op(),
+  beforeRefusal = reads;
+await assert.rejects(
+  readAt(
+    APR,
+    {
+      name: 'careful',
+      async read() {
+        reads++;
+        throw new m.ReaderNotSent('INVOICE_READER_PDF_PAGES');
+      },
+    },
+    notSent,
+    second,
+  ),
+  (error) => error.code === 'reader_failed' && /can’t be read automatically/.test(error.message),
+);
+assert.equal(reads, beforeRefusal + 1);
+assert.deepEqual(
+  {
+    ...sql
+      .prepare(
+        `SELECT c.status,c.cost_micro_usd AS cost,r.outcome FROM supplier_invoice_reading_claims c
+          JOIN supplier_invoice_readings r ON r.company_id=c.company_id AND r.id=c.reading_id
+          WHERE c.reading_id=?`,
+      )
+      .get(notSent),
+  },
+  { status: 'failed', cost: 0, outcome: 'failed' },
+);
+
 // --- The rules on the tables.
 const settled = sql
   .prepare(`SELECT reading_id FROM supplier_invoice_reading_claims WHERE status='read' LIMIT 1`)

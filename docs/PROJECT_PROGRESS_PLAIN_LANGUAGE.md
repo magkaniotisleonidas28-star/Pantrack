@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for invoices that read themselves.
+Updated: 2026-12-10 for the real invoice reader.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,17 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**The real invoice reader (2026-12-10).** Pantrack can now read invoices with
+your OpenAI account, as soon as you add a key for it
+([setup](INVOICE_READING_OPENAI_SETUP.md)). It sends the invoice's pages and
+your products' names and units, nothing else, and OpenAI is asked not to keep
+them. Before sending, Pantrack works out the most the reading could cost; it
+never sends one that could cost more than 10 cents (a one-page photo costs
+about a cent). A PDF it can't count the pages of is left for typing, at no cost
+([record](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md)). Nothing has
+been sent to OpenAI yet: the first paid test waits for your key and your
+go-ahead.
 
 **Invoices that read themselves (2026-12-10).** The first time a manager or
 you open an invoice with no lines, Pantrack reads it and fills in the lines for

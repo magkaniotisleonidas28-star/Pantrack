@@ -181,3 +181,14 @@ before every reading; a failed reading keeps its reserve. The owner sees the
 month's spending on the Invoices page. Only the local fake reader exists so
 far. Migration 0069. Next: R4e part 2, the real reader on the owner's OpenAI
 account. The owner also added R4h, adding stock from a confirmed invoice.
+
+R4e part 2 is built locally (2026-12-10,
+[evidence](R4E_INVOICE_READER_OPENAI_LOCAL_EVIDENCE_20261210.md),
+[setup](INVOICE_READING_OPENAI_SETUP.md)): the OpenAI reader on the owner's key
+(`PANTRACK_INVOICE_READER=openai`, `OPENAI_INVOICE_API_KEY`), one request per
+reading with nothing kept at OpenAI, sending the pages and the café's product
+names and units only. The most a reading can cost is worked out before sending
+($0.059 for 8 photos, $0.077 for an 8-page PDF, under the $0.10 reserve); a PDF
+whose pages can't be counted, or anything that could cost more, isn't sent and
+costs nothing. Tested with a pretend connection only. Next: the paid test, with
+the owner's key and go-ahead.

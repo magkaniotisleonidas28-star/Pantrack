@@ -311,8 +311,8 @@ function Editor({
     >
       {readBy && (
         <p className="invoice-read-note">
-          <strong>Filled in by the {readBy === 'fake' ? 'test reader' : 'reader'}.</strong> Check
-          each line against the pages.
+          <strong>Filled in by {readBy === 'fake' ? 'the test reader' : 'AI'}.</strong> Check each
+          line against the pages.
         </p>
       )}
       <ol className="invoice-edit-lines">
