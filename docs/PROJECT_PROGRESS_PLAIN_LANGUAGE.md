@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-11 for a simpler first step when adding a product.
+Updated: 2026-12-11 for What to buy moving into New order.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**What to buy is part of New order (2026-12-11).** The last of your four
+fixes. New order starts with a Suggested list: products that are out or
+running low, how much to buy to fill them back up, and Add or Add all. What to
+buy is gone from the menu, and old links to it open New order. You approved it
+in the preview ([record](ORDER_SUGGESTIONS_LOCAL_EVIDENCE_20261211.md)).
 
 **A simpler Add product (2026-12-11).** The third of your four fixes. The
 first step starts empty with grey examples, asks how the product comes with

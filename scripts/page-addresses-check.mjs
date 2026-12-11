@@ -68,19 +68,17 @@ try {
   assert.equal(await page.title(), 'Inventory / Recipes | Pantrack');
   await section('Usage');
   await at('/inventory/usage', 'Usage');
-  // Grouped by job: What to buy under Buying, nothing "coming soon"; Products is part of Stock.
+  // Grouped by job, nothing "coming soon"; Products is part of Stock. What to buy is the
+  // Suggested list on New order (2026-12-10): out of the menu, and its old address opens New order.
   assert.equal(
     await page.locator('.sidebar-subsections button', { hasText: 'Products' }).count(),
     0,
     'No separate Products page',
   );
-  await menu('What to buy');
-  await at('/inventory/purchasing-plan', 'What to buy');
-  assert.equal(await page.title(), 'What to buy | Pantrack');
   assert.equal(
     await page.locator('.sidebar-subsections button', { hasText: 'What to buy' }).count(),
     0,
-    'Not under Inventory too',
+    'Not under Inventory either',
   );
   const groups = await page
     .locator('.sidebar-navigation')
@@ -94,10 +92,10 @@ try {
   const order = groups.map(([, name]) => name);
   for (const [before, after] of [
     ['Inventory', 'New order'],
-    ['New order', 'What to buy'],
-    ['What to buy', 'Order history'],
+    ['New order', 'Order history'],
   ])
     assert.ok(order.indexOf(before) < order.indexOf(after), `${before} before ${after}`);
+  assert.ok(!order.includes('What to buy'), 'What to buy is part of New order now');
   assert.equal(groups.find(([, name]) => name === 'New order')[0], 'Buying');
   assert.ok(!order.includes('Product catalog'), 'Product catalog is under Inventory now');
   assert.ok(!order.includes('Payment methods'), 'Hidden until card setup works');
@@ -108,7 +106,10 @@ try {
     0,
   );
   assert.equal(await page.locator('.soon-badge:visible').count(), 0, 'No "Soon" in the menu');
+  // Inventory reopens its last section (Usage); start again from Stock.
   await menu('Inventory');
+  await section('Stock');
+  await at('/inventory', 'Stock');
   await section('Usage');
   await at('/inventory/usage', 'Usage');
   await menu('New order');
@@ -147,7 +148,6 @@ try {
     ['/orders/new', 'Create a new order'],
     ['/inventory', 'Stock'],
     ['/inventory/recipes', 'Recipes'],
-    ['/inventory/purchasing-plan', 'What to buy'],
     ['/inventory/usage', 'Usage'],
     ['/inventory/activity', 'Count history'],
     ['/sales', 'Record sales'],
@@ -169,6 +169,13 @@ try {
     await at(path, heading);
   }
   // Going back over a page that loaded separately still works.
+  await page.goBack();
+  await at('/payment-methods', 'Payment methods');
+  // A What to buy bookmark opens New order, where the suggestions are now, without leaving the
+  // old address to go back to.
+  await page.goto(origin + '/inventory/purchasing-plan', { waitUntil: 'load' });
+  await at('/orders/new', 'Create a new order');
+  assert.equal(await page.title(), 'New order | Pantrack');
   await page.goBack();
   await at('/payment-methods', 'Payment methods');
 
