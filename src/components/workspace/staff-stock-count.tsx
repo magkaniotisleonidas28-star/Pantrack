@@ -1,22 +1,37 @@
 'use client';
 // Counting one product from the staff Stock list (decision 0013, step S5a). Staff count without
 // approval; a count far from what Pantrack expects asks "Are you sure?" before it saves. A
-// product bought in packs is counted as full packs plus loose units.
+// product bought in packs is counted as full packs plus loose units; a measured one (syrup in
+// bottles, beans in bags) as full ones plus ¼, ½ or ¾ of the open one (the owner's choice).
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { formatInUnit } from '@/lib/stock-pack-quantities';
+import { countsOpenContainer, openContainerRemainder } from '@/lib/staff-amounts';
 import { staffTaskHeaders } from '@/lib/staff-task';
-import { shortUnitLabel } from '@/lib/unit-preferences';
+import {
+  formatEveryday,
+  plural,
+  shortUnitLabel,
+  type MeasurementSystem,
+} from '@/lib/unit-preferences';
 
 const NUMBER = /^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/;
+const OPEN = [
+  { quarters: 0, label: 'None' },
+  { quarters: 1, label: '¼ left' },
+  { quarters: 2, label: '½ left' },
+  { quarters: 3, label: '¾ left' },
+] as const;
+type Quarters = (typeof OPEN)[number]['quarters'];
 
 export default function StaffStockCount({
   companyId,
   name,
   record,
+  system,
   onSaved,
   onCancel,
   onStale,
@@ -24,22 +39,29 @@ export default function StaffStockCount({
   companyId: string;
   name: string;
   record: ManagedInventoryRecord;
+  /** The café's everyday units, for what one container holds. */
+  system: MeasurementSystem;
   onSaved: (message: string) => void;
   onCancel: () => void;
   /** Stock changed since the list loaded (a sale or another count): reload it. */
   onStale: () => void;
 }) {
+  // The unit's name, never its code ("fl oz", not "fl_oz_us").
+  const unit = shortUnitLabel(record.measurementUnit ?? record.stockUnitLabel);
+  const byQuarter = countsOpenContainer(record);
   const pack =
     record.purchase && record.measurementUnit && record.purchase.quantity.minor !== '0'
       ? {
           label: record.purchase.label,
-          size: formatInUnit(record.purchase.quantity, record.measurementUnit),
+          // "holds 25.4 fl oz" (never pumps); items stay in their own unit ("holds 12 each").
+          size: byQuarter
+            ? formatEveryday(record.purchase.quantity, system)
+            : `${formatInUnit(record.purchase.quantity, record.measurementUnit)} ${unit}`,
         }
       : null;
-  // The unit's name, never its code ("fl oz", not "fl_oz_us").
-  const unit = shortUnitLabel(record.measurementUnit ?? record.stockUnitLabel);
   const [packs, setPacks] = useState(''),
     [loose, setLoose] = useState(''),
+    [open, setOpen] = useState<Quarters | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [farOff, setFarOff] = useState('');
@@ -47,13 +69,24 @@ export default function StaffStockCount({
   async function save(confirmFarOff: boolean) {
     const packCount = packs.trim() || '0',
       looseCount = loose.trim() || '0';
-    if (!NUMBER.test(looseCount) || (pack && !/^(?:0|[1-9]\d{0,6})$/.test(packCount))) {
-      setError(pack ? 'Enter whole packs and a number of loose ones.' : 'Enter a number.');
-      return;
-    }
-    if (!packs.trim() && !loose.trim()) {
-      setError('Enter what you counted. Enter 0 if there is none.');
-      return;
+    if (byQuarter) {
+      if (!/^(?:0|[1-9]\d{0,6})$/.test(packCount)) {
+        setError(`Enter whole ${plural(pack!.label, 2)}.`);
+        return;
+      }
+      if (!packs.trim() && open === null) {
+        setError('Enter what you counted. Enter 0 if there is none.');
+        return;
+      }
+    } else {
+      if (!NUMBER.test(looseCount) || (pack && !/^(?:0|[1-9]\d{0,6})$/.test(packCount))) {
+        setError(pack ? 'Enter whole packs and a number of loose ones.' : 'Enter a number.');
+        return;
+      }
+      if (!packs.trim() && !loose.trim()) {
+        setError('Enter what you counted. Enter 0 if there is none.');
+        return;
+      }
     }
     setBusy(true);
     setError('');
@@ -72,11 +105,13 @@ export default function StaffStockCount({
           action: 'packageStockExact',
           configId: record.configId,
           movement: 'count',
-          quantity: {
-            packages: packCount,
-            remainder: looseCount,
-            remainderUnitId: record.stockUnitId,
-          },
+          quantity: byQuarter
+            ? { packages: packCount, ...openContainerRemainder(record, open ?? 0) }
+            : {
+                packages: packCount,
+                remainder: looseCount,
+                remainderUnitId: record.stockUnitId,
+              },
         }
       : { ...common, action: 'countExact', amount: looseCount, unitId: record.stockUnitId };
     try {
@@ -136,11 +171,8 @@ export default function StaffStockCount({
         {pack && (
           <label>
             <span>
-              Full {pack.label}
-              <small>
-                {' '}
-                (holds {pack.size} {unit})
-              </small>
+              Full {plural(pack.label, 2)}
+              <small> (holds {pack.size})</small>
             </span>
             <Input
               inputMode="numeric"
@@ -151,17 +183,36 @@ export default function StaffStockCount({
             />
           </label>
         )}
-        <label>
-          <span>{pack ? `Loose ${unit}` : `How many ${unit}`}</span>
-          <Input
-            inputMode="decimal"
-            autoComplete="off"
-            value={loose}
-            onChange={(e) => setLoose(e.target.value)}
-            autoFocus={!pack}
-          />
-        </label>
+        {!byQuarter && (
+          <label>
+            <span>{pack ? `Loose ${unit}` : `How many ${unit}`}</span>
+            <Input
+              inputMode="decimal"
+              autoComplete="off"
+              value={loose}
+              onChange={(e) => setLoose(e.target.value)}
+              autoFocus={!pack}
+            />
+          </label>
+        )}
       </div>
+      {byQuarter && (
+        <div className="staff-count-open" role="radiogroup" aria-label={`An open ${pack!.label}`}>
+          <span>An open {pack!.label}</span>
+          {OPEN.map((choice) => (
+            <Button
+              key={choice.quarters}
+              type="button"
+              role="radio"
+              aria-checked={open === choice.quarters}
+              variant={open === choice.quarters ? 'default' : 'outline'}
+              onClick={() => setOpen(choice.quarters)}
+            >
+              {choice.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

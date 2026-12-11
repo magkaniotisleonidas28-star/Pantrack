@@ -302,6 +302,22 @@
   min-height: 52px;
   font-size: 20px;
 }
+/* An open container: None, ¼, ½ or ¾ left, as big taps. */
+.staff-count-open {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.staff-count-open > span {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  font-weight: 600;
+}
+.staff-count-open [data-slot='button'] {
+  min-height: 52px;
+  font-size: 17px;
+}
 .staff-count-actions {
   display: flex;
   flex-wrap: wrap;

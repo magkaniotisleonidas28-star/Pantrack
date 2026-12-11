@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for clearer units on Staff screens
+Updated: 2026-12-10 for Staff counting part bottles
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,18 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Staff count: part bottles — 2026-12-10
+
+The second of the owner's four fixes, approved in a live local preview. Staff
+count a measured product bought in containers (syrup in bottles, beans in bags)
+as full containers plus a tap for the open one: None, ¼, ½ or ¾ left, worked
+out as the manager count does. Items (cups in sleeves) keep a loose-items box.
+No server change and no migration; the "Are you sure?" check is unchanged.
+Checked with focused tests (including a Staff count of 2½ bottles through the
+route), a Playwright browser check and the full local checks
+([evidence](STAFF_PART_BOTTLES_LOCAL_EVIDENCE_20261210.md)). Local evidence
+only. Next: a simpler first step when adding a product.
 
 ## Staff screens: unit names, pumps first and containers — 2026-12-10
 

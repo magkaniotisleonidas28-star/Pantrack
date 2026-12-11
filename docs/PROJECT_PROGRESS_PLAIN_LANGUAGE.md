@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for clearer units on Staff screens.
+Updated: 2026-12-10 for Staff counting part bottles.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Staff count part bottles (2026-12-10).** The second of your four fixes.
+When Staff count syrup, milk or beans, they type the full bottles (or cartons,
+or bags) and tap how much of the open one is left: none, ¼, ½ or ¾, like the
+manager count. You approved it in the preview
+([record](STAFF_PART_BOTTLES_LOCAL_EVIDENCE_20261210.md)). Next: a simpler
+first step when adding a product.
 
 **Clearer units for Staff (2026-12-10).** The first of the four fixes you
 asked for. Staff recipes and stock now say "fl oz" instead of "fl_oz_us".
