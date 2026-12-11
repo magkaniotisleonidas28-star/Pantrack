@@ -19,7 +19,8 @@ await build({
   logLevel: 'error',
 });
 const out = '../.sites-runtime/staff-amounts/';
-const { staffRecipeAmount, staffStockAmount } = await import(out + 'staff-amounts.js');
+const { staffRecipeAmount, staffStockAmount, countsOpenContainer, openContainerRemainder } =
+  await import(out + 'staff-amounts.js');
 const { curatedUnit, customUnit, toCanonical } = await import(out + 'inventory-quantities.js');
 const { measureFactor } = await import(out + 'unit-preferences.js');
 
@@ -163,4 +164,26 @@ const beans = record('beans', curatedUnit('g'), {
 });
 assert.deepEqual(staffStockAmount(beans, 'us'), { main: '0 bags', also: '0 oz' });
 
-console.log('Staff amounts: unit names, pumps first, and containers passed.');
+// --- Counting (step 2): measured products in containers take ¼, ½ or ¾ of the open one.
+assert.equal(countsOpenContainer(syrup), true, 'syrup in bottles, measured in pumps');
+assert.equal(countsOpenContainer(beans), true, 'beans in bags, measured in grams');
+assert.equal(countsOpenContainer(loose), false, 'no container size');
+const cups = record('cups', curatedUnit('each'), {
+  label: 'sleeve',
+  quantity: q('50', 'each', 'cups'),
+});
+assert.equal(countsOpenContainer(cups), false, 'items are counted loose, not in quarters');
+const empty = record('vanilla', pump('vanilla'), {
+  label: 'bottle',
+  quantity: q('0', 'mL', 'vanilla'),
+});
+assert.equal(countsOpenContainer(empty), false, 'a container of nothing');
+assert.throws(() => openContainerRemainder(cups, 2));
+const left = (rec, quarters) => openContainerRemainder(rec, quarters);
+assert.deepEqual(left(syrup, 0), { remainder: '0', remainderUnitId: 'mL' });
+assert.deepEqual(left(syrup, 2), { remainder: '375', remainderUnitId: 'mL' }, 'half of 750 mL');
+assert.deepEqual(left(syrup, 1), { remainder: '187.5', remainderUnitId: 'mL' });
+assert.deepEqual(left(syrup, 3), { remainder: '562.5', remainderUnitId: 'mL' });
+assert.deepEqual(left(beans, 2), { remainder: '453.59237', remainderUnitId: 'g' }, 'half of 2 lb');
+
+console.log('Staff amounts: unit names, pumps first, containers and open containers passed.');

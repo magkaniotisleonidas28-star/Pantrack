@@ -2,12 +2,20 @@
 // measure first when it has one ("2 pumps", with "1 fl oz" beside it), and unit names instead of
 // their codes ("fl oz", never "fl_oz_us"). Stock is worded like the manager's list: containers
 // first ("about 2½ bottles"), with the everyday amount beside it. Nothing here involves prices.
+// Staff count a measured product bought in containers as full ones plus ¼, ½ or ¾ of the open one
+// (step 2, the owner's choice), as the manager count does.
 import type { ExactQuantity } from './inventory-consumption-contract';
 import type { ManagedInventoryRecord } from './inventory-management-contract';
-import { curatedUnit, toCanonical, type UnitDefinition } from './inventory-quantities';
+import {
+  curatedUnit,
+  formatCanonical,
+  toCanonical,
+  type UnitDefinition,
+} from './inventory-quantities';
 import { formatInUnit } from './stock-pack-quantities';
 import {
   formatEveryday,
+  fractionOfPack,
   friendlyContainers,
   plural,
   shortUnitLabel,
@@ -87,4 +95,25 @@ export function staffStockAmount(
     ? friendlyContainers(record.onHand, record.purchase.quantity, record.purchase.label)
     : '';
   return containers ? { main: containers, also: everyday } : { main: everyday, also: null };
+}
+
+/** Whether a Staff count asks for ¼, ½ or ¾ of an open container instead of loose units. */
+export function countsOpenContainer(record: ManagedInventoryRecord): boolean {
+  return (
+    !!record.purchase &&
+    !!record.measurementUnit &&
+    record.dimension !== 'count' &&
+    /^[1-9]\d*$/.test(record.purchase.quantity.minor)
+  );
+}
+
+const CANONICAL = { volume: 'mL', mass: 'g', count: 'each' } as const;
+
+/** What ¼, ½ or ¾ of the open container (or none) adds to a count, as its remainder. */
+export function openContainerRemainder(record: ManagedInventoryRecord, quarters: 0 | 1 | 2 | 3) {
+  if (!countsOpenContainer(record)) throw new Error('This product isn’t counted by containers.');
+  return {
+    remainder: formatCanonical(fractionOfPack(record.purchase!.quantity, quarters)),
+    remainderUnitId: CANONICAL[record.dimension],
+  };
 }

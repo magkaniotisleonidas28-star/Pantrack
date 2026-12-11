@@ -107,6 +107,8 @@ const stock = new m.D1InventoryManagementService(db);
 for (const [id, unit, pack, opening] of [
   ['milk', 'each', '12', '90'],
   ['beans', 'g', '1000', '1500'],
+  // Syrup in mL, bought in 750 mL bottles: Staff count full bottles plus ¼, ½ or ¾ of one.
+  ['syrup', 'mL', '750', '1800'],
 ]) {
   sql
     .prepare('INSERT INTO products(owner,id,data) VALUES(?,?,?)')
@@ -274,6 +276,24 @@ r = await request({
   note: '',
 });
 assert.equal(r.status, 200, await r.clone().text());
+// Two full bottles and half of the open one: 1875 mL (step 2), as the Staff count sends it.
+r = await request({
+  action: 'packageStockExact',
+  productId: 'syrup',
+  operationId: crypto.randomUUID(),
+  configId: sql
+    .prepare(
+      "SELECT config_id FROM inventory_balances_exact WHERE company_id='a' AND product_id='syrup'",
+    )
+    .get().config_id,
+  expectedVersion: balance('syrup').version,
+  movement: 'count',
+  quantity: { packages: '2', remainder: '375', remainderUnitId: 'mL' },
+  effectiveAt: tick(),
+  note: '',
+});
+assert.equal(r.status, 200, await r.clone().text());
+assert.equal(balance('syrup').on_hand_minor, '1875000000', '2½ bottles of 750 mL (millionths)');
 // Anything else is still a manager's: receiving, other movements, setup.
 for (const other of [
   {

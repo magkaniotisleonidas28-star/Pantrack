@@ -472,6 +472,7 @@ export default function EmployeeWorkspace({
                           companyId={companyId}
                           name={p.name}
                           record={exact}
+                          system={data.system}
                           onCancel={() => setCounting(null)}
                           onStale={() => setRefresh((n) => n + 1)}
                           onSaved={(message) => {
