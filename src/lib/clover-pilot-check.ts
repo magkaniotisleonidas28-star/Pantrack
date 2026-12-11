@@ -20,6 +20,12 @@ import {
 
 /** How many recent paid orders the first pilot check reads (decision 0014). */
 export const PILOT_ORDER_CHECK_LIMIT = 5;
+/**
+ * How many of the newest orders are looked through for paid ones. Clover's
+ * live system can't filter orders by payment state (pilot, 2026-12-11), so the
+ * check lists the newest orders and keeps the paid ones itself.
+ */
+export const PILOT_ORDER_SCAN_LIMIT = 50;
 
 const NOT_AVAILABLE = 'Connecting with a café’s Clover token isn’t available for this company.';
 
@@ -244,13 +250,15 @@ export async function checkRecentPilotOrders(companyId: string) {
     companyId,
     async (c, token) => {
       const base = api + '/v3/merchants/' + encodeURIComponent(c.merchant_id) + '/orders';
+      // No payment-state filter: Clover refuses it ("Cannot filter on field
+      // paymentState"). Newest first, then the paid ones are kept here.
       const list = new URL(base);
-      list.searchParams.set('filter', 'paymentState=PAID');
       list.searchParams.set('orderBy', 'createdTime DESC');
-      list.searchParams.set('limit', String(PILOT_ORDER_CHECK_LIMIT));
+      list.searchParams.set('limit', String(PILOT_ORDER_SCAN_LIMIT));
       const ids = page
         .parse(await read(list.href, token))
-        .elements.map((entry) => nested(entry, 'id'))
+        .elements.filter((entry) => nested(entry, 'paymentState') === 'PAID')
+        .map((entry) => nested(entry, 'id'))
         .filter((id): id is string => typeof id === 'string' && ORDER_ID.test(id))
         .slice(0, PILOT_ORDER_CHECK_LIMIT);
       const orders = [];
