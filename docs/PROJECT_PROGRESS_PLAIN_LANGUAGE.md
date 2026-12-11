@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for removing old invoices after seven years.
+Updated: 2026-12-10 for clearer units on Staff screens.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,13 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Clearer units for Staff (2026-12-10).** The first of the four fixes you
+asked for. Staff recipes and stock now say "fl oz" instead of "fl_oz_us".
+Syrups with a pump size show pumps first ("2 pumps", with "0.5 fl oz" under
+it), and Staff stock says "2½ bottles" like your own stock list. You approved
+it in the preview ([record](STAFF_UNITS_LOCAL_EVIDENCE_20261210.md)). Next:
+Staff counting part bottles (¼, ½, ¾ left).
 
 **Old invoices removed after seven years (2026-12-10).** As you decided, each
 invoice is kept for seven years from its delivery day (the "kept until" date on

@@ -9,15 +9,9 @@ import { Input } from '@/components/ui/input';
 import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { formatInUnit } from '@/lib/stock-pack-quantities';
 import { staffTaskHeaders } from '@/lib/staff-task';
+import { shortUnitLabel } from '@/lib/unit-preferences';
 
 const NUMBER = /^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/;
-
-/** The amount on hand in the product's stock unit, for showing. */
-export function stockAmount(record: ManagedInventoryRecord) {
-  return record.measurementUnit
-    ? `${formatInUnit(record.onHand, record.measurementUnit)} ${record.stockUnitLabel}`
-    : null;
-}
 
 export default function StaffStockCount({
   companyId,
@@ -42,7 +36,8 @@ export default function StaffStockCount({
           size: formatInUnit(record.purchase.quantity, record.measurementUnit),
         }
       : null;
-  const unit = record.stockUnitLabel;
+  // The unit's name, never its code ("fl oz", not "fl_oz_us").
+  const unit = shortUnitLabel(record.measurementUnit ?? record.stockUnitLabel);
   const [packs, setPacks] = useState(''),
     [loose, setLoose] = useState(''),
     [busy, setBusy] = useState(false),
