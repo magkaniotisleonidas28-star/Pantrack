@@ -21,6 +21,8 @@ assert.equal(pilot.name, 'pantrack-pilot');
 assert.equal(pilot.vars.CLOVER_ENVIRONMENT, 'production');
 assert.equal(pilot.vars.PANTRACK_CLOVER_SYNC_ENABLED, 'disabled');
 assert.equal(pilot.vars.PANTRACK_CAFE_ACCOUNTS, 'enabled', 'The pilot café uses one account');
+// Set on the pilot by hand on 2026-12-11; a release must keep it.
+assert.equal(pilot.vars.PANTRACK_WASTE_READER, 'openai', 'The pilot keeps the OpenAI waste reader');
 // The repository config holds no secrets or café details: only these settings.
 assert.deepEqual(Object.keys(pilot.vars).sort(), Object.keys(PILOT_VARS).sort());
 
@@ -30,6 +32,7 @@ assert.equal(dev.name, 'pantrack-dev');
 assert.deepEqual(dev.triggers.crons, ['*/10 * * * *', '*/15 * * * *']);
 assert.equal(dev.d1_databases[0].database_name, 'pantrack-dev-db');
 assert.equal(dev.vars.CLOVER_ENVIRONMENT, undefined);
+assert.equal(dev.vars.PANTRACK_WASTE_READER, undefined);
 assert.ok(pilotBuildProblems({ ...dev, targetEnvironment: undefined }).length >= 4);
 
 // Each way a build could reach beyond the pilot is refused.
@@ -45,6 +48,7 @@ refused({ targetEnvironment: undefined }, /pilot environment/);
 refused({ vars: { ...PILOT_VARS, PANTRACK_CLOVER_SYNC_ENABLED: 'enabled' } }, /Settings/);
 refused({ vars: { ...PILOT_VARS, EXTRA: 'x' } }, /Settings/);
 refused({ vars: { ...PILOT_VARS, CLOVER_ENVIRONMENT: 'sandbox' } }, /Settings/);
+refused({ vars: { ...PILOT_VARS, PANTRACK_WASTE_READER: undefined } }, /Settings/);
 refused(
   { d1_databases: [{ ...pilot.d1_databases[0], database_id: dev.d1_databases[0].database_id }] },
   /Database/,

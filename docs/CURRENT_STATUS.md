@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-11 for a simpler first step when adding a product
+Updated: 2026-12-11 for the pilot's waste reader setting and Clover secrets
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,22 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Pilot config: waste reader setting and Clover secrets — 2026-12-11
+
+A read-only check of `pilot.pantrack.app` found it running `dbfe93e`, with the
+café's own Clover token code and no unapplied migrations, but none of the
+Clover secrets yet. Two gaps are fixed:
+
+- **The waste reader setting is kept.** `PANTRACK_WASTE_READER=openai` had been
+  set on the pilot by hand, so the next `pnpm deploy:pilot` would have removed
+  it. It is now in the pilot config, and `tests/pilot-release.mjs` checks it.
+- **The setup guide lists all four secrets.** Connecting the café's token also
+  needs `VENDOR_ENCRYPTION_KEY`, which the
+  [pilot setup guide](PILOT_SETUP_GUIDE.md) left out. It now says how to make
+  it and how to find the café's Pantrack ID.
+
+No release and no secrets were changed.
 
 ## Add product, step 1 — 2026-12-11
 
