@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for adding stock from a confirmed invoice (R4h)
+Updated: 2026-12-10 for clearer units on Staff screens
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,19 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Staff screens: unit names, pumps first and containers — 2026-12-10
+
+The first of four fixes the owner asked for after using the site, approved in a
+live local preview. Staff recipe cards and the Staff count show unit names
+instead of codes ("fl oz", not "fl_oz_us"). Where a product has a pump or scoop
+size, Staff recipes show it first ("2 pumps", with "0.5 fl oz" beneath), as the
+owner chose. The Staff stock list words amounts like the manager's ("2½
+bottles", with "63.5 fl oz" beneath). Display only: no migration, no new data
+sent to Staff, and still no prices. Checked with a focused test, a Playwright
+browser check and the full local checks
+([evidence](STAFF_UNITS_LOCAL_EVIDENCE_20261210.md)). Local evidence only.
+Next: Staff count part bottles (¼, ½, ¾ left).
 
 ## Supplier invoices R4h: add to stock from an invoice — 2026-12-10
 

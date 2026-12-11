@@ -189,6 +189,20 @@
   color: var(--foreground) !important;
   white-space: nowrap;
 }
+/* An everyday amount under the main one: "2 pumps" over "1 fl oz". */
+.staff-stock-amount,
+.staff-recipe-amount {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+.staff-stock-amount small,
+.staff-recipe-amount small {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 400;
+}
 .staff-retry {
   background: none;
   border: 0;

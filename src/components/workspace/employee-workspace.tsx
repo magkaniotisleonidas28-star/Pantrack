@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import MenuWasteRecorder from './menu-waste-recorder';
 import StaffDeliveries from './delivery-count';
-import StaffStockCount, { stockAmount } from './staff-stock-count';
+import StaffStockCount from './staff-stock-count';
 import { RunOutButton } from './run-out';
 import { ExpiryWasteForm } from './expiry-waste-form';
 import { StaffExpiryList, useExpiryReminders } from './staff-expiry';
@@ -36,6 +36,8 @@ import { Input } from '@/components/ui/input';
 import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { endStaffTask, startStaffTask } from '@/lib/staff-task';
 import { reminderLine, type ExpiryReminder } from '@/lib/expiry-reminders';
+import { staffRecipeAmount, staffStockAmount } from '@/lib/staff-amounts';
+import { DEFAULT_MEASUREMENT_SYSTEM, type MeasurementSystem } from '@/lib/unit-preferences';
 import './staff-home.css';
 
 type Product = { id: string; name: string; pack: string };
@@ -50,6 +52,8 @@ type Data = {
   records: StockRecord[];
   exact: ManagedInventoryRecord[];
   recipes: Recipe[];
+  /** The café's everyday units (US or metric). */
+  system: MeasurementSystem;
 };
 type Names = { enabled: boolean; names: { id: string; name: string }[] };
 type View = 'home' | 'recipes' | 'stock' | 'invoices';
@@ -133,9 +137,10 @@ export default function EmployeeWorkspace({
     const id = encodeURIComponent(companyId);
     Promise.all([
       get<{ products: Product[] }>('/api/workspace?companyId=' + id),
-      get<{ records: StockRecord[]; exact: { records: ManagedInventoryRecord[] } | null }>(
-        '/api/inventory?companyId=' + id,
-      ),
+      get<{
+        records: StockRecord[];
+        exact: { records: ManagedInventoryRecord[]; measurementSystem?: MeasurementSystem } | null;
+      }>('/api/inventory?companyId=' + id),
       get<{ recipes: Recipe[] }>('/api/sales?companyId=' + id),
       get<Names>('/api/staff-names?companyId=' + id),
     ])
@@ -146,6 +151,7 @@ export default function EmployeeWorkspace({
           records: inventory.records ?? [],
           exact: inventory.exact?.records ?? [],
           recipes: sales.recipes ?? [],
+          system: inventory.exact?.measurementSystem ?? DEFAULT_MEASUREMENT_SYSTEM,
         });
         setNames({ enabled: staff.enabled, names: staff.names });
         setError('');
@@ -357,14 +363,23 @@ export default function EmployeeWorkspace({
                   <article className="staff-card" key={recipe.id}>
                     <h2>{recipe.name}</h2>
                     <ul>
-                      {recipe.ingredients.map((i) => (
-                        <li key={i.productId}>
-                          <span>{product(i.productId)?.name ?? 'An ingredient'}</span>
-                          <strong>
-                            {i.quantity.toLocaleString()} {i.unit}
-                          </strong>
-                        </li>
-                      ))}
+                      {recipe.ingredients.map((i) => {
+                        // Pumps first, when the product has a pump size (the owner's choice).
+                        const amount = staffRecipeAmount(
+                          i,
+                          data.exact.find((r) => r.productId === i.productId),
+                          data.system,
+                        );
+                        return (
+                          <li key={i.productId}>
+                            <span>{product(i.productId)?.name ?? 'An ingredient'}</span>
+                            <span className="staff-recipe-amount">
+                              <strong>{amount.main}</strong>
+                              {amount.also && <small>{amount.also}</small>}
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </article>
                 ))}
@@ -395,7 +410,7 @@ export default function EmployeeWorkspace({
                 .map((p) => {
                   const record = data.records.find((r) => r.productId === p.id),
                     exact = data.exact.find((r) => r.productId === p.id),
-                    amount = exact ? stockAmount(exact) : null;
+                    amount = exact ? staffStockAmount(exact, data.system) : null;
                   return (
                     <li key={p.id} className={counting === p.id ? 'staff-stock-open' : undefined}>
                       <div className="staff-stock-row">
@@ -404,10 +419,16 @@ export default function EmployeeWorkspace({
                           <span>{p.pack}</span>
                         </div>
                         <span className="staff-stock-amount">
-                          {amount ??
-                            (record
-                              ? `${record.onHand.toLocaleString()} ${record.settings.unit}`
-                              : 'Not counted yet')}
+                          {amount ? (
+                            <>
+                              {amount.main}
+                              {amount.also && <small>{amount.also}</small>}
+                            </>
+                          ) : record ? (
+                            `${record.onHand.toLocaleString()} ${record.settings.unit}`
+                          ) : (
+                            'Not counted yet'
+                          )}
                         </span>
                         {exact && counting !== p.id && (
                           <Button
