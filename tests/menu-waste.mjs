@@ -152,11 +152,11 @@ sql
   .run('a', 'new-croissant', JSON.stringify({ name: 'New croissant' }));
 const initial = await menu.options('a', true);
 assert.equal(initial.items.find((i) => i.id === 'new-croissant').ready, false);
-assert.match(initial.items.find((i) => i.id === 'new-croissant').issue, /ready-made/);
+assert.match(initial.items.find((i) => i.id === 'new-croissant').issue, /stock units/);
 assert.ok(!/99999|private-supplier|onHand/.test(JSON.stringify(initial)));
 const setup = {
   companyId: 'a',
-  productId: 'croissant',
+  productId: 'cups',
   offered: true,
   expectedRevision: 0,
   operationId: crypto.randomUUID(),
@@ -168,8 +168,8 @@ await assert.rejects(
   (e) => e.code === 'operation_conflict',
 );
 assert.deepEqual(
-  (await menu.options('a')).items.map((i) => i.id),
-  ['croissant'],
+  (await menu.options('a')).items.map((i) => [i.id, i.offered, i.ready]),
+  [['croissant', false, true], ['cups', true, true]],
 );
 await stock.saveRecipeDraft({
   companyId: 'a',

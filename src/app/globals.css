@@ -3,6 +3,40 @@
 @import "../../vendor/shadcn-tailwind-4.13.0.css";
 @import "../components/workspace/workspace-surfaces.css";
 
+/* Portaled forms also open on staff screens without the main workspace stylesheet. */
+@media (max-width: 760px), (hover: none) {
+  body :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+    inset: auto 0 var(--form-viewport-bottom, 0px) !important;
+    margin: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100vh - 16px);
+    max-height: calc(var(--form-viewport-height, 100dvh) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
+    border-radius: 18px 18px 0 0 !important;
+    padding-top: 30px !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  }
+  :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: #cfd8d2;
+  }
+  /* iOS can zoom the page when a smaller text field receives focus. */
+  :is([data-slot='dialog-content'], [data-slot='sheet-content'], #inventory-recipe-builder)
+    :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}
+
 .membership-details { display:block; padding:16px 5%; background:#eaf0ec; border-bottom:1px solid #d5dfd8; }
 .membership-details > summary { cursor:pointer; font-weight:600; }
 .membership-details > section { max-width:850px; padding:20px 0; }

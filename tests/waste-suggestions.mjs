@@ -227,9 +227,7 @@ for (const [company, id, name, unit] of [
 }
 const menu = new D1MenuWasteService(db);
 for (const [company, productId] of [
-  ['a', 'croissant'],
   ['a', 'oat'],
-  ['b', 'scone'],
 ])
   await menu.setup(
     {
@@ -301,7 +299,7 @@ const ask = (note, extra = {}) =>
     'staff-1',
   );
 
-// The catalog: ready menu items and stocked ingredients, once each, own company only.
+// Whole items are available without a waste-list entry, along with other stocked ingredients.
 // Oat milk offered as ready-made is not ready (it is not counted in whole items), so it is not a menu choice.
 const items = (await service.catalog('a')).map((c) => [
   c.item.ref,

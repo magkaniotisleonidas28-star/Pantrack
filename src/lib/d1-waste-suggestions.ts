@@ -77,16 +77,16 @@ export class D1WasteSuggestions {
     ]);
     const entries: Array<{ item: ReaderCatalogItem; target: SuggestionTarget }> = [];
     menu.items
-      .filter((m) => m.ready && m.offered)
+      .filter((m) => m.ready)
       .forEach((m, i) =>
         entries.push({
           item: { ref: `m${i + 1}`, name: m.name, kind: 'menu' },
           target: { form: 'menu', sourceKind: m.kind, sourceId: m.id, sourceVersion: m.version },
         }),
       );
-    // A product sold ready-made appears once, as the menu item.
+    // Products counted as individual items appear once, through the whole-item form.
     const sold = new Set(
-      menu.items.filter((m) => m.kind === 'product' && m.ready && m.offered).map((m) => m.id),
+      menu.items.filter((m) => m.kind === 'product' && m.ready).map((m) => m.id),
     );
     ingredients.items
       .filter((g) => !sold.has(g.productId))

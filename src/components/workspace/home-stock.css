@@ -172,10 +172,7 @@
     grid-area: action;
     align-self: center;
   }
-  .sidebar-workspace .inventory-view-switch > button:not(.pin-primary) {
-    display: none;
-  }
-  .sidebar-workspace .inventory-view-switch {
+  .sidebar-workspace .inventory-stock-views {
     margin: 0;
   }
   .sidebar-workspace .inventory-stock-tools {

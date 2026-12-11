@@ -145,8 +145,7 @@ export class D1MenuWasteService {
         }>(),
     ]);
     const items: MenuWasteItem[] = products.results
-      .filter((p) => manager || p.offered === 1)
-      .map((p) => {
+      .map((p): MenuWasteItem => {
         const ready =
           p.status === 'active' &&
           p.stock_unit_id === 'each' &&
@@ -163,18 +162,14 @@ export class D1MenuWasteService {
               name?: string;
             }>(p.data).name || p.id,
           version: p.config_id || 'unconfigured',
-          ready: p.offered === 1 && ready,
-          issue:
-            p.offered !== 1
-              ? 'Choose Bought ready-made to offer this café item.'
-              : !ready
-                ? 'Needs inventory setup: count individual items using each.'
-                : null,
+          ready,
+          issue: ready ? null : 'Use ingredient waste for other stock units.',
           offered: p.offered === 1,
           revision: p.revision ?? 0,
           modifiers: [],
         };
-      });
+      })
+      .filter((p) => manager || p.ready);
     const choiceRows = await this.db
       .prepare(
         'SELECT recipe_id,version_id,groups_json FROM recipe_version_choices WHERE company_id=?',
@@ -363,8 +358,7 @@ export class D1MenuWasteService {
     const item = (await this.options(b.companyId, true)).items.find(
       (i) => i.kind === b.sourceKind && i.id === b.sourceId,
     );
-    if (!item || (item.kind === 'product' && !item.offered))
-      fail('not_found', 'Ask a manager to set up this café item.');
+    if (!item) fail('not_found', 'This item is no longer available.');
     if (b.mode === 'sold') return this.classify(b, actor, fingerprint, item.name);
     if (!item.ready) fail('invalid_input', item.issue || 'This item needs setup.');
     const guards: Array<{
@@ -375,7 +369,8 @@ export class D1MenuWasteService {
       if (item.version !== b.sourceVersion)
         fail('concurrent_update', 'The stock unit changed. Refresh this entry.');
       guards.push({
-        sql: 'EXISTS(SELECT 1 FROM waste_menu_products m JOIN inventory_balances_exact b ON b.company_id=m.company_id AND b.product_id=m.product_id WHERE m.company_id=? AND m.product_id=? AND m.offered=1 AND b.config_id=?)',
+        sql: `EXISTS(SELECT 1 FROM products p JOIN inventory_balances_exact b ON b.company_id=p.owner AND b.product_id=p.id
+          WHERE p.owner=? AND p.id=? AND json_extract(p.data,'$.removedAt') IS NULL AND b.config_id=?)`,
         values: [b.companyId, b.sourceId, b.sourceVersion],
       });
     } else {
