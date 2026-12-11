@@ -81,12 +81,14 @@ try {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Product name').fill(name);
     await dialog.locator('.supplier-field select').selectOption({ index: 1 });
-    await dialog.getByLabel('Supplier SKU').fill('FX-' + ++sku);
+    // How it comes is a tap plus what one holds (2026-12-10); the code waits under More details.
+    await dialog.getByRole('button', { name: 'case', exact: true }).click();
     // A pack Pantrack can't read, so the stock form guesses from the name as before.
-    await dialog.getByLabel('Pack size (e.g. 4 × 1 gallon)').fill('assorted');
-    await dialog.getByLabel('Order unit (e.g. case)').fill('case');
-    await dialog.getByLabel('Category').fill('Fictional');
-    await dialog.getByLabel('Estimated price per order unit (USD)').fill('10');
+    await dialog.getByLabel('One case holds').fill('assorted');
+    await dialog.getByLabel('Category').selectOption('Other');
+    await dialog.getByLabel('Price per case (optional)').fill('10');
+    await dialog.getByText('More details (optional)').click();
+    await dialog.getByLabel('Supplier’s product code').fill('FX-' + ++sku);
     await dialog.getByRole('button', { name: 'Next: how much you have' }).click();
     await form.waitFor();
   }

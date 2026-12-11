@@ -469,6 +469,31 @@ response = await post({
   items: [{ id: 'cups', quantity: 2 }],
 });
 assert.equal(response.status, 200, 'and ordered again');
+// Adding a product (2026-12-10): the supplier's code and price can wait; the name, supplier and
+// how it comes cannot. A product without a code can't go in an order until it has one.
+response = await post({
+  companyId,
+  action: 'product',
+  product: product('syrup', { sku: '', price: 0, priceKnown: false, category: 'Other' }),
+});
+assert.equal(response.status, 200, await response.clone().text());
+assert.equal(data(companyId, 'syrup').sku, '');
+response = await post({
+  companyId,
+  action: 'prepare',
+  id: crypto.randomUUID(),
+  items: [{ id: 'syrup', quantity: 1 }],
+});
+assert.equal(response.status, 400);
+assert.match((await response.json()).error, /SKU/);
+for (const missing of ['name', 'supplier', 'pack', 'unit']) {
+  response = await post({
+    companyId,
+    action: 'product',
+    product: product('syrup', { sku: '', [missing]: '  ' }),
+  });
+  assert.equal(response.status, 400, missing);
+}
 globalThis.removalRole = 'owner';
 response = await post({ companyId, action: 'removeSamples' });
 assert.deepEqual(

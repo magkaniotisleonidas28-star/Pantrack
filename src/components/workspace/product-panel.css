@@ -249,3 +249,42 @@
 .keeps-for-hint {
   color: var(--muted-foreground);
 }
+
+/* Adding a product (2026-12-10): "How does it come?" and "More details" read like the labels. */
+.product-form-comes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.product-form-comes legend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 14px;
+}
+/* All the units in view, wrapping, even on a phone (the stock filters scroll instead). */
+.product-form-comes .filter-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.product-form-comes label,
+.product-form-more label {
+  display: grid;
+  gap: 6px;
+}
+.product-form-more {
+  display: grid;
+  gap: 12px;
+}
+.product-form-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.product-form-more[open] > summary {
+  margin-bottom: 12px;
+}
