@@ -30,11 +30,11 @@ typed by you, straight into the right website, and never into the chat.
 
 ## Part A — Before the café (you, once)
 
-1. **Bring the pilot site up to date (ask Claude).** `pilot.pantrack.app` was
-   last checked on 2026-12-06, at an older version. It needs the café account
-   steps, including two database updates (for staff names and count reviews).
-   I check it read-only first, back it up, and then release, each step with
-   your go-ahead.
+1. **Bring the pilot site up to date (ask Claude).** On 2026-12-11,
+   `pilot.pantrack.app` ran `dbfe93e`: the café account steps, the café's own
+   Clover token and every database update. Before any later release, I check
+   it read-only first, back it up, and then release, each step with your
+   go-ahead.
 2. **Set the Owner PIN reset email.** In Supabase, for the project the pilot
    site signs in with, set the **Magic Link** email template exactly as in
    [the sign-in setup](M2_SETUP.md). Without it, a forgotten Owner PIN can't
@@ -43,12 +43,31 @@ typed by you, straight into the right website, and never into the chat.
    café makes an API token with **read** access to Merchant, Orders, Inventory
    and Payments only, and nothing else. The café can delete it at any time.
 4. **Enter the pilot's Clover secrets.** In Cloudflare, on the Worker
-   `pantrack-pilot`, add three secrets yourself:
+   `pantrack-pilot`, add four secrets yourself. All four are needed; until
+   then, **Connect with café's Clover token** doesn't appear.
+   - `VENDOR_ENCRYPTION_KEY`: a random key that locks Pantrack's saved
+     connection details. Make it with `openssl rand -base64 32` in Terminal,
+     or use the command below. Set it once and leave it; if it ever changes,
+     choose **Disconnect** and connect again.
    - `CLOVER_PILOT_MERCHANT_TOKEN`: the café's token;
    - `CLOVER_PILOT_MERCHANT_ID`: the café's Clover merchant ID;
    - `CLOVER_PILOT_COMPANY_ID`: the café's ID in Pantrack, from step 6 below.
+     Pantrack doesn't show it on screen: open **Setup & register** with the
+     browser's developer tools on the **Network** tab, and copy the value after
+     `companyId=` in the `api/clover` request.
 
-   You can do this after step 6. Tell me when they're in; I never see them.
+   Or, from the Pantrack folder in Terminal, where each command asks for the
+   value so it isn't saved anywhere else:
+
+   ```sh
+   openssl rand -base64 32 | npx wrangler secret put VENDOR_ENCRYPTION_KEY --name pantrack-pilot
+   npx wrangler secret put CLOVER_PILOT_MERCHANT_TOKEN --name pantrack-pilot
+   npx wrangler secret put CLOVER_PILOT_MERCHANT_ID --name pantrack-pilot
+   npx wrangler secret put CLOVER_PILOT_COMPANY_ID --name pantrack-pilot
+   ```
+
+   Each secret takes effect on the pilot at once, with no release. You can do
+   this after step 6. Tell me when they're in; I never see them.
 
 ## Part B — The café account (at the café, about 20 minutes)
 

@@ -25,6 +25,22 @@ system. Sales sync already reads each order's details. No migration. Pilot evide
 released with the owner's go-ahead. Next: release, then compare 5 orders with
 the Clover dashboard. Sales import stays off.
 
+## Pilot config: waste reader setting and Clover secrets — 2026-12-11
+
+A read-only check of `pilot.pantrack.app` found it running `dbfe93e`, with the
+café's own Clover token code and no unapplied migrations, but none of the
+Clover secrets yet. Two gaps are fixed:
+
+- **The waste reader setting is kept.** `PANTRACK_WASTE_READER=openai` had been
+  set on the pilot by hand, so the next `pnpm deploy:pilot` would have removed
+  it. It is now in the pilot config, and `tests/pilot-release.mjs` checks it.
+- **The setup guide lists all four secrets.** Connecting the café's token also
+  needs `VENDOR_ENCRYPTION_KEY`, which the
+  [pilot setup guide](PILOT_SETUP_GUIDE.md) left out. It now says how to make
+  it and how to find the café's Pantrack ID.
+
+No release and no secrets were changed.
+
 ## Add product, step 1 — 2026-12-11
 
 The third of the owner's four fixes, approved in a live local preview. The
