@@ -23,6 +23,17 @@ it), and Staff stock says "2½ bottles" like your own stock list. You approved
 it in the preview ([record](STAFF_UNITS_LOCAL_EVIDENCE_20261210.md)). Next:
 Staff counting part bottles (¼, ½, ¾ left).
 
+**Adding stock from an invoice (2026-12-10).** As you asked, once an invoice is
+confirmed, managers and the owner see an **Add to stock** box under it, with
+each product's amount filled in from the invoice. You check the amounts, change
+or untick any, and press add. Products already recorded that day, or counted
+since, are skipped, so nothing is counted twice, and amounts Pantrack can't
+work out exactly are left for the Stock page. Deliveries are dated on the
+invoice's day, with use-by dates for products that keep a set number of days.
+You approved the screen in the preview
+([record](R4H_INVOICE_STOCK_LOCAL_EVIDENCE_20261210.md)). Next: trying real
+invoices with you, once private storage is set up on the hosted site.
+
 **Old invoices removed after seven years (2026-12-10).** As you decided, each
 invoice is kept for seven years from its delivery day (the "kept until" date on
 it), then Pantrack removes it automatically: its pictures or PDF, its lines and

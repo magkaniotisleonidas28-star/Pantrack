@@ -6,6 +6,7 @@ import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { companyAccess } from '@/lib/company-access';
 import { D1SupplierInvoiceLines } from '@/lib/d1-supplier-invoice-lines';
 import { D1SupplierInvoices, InvoiceError, type InvoiceActor } from '@/lib/d1-supplier-invoices';
+import { exactInventoryPreviewEnabled } from '@/lib/exact-inventory-gate';
 import { R2InvoiceObjects } from '@/lib/invoice-files';
 import { configuredInvoiceReader, type InvoiceReaderSettings } from '@/lib/invoice-reader-setup';
 import {
@@ -14,12 +15,14 @@ import {
   invoiceLinesRequest,
   invoiceReadRequest,
   invoiceRemoveRequest,
+  invoiceStockRequest,
 } from '@/lib/supplier-invoice-contract';
 
 // R4b, R4c and R4d (decision 0017): supplier invoices. Every level adds and views them, lines and
 // prices included (the one place Staff see prices); managers and the owner remove an unconfirmed
 // one, save its lines, ask the reader, compare it with prices and deliveries, and confirm, which
-// updates the ticked prices (permissions in withCompanyRoute). Off unless
+// updates the ticked prices, then add what arrived to stock where stock is counted (R4h)
+// (permissions in withCompanyRoute). Off unless
 // PANTRACK_INVOICES is "enabled" and private storage (INVOICE_FILES) is bound, so the hosted site
 // is unchanged until the owner has a private storage area set up.
 
@@ -71,7 +74,7 @@ function failure(error: unknown) {
   );
 }
 
-async function actor(companyId: string): Promise<InvoiceActor> {
+async function actor(companyId: string): Promise<InvoiceActor & { email: string }> {
   const user = await getChatGPTUser();
   const access = user ? await companyAccess(user, companyId) : null;
   if (!user || !access) throw new InvoiceError('missing', 'Sign in again.');
@@ -79,6 +82,8 @@ async function actor(companyId: string): Promise<InvoiceActor> {
     userId: user.userId,
     level: access.role === 'employee' ? 'staff' : access.role,
     deviceId: user.deviceId ?? null,
+    // Stock entries name who made them by email, as the stock page does (R4h).
+    email: user.email,
   };
 }
 
@@ -94,9 +99,11 @@ async function handleGET(req: Request) {
     if (invoiceId && params.get('view') === 'detail') {
       const id = z.string().uuid().parse(invoiceId);
       const { level } = await actor(companyId);
-      // The device's time zone finds that day's deliveries (R4d).
+      // The device's time zone finds that day's deliveries (R4d) and dates stock added (R4h).
       return Response.json(
-        await lines().detail(companyId, id, level, reader(), params.get('timeZone')),
+        await lines().detail(companyId, id, level, reader(), params.get('timeZone'), {
+          stock: exactInventoryPreviewEnabled(),
+        }),
       );
     }
     if (invoiceId) {
@@ -140,6 +147,13 @@ async function handlePOST(req: Request) {
     if (body.action === 'read') {
       const input = invoiceReadRequest.parse(body);
       return Response.json(await lines().read(input, await actor(input.companyId), reader()));
+    }
+    if (body.action === 'stock') {
+      const input = invoiceStockRequest.parse(body);
+      // Only where stock is counted; managers and the owner (withCompanyRoute).
+      if (!exactInventoryPreviewEnabled())
+        throw new InvoiceError('missing', 'Stock isn’t counted here.');
+      return Response.json(await lines().stock(input, await actor(input.companyId)));
     }
     if (body.action === 'confirm') {
       const input = invoiceConfirmRequest.parse(body);

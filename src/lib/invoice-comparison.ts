@@ -73,9 +73,14 @@ function forms(text: string): Set<string> {
   for (const form of [...found]) if (SHORT[form]) found.add(SHORT[form]);
   return found;
 }
+/** The measure a unit word names ("gal" and "gallon" both name a US gallon), if any. */
+const measureOf = (text: string) => unitOf(text.toLowerCase().replace(/\.+$/, '').trim());
 const sameWord = (a: string, b: string) => {
   const other = forms(b);
-  return [...forms(a)].some((form) => other.has(form));
+  if ([...forms(a)].some((form) => other.has(form))) return true;
+  // R4h: "6 gal" for milk bought by the "gallon" is 6 of its buying unit.
+  const measure = measureOf(a);
+  return !!measure && measure === measureOf(b);
 };
 
 type LineUnit = { kind: 'buying' } | { kind: 'measure'; unitId: CuratedUnitId };
@@ -92,7 +97,7 @@ export function lineUnit(
   if (sameWord(unit, product.unit) || (setup && sameWord(unit, setup.purchaseLabel)))
     return { kind: 'buying' };
   if (forms(unit).has('each')) return { kind: 'measure', unitId: 'each' };
-  const measure = unitOf(unit.toLowerCase().replace(/\.+$/, ''));
+  const measure = measureOf(unit);
   return measure ? { kind: 'measure', unitId: measure } : null;
 }
 
@@ -163,6 +168,41 @@ function priceCheck(
   };
 }
 
+/**
+ * What a product's lines billed, in stock minor units, and how much one of the first line's unit
+ * is; null when any line's unit can't be turned into stock units.
+ */
+function billedOf(
+  product: ComparedProduct,
+  lines: readonly InvoiceLineInput[],
+  setup: StockSetup,
+): { billed: bigint; shownIn: bigint } | null {
+  const contents = buyingContents(product, setup);
+  let billed = ZERO,
+    shownIn: bigint | null = null;
+  for (const line of lines) {
+    const unit = line.quantity === null ? null : lineUnit(line.unit, product, setup);
+    if (!unit) return null;
+    const one = oneOf(unit, contents, setup.dimension, product.id);
+    if (one === null) return null;
+    // Quantities have at most 3 decimals; counts must come out whole.
+    const top = BigInt(Math.round(line.quantity! * 1000)) * one;
+    if (setup.dimension === 'count' && top % THOUSAND !== ZERO) return null;
+    billed += divided(top, THOUSAND);
+    shownIn ??= one;
+  }
+  return shownIn === null ? null : { billed, shownIn };
+}
+
+/** R4h: what the lines billed for a product counted in stock, in stock minor units, or null. */
+export function billedMinor(
+  product: ComparedProduct,
+  lines: readonly InvoiceLineInput[],
+  setup: StockSetup,
+): bigint | null {
+  return billedOf(product, lines, setup)?.billed ?? null;
+}
+
 function deliveryCheck(
   product: ComparedProduct,
   lines: readonly InvoiceLineInput[],
@@ -170,24 +210,12 @@ function deliveryCheck(
   setup?: StockSetup,
 ): InvoiceDeliveryCheck {
   if (!setup) return { kind: 'not_counted' };
-  const contents = buyingContents(product, setup);
-  let billed = ZERO,
-    shownIn: bigint | null = null;
-  for (const line of lines) {
-    const unit = line.quantity === null ? null : lineUnit(line.unit, product, setup);
-    if (!unit) return { kind: 'unit' };
-    const one = oneOf(unit, contents, setup.dimension, product.id);
-    if (one === null) return { kind: 'unit' };
-    // Quantities have at most 3 decimals; counts must come out whole.
-    const top = BigInt(Math.round(line.quantity! * 1000)) * one;
-    if (setup.dimension === 'count' && top % THOUSAND !== ZERO) return { kind: 'unit' };
-    billed += divided(top, THOUSAND);
-    shownIn ??= one;
-  }
-  if (shownIn === null) return { kind: 'unit' };
+  const found = billedOf(product, lines, setup);
+  if (!found) return { kind: 'unit' };
+  const { billed, shownIn } = found;
   // More than a thousandth over counts, so conversions rounding by a hair don't.
   const more = billed > arrived && (billed - arrived) * THOUSAND > billed;
-  const shown = (minor: bigint) => Number(divided(minor * THOUSAND, shownIn!)) / 1000;
+  const shown = (minor: bigint) => Number(divided(minor * THOUSAND, shownIn)) / 1000;
   return { kind: 'checked', billed: shown(billed), arrived: shown(arrived), more };
 }
 
