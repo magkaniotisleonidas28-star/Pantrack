@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for Staff counting part bottles.
+Updated: 2026-12-11 for a simpler first step when adding a product.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,14 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**A simpler Add product (2026-12-11).** The third of your four fixes. The
+first step starts empty with grey examples, asks how the product comes with
+taps (Pantrack guesses bottle, carton or bag from the name), and has a list of
+categories. Only the name, supplier and how it comes are required; the
+supplier's code can wait, as you chose. You approved it in the preview
+([record](ADD_PRODUCT_STEP1_LOCAL_EVIDENCE_20261211.md)). Next: What to buy
+moves into New order.
 
 **Staff count part bottles (2026-12-10).** The second of your four fixes.
 When Staff count syrup, milk or beans, they type the full bottles (or cartons,

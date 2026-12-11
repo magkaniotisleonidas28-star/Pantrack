@@ -11,7 +11,8 @@ const product = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(150),
   supplier: z.string().trim().min(1).max(100),
-  sku: z.string().trim().min(1).max(100),
+  // The supplier's code can wait (2026-12-10); a product without one can't be put in an order yet.
+  sku: z.string().trim().max(100),
   pack: z.string().trim().min(1).max(100),
   unit: z.string().trim().min(1).max(30),
   price: z.number().int().min(0).max(10000000),

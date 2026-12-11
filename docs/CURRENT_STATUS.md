@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for Staff counting part bottles
+Updated: 2026-12-11 for a simpler first step when adding a product
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,18 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Add product, step 1 — 2026-12-11
+
+The third of the owner's four fixes, approved in a live local preview. The
+first step of Add product starts blank with grey examples, asks "How does it
+come?" as taps guessed from the name plus what one holds, and picks the
+category from a list. Only the name, supplier and how it comes are required;
+the supplier's code (the owner's choice) and price can wait, and a product
+without a code stays off the Order page until it has one. No migration.
+Checked with focused tests, a Playwright browser check and the full local
+checks ([evidence](ADD_PRODUCT_STEP1_LOCAL_EVIDENCE_20261211.md)). Local
+evidence only. Next: What to buy merged into New order.
 
 ## Staff count: part bottles — 2026-12-10
 

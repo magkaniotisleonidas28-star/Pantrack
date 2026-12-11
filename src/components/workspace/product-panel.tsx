@@ -94,7 +94,7 @@ export default function ProductPanel({
   const details: Array<[string, string]> = product
     ? [
         ['Supplier', product.supplier],
-        ['Supplier SKU', product.sku],
+        ['Supplier SKU', product.sku || 'Not set'],
         ['Pack', [product.pack, product.unit && 'per ' + product.unit].filter(Boolean).join(' ')],
         [
           'Estimated price',
