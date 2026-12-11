@@ -6,12 +6,14 @@
 // the lines until a person saves. R4d: managers and the owner also see "Price went up" and
 // "Billed more than arrived", and confirming lists every price that differs, ticked, to update.
 // R4e: the first time a manager or the owner opens an invoice without lines, it's read (the
-// owner's choice); a reading already made fills the form instead.
+// owner's choice); a reading already made fills the form instead. R4h: once confirmed, what
+// arrived can be added to stock (invoice-stock.tsx).
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Plus, ScanText, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
+import InvoiceStock from './invoice-stock';
 import {
   formatCents,
   INVOICE_MAX_LINES,
@@ -803,6 +805,15 @@ export default function InvoiceLines({
               ? `Confirmed by ${LEVEL[confirmed.confirmedLevel]} · ${shortDay(confirmed.confirmedAt)}${confirmed.addsUp ? '' : ' · didn’t add up'}${confirmed.billedMore ? ' · billed more than arrived' : ''}`
               : `Saved by ${LEVEL[saved.savedLevel]} · ${shortDay(saved.savedAt)}${saved.source === 'reader' ? ' · started from a reading' : ''}`}
           </p>
+          {confirmed && detail.stock && (
+            <InvoiceStock
+              companyId={companyId}
+              invoiceId={invoice.id}
+              offer={detail.stock}
+              onAdded={(next) => changed(next)}
+              onStale={() => setReloads((n) => n + 1)}
+            />
+          )}
         </>
       )}
       {editable && (

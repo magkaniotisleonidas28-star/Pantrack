@@ -228,6 +228,8 @@ export type InvoiceDetail = {
   latestReading?: InvoiceReading | null;
   /** For managers and the owner, before confirming: the lines against prices and deliveries. */
   comparison?: InvoiceComparison;
+  /** For managers and the owner, once confirmed and stock is counted: what to add to stock (R4h). */
+  stock?: InvoiceStockOffer;
 };
 
 // --- R4d: comparing with the café's prices and that day's deliveries.
@@ -347,6 +349,57 @@ export const invoiceConfirmRequest = z
   .strict();
 export type InvoiceLinesRequest = z.infer<typeof invoiceLinesRequest>;
 export type InvoiceConfirmRequest = z.infer<typeof invoiceConfirmRequest>;
+
+// --- R4h: adding what arrived to stock from a confirmed invoice (the owner's choice, 2026-12-10).
+
+/**
+ * One product on a confirmed invoice that is counted in stock:
+ * - `ready`: its lines come to a whole number of buying units, filled in to check and add;
+ * - `added`: added to stock from this invoice;
+ * - `recorded`: a delivery of it was already recorded that day, so it isn't counted twice;
+ * - `counted`: counted since that day, and the count already includes it;
+ * - `unit`: its lines don't come to whole buying units; it's added from Stock.
+ */
+export type InvoiceStockItem = {
+  productId: string;
+  productName: string;
+  status: 'ready' | 'added' | 'recorded' | 'counted' | 'unit';
+  /** Whole buying units the lines come to; null when they don't. */
+  packages: number | null;
+  /** The buying unit ("case"). */
+  unitLabel: string;
+  /** The use-by day the delivery gets, for a product that keeps for N days. */
+  useBy: string | null;
+};
+export type InvoiceStockOffer = {
+  /** The invoice's day, which the deliveries are dated on. */
+  deliveredOn: string;
+  items: InvoiceStockItem[];
+};
+/** The most buying units one product can be added with from an invoice. */
+export const INVOICE_STOCK_MAX_PACKAGES = 10_000;
+export const invoiceStockRequest = z
+  .object({
+    companyId: z.string().min(1).max(200),
+    action: z.literal('stock'),
+    invoiceId: z.string().uuid(),
+    /** The ticked products, with the buying units the person checked. */
+    items: z
+      .array(
+        z
+          .object({
+            productId: z.string().min(1).max(200),
+            packages: z.number().int().min(1).max(INVOICE_STOCK_MAX_PACKAGES),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(INVOICE_MAX_LINES),
+    /** The café's time zone (the device's), to date the deliveries on the invoice's day. */
+    timeZone: z.string().min(1).max(64).default('UTC'),
+  })
+  .strict();
+export type InvoiceStockRequest = z.infer<typeof invoiceStockRequest>;
 
 /** Halves round away from zero, as on a till. */
 function roundHalfAway(value: number) {

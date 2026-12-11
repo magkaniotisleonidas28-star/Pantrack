@@ -1,4 +1,5 @@
 import { D1InvoiceReading, type ReadingClaim } from './d1-invoice-reading';
+import { addInvoiceStock, stockOffer } from './d1-invoice-stock';
 import { InvoiceError, type D1SupplierInvoices } from './d1-supplier-invoices';
 import type { UnitDimension } from './inventory-consumption-contract';
 import {
@@ -29,6 +30,7 @@ import {
   type InvoiceLinesRequest,
   type InvoicePriceChange,
   type InvoiceReading,
+  type InvoiceStockRequest,
   type InvoiceSummary,
   type SavedInvoiceLines,
 } from './supplier-invoice-contract';
@@ -45,6 +47,9 @@ import {
 //
 // R4e: a reading runs only while the month's $10 has room; it claims a reserve first and settles
 // with what it cost, together with the reading it records.
+//
+// R4h: once confirmed, managers and the owner see what to add to stock from it, where stock is
+// counted (d1-invoice-stock.ts), and add the products they tick.
 
 type Fail = (code: InvoiceError['code'], message: string) => never;
 const fail: Fail = (code, message) => {
@@ -338,6 +343,7 @@ export class D1SupplierInvoiceLines {
     level: InvoiceLevel,
     reader: InvoiceReader | null = null,
     timeZone: string | null = null,
+    { stock = false }: { stock?: boolean } = {},
   ): Promise<InvoiceDetail> {
     const invoice = await this.invoice(companyId, invoiceId);
     const [row, confirmed, catalog] = await Promise.all([
@@ -380,8 +386,51 @@ export class D1SupplierInvoiceLines {
         );
       if (confirmation)
         confirmation.priceChanges = await this.priceChanges(companyId, invoiceId, catalog);
+      // R4h: only where stock is counted, and only with something to show.
+      if (stock && confirmation && answer.lines) {
+        const offer = await stockOffer(
+          this.db,
+          companyId,
+          invoice,
+          answer.lines.lines,
+          catalog.compared,
+          knownZone(timeZone),
+          new Date(this.now()),
+        );
+        if (offer?.offer.items.length) answer.stock = offer.offer;
+      }
     }
     return answer;
+  }
+
+  /** R4h: adds the ticked products of a confirmed invoice to stock, dated on its day. */
+  async stock(input: InvoiceStockRequest, actor: LinesActor & { email: string }) {
+    const { companyId, invoiceId } = input;
+    const invoice = await this.invoice(companyId, invoiceId);
+    if (invoice.status !== 'confirmed') fail('conflict', 'Confirm the invoice first.');
+    const [row, catalog] = await Promise.all([
+      this.latest(companyId, invoiceId),
+      this.catalog(companyId),
+    ]);
+    if (!row) return fail('conflict', 'This invoice has no lines.');
+    const zone = knownZone(input.timeZone);
+    const state = await stockOffer(
+      this.db,
+      companyId,
+      invoice,
+      this.saved(row, catalog).lines,
+      catalog.compared,
+      zone,
+      new Date(this.now()),
+    );
+    if (!state) return fail('conflict', 'Add it to stock on the day it arrives.');
+    await addInvoiceStock(this.db, state, {
+      companyId,
+      supplier: invoice.supplier,
+      items: input.items,
+      actor: actor.email,
+    });
+    return this.detail(companyId, invoiceId, actor.level, null, zone, { stock: true });
   }
 
   /** Saves the lines as the next version, on top of the version the person started from. */

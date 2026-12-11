@@ -27,6 +27,13 @@ assert.deepEqual(m.lineUnit('sleeves', { unit: 'box' }, { purchaseLabel: 'sleeve
   kind: 'buying',
 });
 assert.deepEqual(m.lineUnit('gal', caseOf), { kind: 'measure', unitId: 'gallon_us' });
+// R4h: a measure written another way is still the buying unit it names.
+assert.deepEqual(m.lineUnit('gal', { unit: 'gallon' }), { kind: 'buying' }, 'gal is a gallon');
+assert.deepEqual(m.lineUnit('Qt.', { unit: 'quart' }), { kind: 'buying' }, 'qt is a quart');
+assert.deepEqual(m.lineUnit('gal', { unit: 'case' }, { purchaseLabel: 'gallon' }), {
+  kind: 'buying',
+});
+assert.deepEqual(m.lineUnit('qt', { unit: 'gallon' }), { kind: 'measure', unitId: 'quart_us' });
 assert.deepEqual(m.lineUnit('Gallons', caseOf), { kind: 'measure', unitId: 'gallon_us' });
 assert.deepEqual(m.lineUnit('fl oz', caseOf), { kind: 'measure', unitId: 'fl_oz_us' });
 assert.deepEqual(m.lineUnit('lbs.', caseOf), { kind: 'measure', unitId: 'lb' });

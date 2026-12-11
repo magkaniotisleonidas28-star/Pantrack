@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-10 for removing invoices after seven years (R4f)
+Updated: 2026-12-10 for adding stock from a confirmed invoice (R4h)
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,25 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Supplier invoices R4h: add to stock from an invoice — 2026-12-10
+
+A confirmed invoice now offers to add what arrived to stock, built locally and
+approved by the owner in a live preview. Managers and the owner see an **Add to
+stock** box where stock is counted: each product counted in stock with the
+whole buying units its lines come to (as R4d converts units), ticked, to change
+or untick before anything is saved. Products recorded that day or counted since
+are shown but skipped; lines that don't come to whole units are left for the
+Stock page. Each product becomes a normal delivery dated noon on the invoice's
+day in the café's time zone (or now, for today's), with its calculated use-by
+date. A reference per café, invoice and product means a retry, a second tab or
+a second person adds nothing twice. Staff, other cafés and signed-out people
+are refused. R4d's unit matching now reads "gal" as the "gallon" a product is
+bought by. **No migration**, though the roadmap expected one. Checked with
+focused tests (20 of 20 deliberate breakages caught), a Playwright browser check
+and the full local checks
+([evidence](R4H_INVOICE_STOCK_LOCAL_EVIDENCE_20261210.md)). Local evidence only.
+Next: R4g, the owner trial, which needs hosted private storage first.
 
 ## Supplier invoices R4f: removal after seven years — 2026-12-10
 

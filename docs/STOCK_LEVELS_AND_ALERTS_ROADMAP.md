@@ -131,7 +131,7 @@ Owner choices on 2026-12-08: [decision 0017](decisions/0017-supplier-invoices.md
 | R4e | **Cap and real reader.** Reading is on wherever a reader is set up (no switch, the owner's change on 2026-12-10); an invoice is read the first time a manager or the owner opens it; $10 a month cap checked on the server before each reading; the real reader on the owner's OpenAI account. Two parts: the cap with the fake reader, then the real reader | Yes (spending) | Cap tests with the fake; the paid reader runs only with the owner's fresh go-ahead for each test run; cost and accuracy recorded on fictional or owner-supplied invoices |
 | R4f | **Removal after 7 years.** Files and lines past their date are removed by the scheduled job; cost changes already made stay | Yes (migration 0070: removal records, and the rules that allowed no deletion) | Removal tests at the boundary; never touches another café or a newer invoice; removal is recorded |
 | R4g | **Owner trial and acceptance** | Hosted only with the owner's authorization | Private storage set up on the hosted site; a few weeks of real invoices reviewed with the owner |
-| R4h | **Add to stock from an invoice** (the owner's choice, 2026-12-10). After confirming, the invoice offers to add what arrived to stock, with amounts filled in from its lines; a person checks them and confirms before anything is saved. Products already recorded that day are skipped, so nothing is counted twice; the delivery is dated on the invoice's day | Likely yes | Only the checked amounts are added; nothing for products not counted in stock, already recorded or removed; units converted as in R4d or left for a person; a retry adds nothing twice; level, anonymous and wrong-café tests; browser check |
+| R4h | **Add to stock from an invoice** (the owner's choice, 2026-12-10). After confirming, the invoice offers to add what arrived to stock, with amounts filled in from its lines; a person checks them and confirms before anything is saved. Products already recorded that day are skipped, so nothing is counted twice; the delivery is dated on the invoice's day | No (the existing stock receipts make each delivery single-use) | Only the checked amounts are added; nothing for products not counted in stock, already recorded or removed; units converted as in R4d or left for a person; a retry adds nothing twice; level, anonymous and wrong-café tests; browser check |
 
 Handoffs: R4b adds file storage like the order documents' (workstream C4);
 R4d changes product prices through the existing product save (C1 costs); the
@@ -206,3 +206,15 @@ with only ids and dates, and the database refuses any removal that isn't
 recorded or comes early. Migration 0070. Without private storage the job does
 nothing, so hosted sites are unchanged. Next: R4h, adding stock from a confirmed
 invoice; R4g, the owner trial, needs hosted storage first.
+
+R4h is built locally (2026-12-10,
+[evidence](R4H_INVOICE_STOCK_LOCAL_EVIDENCE_20261210.md)); the owner approved the
+screen in a live preview. A confirmed invoice shows managers and the owner an
+**Add to stock** box where stock is counted: each product counted in stock,
+filled in with the whole buying units its lines come to, to check, change or
+untick before adding. Products recorded that day or counted since are shown but
+skipped; lines that don't come to whole units say to add them in Stock. Each is
+a normal delivery dated noon on the invoice's day (or now, for today's), with
+its use-by date, and a reference per café, invoice and product so nothing is
+added twice. "gal" on a line now counts as the "gallon" a product is bought by.
+No migration. Next: R4g, the owner trial, which needs hosted storage first.
