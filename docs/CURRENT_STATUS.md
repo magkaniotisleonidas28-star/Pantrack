@@ -17,10 +17,11 @@ The owner entered the four pilot secrets, and the pilot café's own Clover token
 **connected** on `pilot.pantrack.app`: it reads the right Clover account and can
 read orders, items and payments
 ([pilot record](CLOVER_P6A_PILOT_TOKEN_SESSION_20261211.md)). **Check recent
-paid orders** failed: Clover's live system refuses a `paymentState` filter. The
-check now lists the 50 newest orders and keeps the paid ones itself, and the
-test's pretend Clover refuses the filter as the live system does. No
-migration. Pilot evidence for connecting; the fix is local until it is
+paid orders** failed: Clover's live system refuses a `paymentState` filter,
+and its order list shows every order as `OPEN` (only an order's own details say
+`PAID`). The check now starts from the newest successful payments and reads
+their orders' details, and the test's pretend Clover behaves like the live
+system. Sales sync already reads each order's details. No migration. Pilot evidence for connecting; the fix is local until it is
 released with the owner's go-ahead. Next: release, then compare 5 orders with
 the Clover dashboard. Sales import stays off.
 

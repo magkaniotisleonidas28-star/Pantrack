@@ -62,14 +62,35 @@ Clover's message lists the fields its live system can filter orders on:
 tests used a pretend Clover that accepted the filter, and the local evidence
 listed this filter as not yet proved.
 
-**Fix.** The check now lists the 50 newest orders (newest first, no filter),
-keeps those Clover lists as paid, and reads the details of up to 5. That is at
-most 6 requests, as before. The test's pretend Clover now refuses a
-`paymentState` filter as the live system does; the old code fails that test
-with the same message the owner saw.
+### A second finding: the order list's payment state
 
-Sales sync doesn't use this filter: it filters on `modifiedTime`, which is
-supported.
+A first fix listed the newest orders and kept those the list showed as paid.
+Before it was released, a second read-only run by the owner (states and counts
+only) showed that this would find nothing:
+
+- **The order list:** all 100 newest orders show `paymentState` `OPEN`; 99 are
+  `locked` with a total, 1 is `open`.
+- **The 10 newest payments:** all `SUCCESS`, and all 10 name their order.
+- **Those orders' own details:** all `PAID` and `locked`, with a total, 1 to 4
+  lines and 1 or 2 payments (two payments shared one order). They are the 9
+  newest orders in the list.
+
+So on Clover's live system the order **list** shows every order as `OPEN`; only
+an order's own details give its real payment state.
+
+**Fix.** The check starts from the 20 newest payments, keeps the orders of
+successful ones (each once, newest first), and reads the details of up to 5.
+Each order's details decide how Pantrack would read it. That is at most 6 GET
+requests, as before, and nothing is recorded. The test's pretend Clover now
+behaves like the live system: it refuses a `paymentState` filter and lists
+every order as `OPEN`. The original code fails the test with the message the
+owner saw, and the first fix fails it by finding no orders.
+
+**Sales sync (for step P7).** The sync doesn't use the refused filter: it
+filters on `modifiedTime`, which is supported. It also reads each changed
+order's own details before deciding whether it is a sale, so the list's `OPEN`
+doesn't affect it. Only deleted orders are read from the list, and those count
+as canceled from their deletion time.
 
 ## Still to do
 

@@ -179,19 +179,22 @@ const orders = {
     payments: { elements: [{ id: 'P4', result: 'SUCCESS', amount: 450, createdTime: 1 }] },
   },
 };
-// The newest-first list as Clover gives it, with each order's payment state.
-// O-OPEN was paid when listed but is open in its details (changed meanwhile);
-// O-UNPAID is open in the list and never read; O-OLDEST is past the 5 paid.
-const listed = [
-  ['O-MOD', 'PAID'],
-  ['O-UNPAID', 'OPEN'],
-  ['O-CUSTOM', 'PAID'],
-  ['O-OPEN', 'PAID'],
-  ['O-SWAP', 'PAID'],
-  ['bad id!', 'PAID'],
-  ['O-NOSTATE', undefined],
-  ['O-OLDER', 'PAID'],
-  ['O-OLDEST', 'PAID'],
+// Clover's live order list shows every order as OPEN, whatever its details say
+// (pilot, 2026-12-11), so the check starts from payments. The newest payments,
+// as [result, order id]: O-MOD was paid in two parts; a failed payment and one
+// with no order are passed over; O-OPEN's details say it isn't paid (changed
+// meanwhile); O-OLDEST is past the 5 orders read.
+const recentPayments = [
+  ['SUCCESS', 'O-MOD'],
+  ['SUCCESS', 'O-MOD'],
+  ['FAIL', 'O-UNPAID'],
+  ['SUCCESS', undefined],
+  ['SUCCESS', 'O-CUSTOM'],
+  ['SUCCESS', 'O-OPEN'],
+  ['SUCCESS', 'O-SWAP'],
+  ['SUCCESS', 'bad id!'],
+  ['SUCCESS', 'O-OLDER'],
+  ['SUCCESS', 'O-OLDEST'],
 ];
 
 let calls = [];
@@ -216,6 +219,15 @@ const working = (url) => {
   const [, id, rest = ''] = merchant;
   if (!rest) return Response.json({ id, name: 'Pilot Cafe', owner: { email: 'private' } });
   if (rest === '/orders' && url.searchParams.get('limit') === '1') return Response.json({ elements: [] });
+  if (rest === '/payments' && url.searchParams.get('limit') !== '1')
+    return Response.json({
+      elements: recentPayments.map(([result, orderId], i) => ({
+        id: 'PAY' + i,
+        result,
+        amount: 100,
+        ...(orderId ? { order: { id: orderId } } : {}),
+      })),
+    });
   if (rest === '/items' || rest === '/payments')
     return Response.json({ elements: url.searchParams.get('limit') === '1' ? [] : [{ id: 'LATTE', name: 'Latte' }] });
   // Clover's live system refuses this filter (pilot, 2026-12-11).
@@ -226,7 +238,7 @@ const working = (url) => {
     );
   if (rest === '/orders')
     return Response.json({
-      elements: listed.map(([oid, paymentState]) => ({ id: oid, paymentState, total: 1 })),
+      elements: Object.keys(orders).map((oid) => ({ id: oid, paymentState: 'OPEN', total: 1 })),
     });
   const order = rest.match(/^\/orders\/([^/]+)$/);
   if (order && orders[order[1]]) return Response.json(orders[order[1]]);
@@ -390,16 +402,18 @@ const checked = await post({ action: 'checkRecentOrders' });
 const report = await checked.json();
 assert.equal(checked.status, 200, JSON.stringify(report));
 onlyGets(calls);
-assert.equal(calls.length, 1 + 5, 'one list and one detail for each of the 5 newest paid orders');
+assert.equal(calls.length, 1 + 5, 'one payments list and one detail for each of 5 orders');
 const list = calls[0].url;
-assert.equal(list.pathname, `/v3/merchants/${MERCHANT}/orders`);
+assert.equal(list.pathname, `/v3/merchants/${MERCHANT}/payments`);
 assert.deepEqual(list.searchParams.getAll('filter'), [], 'Clover refuses a payment-state filter');
 assert.equal(list.searchParams.get('orderBy'), 'createdTime DESC');
-assert.equal(list.searchParams.get('limit'), '50');
+assert.equal(list.searchParams.get('limit'), '20');
 assert.deepEqual(
-  calls.slice(1).map((c) => c.url.pathname.split('/').pop()),
-  ['O-MOD', 'O-CUSTOM', 'O-OPEN', 'O-SWAP', 'O-OLDER'],
-  'only orders listed as paid, newest first, at most 5',
+  calls.slice(1).map((c) => c.url.pathname),
+  ['O-MOD', 'O-CUSTOM', 'O-OPEN', 'O-SWAP', 'O-OLDER'].map(
+    (oid) => `/v3/merchants/${MERCHANT}/orders/${oid}`,
+  ),
+  'the orders of successful payments, newest first, each once, at most 5',
 );
 for (const detail of calls.slice(1))
   assert.equal(detail.url.searchParams.get('expand'), 'lineItems,lineItems.modifications,payments,refunds');
