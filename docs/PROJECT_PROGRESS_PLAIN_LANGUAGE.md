@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-10 for removing old invoices after seven years.
+Updated: 2026-12-10 for adding stock from a confirmed invoice.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,17 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Adding stock from an invoice (2026-12-10).** As you asked, once an invoice is
+confirmed, managers and the owner see an **Add to stock** box under it, with
+each product's amount filled in from the invoice. You check the amounts, change
+or untick any, and press add. Products already recorded that day, or counted
+since, are skipped, so nothing is counted twice, and amounts Pantrack can't
+work out exactly are left for the Stock page. Deliveries are dated on the
+invoice's day, with use-by dates for products that keep a set number of days.
+You approved the screen in the preview
+([record](R4H_INVOICE_STOCK_LOCAL_EVIDENCE_20261210.md)). Next: trying real
+invoices with you, once private storage is set up on the hosted site.
 
 **Old invoices removed after seven years (2026-12-10).** As you decided, each
 invoice is kept for seven years from its delivery day (the "kept until" date on

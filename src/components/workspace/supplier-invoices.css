@@ -649,3 +649,69 @@
     gap: 4px;
   }
 }
+
+/* R4h: adding what arrived to stock from a confirmed invoice. */
+.invoice-stock {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.invoice-stock-head {
+  display: grid;
+  gap: 2px;
+}
+.invoice-stock small {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.invoice-stock ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invoice-stock li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-height: 40px;
+}
+.invoice-stock li:not(.invoice-stock-ready) {
+  padding-left: 28px;
+}
+.invoice-stock-ready label {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+.invoice-stock-ready input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+.invoice-stock-amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.invoice-stock-amount input {
+  width: 5.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-stock-amount small {
+  min-width: 4rem;
+}
+.invoice-stock-note {
+  flex-basis: 100%;
+  padding-left: 28px;
+}
+.invoice-stock > button {
+  justify-self: start;
+}
