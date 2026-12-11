@@ -17,10 +17,12 @@ let browser;
 try {
   browser = await site.launch();
   const problems = [];
-  const open = async (width, height) => {
+  const open = async (width, height, mobile = false) => {
     const context = await browser.newContext({
       ignoreHTTPSErrors: true,
       viewport: { width, height },
+      isMobile: mobile,
+      hasTouch: mobile,
     });
     const page = await context.newPage();
     page.on('pageerror', (error) => problems.push(error.message));
@@ -612,7 +614,7 @@ try {
   await laptop.locator('.device-level[data-level="owner"]').waitFor();
 
   // --- Phone: someone who knows only the password.
-  const phone = await open(390, 844);
+  const phone = await open(390, 640, true);
   await phone.goto(origin + '/', { waitUntil: 'networkidle' });
   await site.signIn(phone);
   await phone.getByRole('heading', { name: 'Where is Pantrack being used?' }).waitFor();
@@ -627,6 +629,25 @@ try {
   await shot(phone, '20-phone-staff-home');
   await phone.getByRole('button', { name: 'Unlock' }).click();
   await phone.getByRole('heading', { name: 'Enter a PIN' }).waitFor();
+  const inPhoneViewport = async (dialog, label) => {
+    await dialog.waitFor();
+    const bounds = await dialog.evaluate(async (element) => {
+      await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      const { offsetTop, offsetLeft, height, width, scale } = window.visualViewport;
+      const { maxHeight, position, translate } = getComputedStyle(element);
+      return { top, bottom, left, right, offsetTop, offsetLeft, height, width, scale, maxHeight, position, translate };
+    });
+    assert.equal(
+      bounds.top >= bounds.offsetTop - 1 &&
+        bounds.bottom <= bounds.offsetTop + bounds.height + 1 &&
+        bounds.left >= bounds.offsetLeft - 1 &&
+        bounds.right <= bounds.offsetLeft + bounds.width + 1,
+      true,
+      `${label}: ${JSON.stringify(bounds)}`,
+    );
+  };
+  await inPhoneViewport(phone.getByRole('dialog'), 'The PIN dialog fits a short phone');
   await noSideways(phone, 'phone PIN pad');
   await shot(phone, '13-phone-pin-pad');
   await phone.keyboard.press('Escape');
@@ -650,6 +671,49 @@ try {
     return response.status;
   });
   assert.equal(refusedChange, 403);
+
+  const wasteAccess = await phone.evaluate(async () => {
+    const { companies } = await (await fetch('/api/companies')).json();
+    const companyId = companies[0].id;
+    const url = '/api/waste/items?companyId=' + encodeURIComponent(companyId);
+    const [own, anonymous, foreign, setup] = await Promise.all([
+      fetch(url),
+      fetch(url, { credentials: 'omit' }),
+      fetch('/api/waste/items?companyId=' + crypto.randomUUID()),
+      fetch('/api/waste/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyId }),
+      }),
+    ]);
+    const { items } = await own.json();
+    const milk = items?.find((item) => item.name === 'Whole milk');
+    return [own.status, milk?.ready, milk?.offered, anonymous.status, foreign.status, setup.status];
+  });
+  assert.deepEqual(wasteAccess, [200, true, false, 401, 403, 403]);
+
+  await phone.getByRole('button', { name: 'Unlock' }).click();
+  await typePin(phone, '840215');
+  await phone.locator('.device-level[data-level="owner"]').waitFor();
+  await phone.goto(origin + '/products', { waitUntil: 'networkidle' });
+  await phone.getByRole('button', { name: 'Add product' }).click();
+  const productForm = phone.getByRole('dialog', { name: 'Add product' });
+  // Model a keyboard that shrinks the visual viewport without resizing the layout.
+  await phone.evaluate(() => {
+    const viewport = window.visualViewport;
+    Object.defineProperty(viewport, 'height', { value: 320, configurable: true });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await inPhoneViewport(productForm, 'The product dialog stays above the keyboard');
+  const nextProduct = productForm.getByRole('button', { name: 'Next: how much you have' });
+  await nextProduct.scrollIntoViewIfNeeded();
+  assert.equal(await nextProduct.evaluate((button) =>
+    button.getBoundingClientRect().bottom <= window.visualViewport.height + 1), true);
+  await phone.keyboard.press('Escape');
+  await phone.goto(origin + '/inventory/recipes', { waitUntil: 'networkidle' });
+  await phone.getByRole('button', { name: 'Add item', exact: true }).click();
+  await phone.getByLabel('Item name').fill('Phone recipe');
+  await noSideways(phone, 'phone recipe form');
 
   // Open the real renderer's email link signed out. The workspace must adopt the linked café
   // even though this account also owns the café it used for the earlier walkthrough.

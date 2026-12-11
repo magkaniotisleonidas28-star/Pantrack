@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import { EARLY_BACK_SCRIPT } from '@/lib/workspace-address';
 import { policyNonce } from '@/lib/security-headers';
+import FormViewport from './form-viewport';
 
 export const metadata: Metadata = {
   title: 'Pantrack | Purchasing workspace',
@@ -34,7 +35,10 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: EARLY_BACK_SCRIPT }}
         />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <FormViewport />
+        {children}
+      </body>
     </html>
   );
 }
