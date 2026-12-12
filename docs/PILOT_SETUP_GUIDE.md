@@ -110,7 +110,7 @@ typed by you, straight into the right website, and never into the chat.
     its ingredients, then the shared options (milks, syrups, ice) and their
     sizes. Recipes don't apply to sales from before they existed.
 
-## Part D — Clover (read only for now)
+## Part D — Clover (reads only)
 
 14. **Connect the café's token.** In **Setup & register**, choose **Connect
     with café's Clover token** (only shown once step 4 is done and the pilot is
@@ -129,9 +129,11 @@ typed by you, straight into the right website, and never into the chat.
 
 ## Part E — The first day of sales (once imports are switched on)
 
-17. **Before opening:** the opening counts are done (step 12), the menu is
-    linked (step 16), and I've switched imports on for this café with your
-    go-ahead (step P7).
+17. **Before opening:** the opening counts are done (step 12) and the menu is
+    linked (step 16). Then, in **Setup & register → Sales import**, choose
+    **Start importing sales from now**. Earlier sales stay out. Pantrack checks
+    Clover every 10 minutes; **Check for sales now** checks at once
+    ([decision 0018](decisions/0018-clover-pilot-sales-import.md)).
 18. **During the day:** every Clover sale either takes its ingredients off
     stock once, or is **paused** with a reason and takes nothing. Nothing is
     sent to suppliers.
@@ -153,8 +155,9 @@ typed by you, straight into the right website, and never into the chat.
 
 ## Part G — Pausing, disconnecting and switching back
 
-- **Pause sales import:** turning sync off stops new sales coming in; nothing
-  already recorded changes (ask Claude).
+- **Pause sales import:** turning sync off (the setting
+  `PANTRACK_CLOVER_SYNC_ENABLED` set to `disabled`, released) stops new sales
+  coming in; nothing already recorded changes (ask Claude).
 - **Disconnect Clover:** **Disconnect** in **Setup & register** (owner only).
   Recipe links and Not tracked marks are kept for reconnecting. The café can
   also delete its token in Clover at any time; Pantrack then shows that Clover

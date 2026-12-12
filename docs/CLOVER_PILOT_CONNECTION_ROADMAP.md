@@ -47,6 +47,12 @@ P6's [pilot setup guide](PILOT_SETUP_GUIDE.md) was written on 2026-12-07, with
 the café account setup (PINs, tablet, staff names) added. P6 is done once the
 owner has walked through it on the test café.
 
+P7 sales import with the café's own token was decided and built locally on
+2026-12-12 ([decision 0018](decisions/0018-clover-pilot-sales-import.md),
+[evidence](CLOVER_PILOT_IMPORT_LOCAL_EVIDENCE_20261212.md)): the owner starts it
+with **Start importing sales from now**, and the pilot checks Clover every 10
+minutes. Not on the pilot until released with the owner's go-ahead.
+
 | Step | Outcome | Schema? | Done when |
 | --- | --- | --- | --- |
 | P0 | Decision 0012 and this plan | No | Owner reviewed and merged |

@@ -761,7 +761,7 @@ const actions = {
   ],
   sales: ['recipe', 'import', 'mapping', 'removeMapping'],
   register: ['save', 'token', 'revoke'],
-  clover: ['connect', 'disconnect', 'menu'],
+  clover: ['connect', 'disconnect', 'menu', 'startImport'],
   payments: ['setup', 'default', 'remove', 'verify'],
   automation: [
     'vendor',
