@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-11 for What to buy moving into New order and the pilot café's Clover order check
+Updated: 2026-12-11 for stock loading within D1's query limit and What to buy moving into New order
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,18 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Stock loading and option saves within D1's query limit — 2026-12-11
+
+The owner saw errors after changing an option, a slow site and repeated `503`
+replies from the stock address on the hosted site. Found locally: loading
+stock ran a database query per recipe and option version, and saving an option
+set republished every item using it in one request, passing Cloudflare D1's
+1,000 queries per request. Stock now loads in a fixed handful of queries (578 →
+20 for 20 drinks), and a save updates up to 4 items while the screen updates
+the rest one request each (14,498 → 312, then 75 each). No migration and no
+look change. Local evidence only; the hosted site needs a release
+([evidence](STOCK_READ_QUERY_LIMIT_LOCAL_EVIDENCE_20261211.md)).
 
 ## What to buy on New order — 2026-12-11
 

@@ -39,11 +39,18 @@ export type OptionLinkView = {
 
 export type OptionSetsView = { sets: OptionSetView[]; links: OptionLinkView[] };
 
+/**
+ * "pending": not updated in this request; the screen updates it next, one item
+ * per request. Each item takes many database queries and D1 allows only 1,000
+ * per request, so one save never updates more than OPTION_ITEMS_PER_REQUEST.
+ */
 export type OptionApplyResult = {
   recipeId: string;
-  status: 'applied' | 'unchanged' | 'failed';
+  status: 'applied' | 'unchanged' | 'failed' | 'pending';
   message?: string;
 };
+
+export const OPTION_ITEMS_PER_REQUEST = 4;
 
 /** Generated modifier and choice-group identities stay stable across set revisions. */
 export const optionModifierId = (setId: string, choiceId: string) => `opt-${setId}-${choiceId}`;

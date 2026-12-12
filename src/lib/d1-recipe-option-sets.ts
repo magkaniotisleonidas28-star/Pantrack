@@ -11,6 +11,7 @@ import {
   isOptionGenerated,
   optionGroupId,
   optionModifierId,
+  OPTION_ITEMS_PER_REQUEST,
   type OptionApplyResult,
   type OptionChoice,
   type OptionLinkView,
@@ -265,9 +266,13 @@ export class D1RecipeOptionSets {
       )
       .bind(input.companyId, input.setId)
       .all<{ recipe_id: string }>();
-    const applied = [];
-    for (const { recipe_id } of recipes.results)
-      applied.push(await this.apply(input.companyId, recipe_id, input.actor));
+    const applied: OptionApplyResult[] = [];
+    for (const [index, { recipe_id }] of recipes.results.entries())
+      applied.push(
+        index < OPTION_ITEMS_PER_REQUEST
+          ? await this.apply(input.companyId, recipe_id, input.actor)
+          : { recipeId: recipe_id, status: 'pending' },
+      );
     return { set: (await this.set(input.companyId, input.setId))!, applied };
   }
 
@@ -366,9 +371,13 @@ export class D1RecipeOptionSets {
       )
       .bind(input.companyId, optionModifierId(input.setId, '%'))
       .all<{ recipe_id: string }>();
-    const applied = [];
-    for (const { recipe_id } of carrying.results)
-      applied.push(await this.apply(input.companyId, recipe_id, input.actor, true));
+    const applied: OptionApplyResult[] = [];
+    for (const [index, { recipe_id }] of carrying.results.entries())
+      applied.push(
+        index < OPTION_ITEMS_PER_REQUEST
+          ? await this.apply(input.companyId, recipe_id, input.actor, true)
+          : { recipeId: recipe_id, status: 'pending' },
+      );
     return { applied };
   }
 
