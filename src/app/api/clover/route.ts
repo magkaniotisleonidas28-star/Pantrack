@@ -14,6 +14,7 @@ import {
 import { pilotTokenAvailable } from '@/lib/clover-pilot-token';
 import { checkRecentPilotOrders, connectPilotToken } from '@/lib/clover-pilot-check';
 import { cloverSyncEnabled } from '@/lib/clover-sync';
+import { startPilotImport } from '@/lib/clover-pilot-import';
 import { cloverPosAdapter } from '@/lib/clover-pos-adapter';
 import { requireSupported } from '@/lib/pos-adapter';
 import { D1CloverOptionLinks } from '@/lib/d1-clover-option-links';
@@ -135,6 +136,7 @@ async function handlePOST(req: Request) {
           'sync',
           'connectPilotToken',
           'checkRecentOrders',
+          'startImport',
         ]),
         offset: z.number().int().min(0).max(100000).default(0),
         itemId: z.string().min(1).max(200).optional(),
@@ -167,6 +169,11 @@ async function handlePOST(req: Request) {
     // The pilot café's own read-only token needs no Clover app (decision 0014).
     if (b.action === 'connectPilotToken')
       return Response.json(await connectPilotToken(db, b.companyId, u.userId), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    // The pilot café's owner chooses when sales import starts (decision 0018).
+    if (b.action === 'startImport')
+      return Response.json(await startPilotImport(db, b.companyId, u.userId), {
         headers: { 'Cache-Control': 'no-store' },
       });
     if (b.action === 'checkRecentOrders')

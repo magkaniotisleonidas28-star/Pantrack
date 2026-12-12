@@ -19,7 +19,12 @@ const pilot = {
 assert.deepEqual(pilotBuildProblems(pilot), []);
 assert.equal(pilot.name, 'pantrack-pilot');
 assert.equal(pilot.vars.CLOVER_ENVIRONMENT, 'production');
-assert.equal(pilot.vars.PANTRACK_CLOVER_SYNC_ENABLED, 'disabled');
+assert.equal(
+  pilot.vars.PANTRACK_CLOVER_SYNC_ENABLED,
+  'enabled',
+  'Sales import with the café token',
+);
+assert.deepEqual(pilot.triggers.crons, ['*/10 * * * *'], 'The 10-minute Clover check only');
 assert.equal(pilot.vars.PANTRACK_CAFE_ACCOUNTS, 'enabled', 'The pilot café uses one account');
 // Set on the pilot by hand on 2026-12-11; a release must keep it.
 assert.equal(pilot.vars.PANTRACK_WASTE_READER, 'openai', 'The pilot keeps the OpenAI waste reader');
@@ -45,7 +50,7 @@ const refused = (change, pattern) => {
 };
 refused({ name: 'pantrack-dev' }, /not pantrack-pilot/);
 refused({ targetEnvironment: undefined }, /pilot environment/);
-refused({ vars: { ...PILOT_VARS, PANTRACK_CLOVER_SYNC_ENABLED: 'enabled' } }, /Settings/);
+refused({ vars: { ...PILOT_VARS, PANTRACK_CLOVER_SYNC_ENABLED: 'disabled' } }, /Settings/);
 refused({ vars: { ...PILOT_VARS, EXTRA: 'x' } }, /Settings/);
 refused({ vars: { ...PILOT_VARS, CLOVER_ENVIRONMENT: 'sandbox' } }, /Settings/);
 refused({ vars: { ...PILOT_VARS, PANTRACK_WASTE_READER: undefined } }, /Settings/);
@@ -55,20 +60,22 @@ refused(
 );
 refused({ d1_databases: [...pilot.d1_databases, dev.d1_databases[0]] }, /Database/);
 refused({ routes: [{ pattern: 'pantrack.app', custom_domain: true }] }, /Address/);
-refused({ triggers: { crons: ['*/10 * * * *'] } }, /no schedule/);
-refused({ triggers: {} }, /no schedule/);
+refused({ triggers: { crons: [] } }, /only the 10-minute Clover check/);
+refused({ triggers: {} }, /only the 10-minute Clover check/);
+refused({ triggers: { crons: ['*/5 * * * *'] } }, /only the 10-minute Clover check/);
+refused({ triggers: dev.triggers }, /only the 10-minute Clover check/);
 const trial = { stockSummaryTrial: true };
-const summaryOnly = { ...pilot, triggers: { crons: ['*/15 * * * *'] } };
-assert.deepEqual(pilotBuildProblems(summaryOnly, trial), []);
-assert.match(pilotBuildProblems(summaryOnly).join(), /no schedule/);
-assert.match(pilotBuildProblems(pilot, trial).join(), /only the stock summary/);
+const withSummary = { ...pilot, triggers: { crons: ['*/10 * * * *', '*/15 * * * *'] } };
+assert.deepEqual(pilotBuildProblems(withSummary, trial), []);
+assert.match(pilotBuildProblems(withSummary).join(), /only the 10-minute Clover check/);
+assert.match(pilotBuildProblems(pilot, trial).join(), /Clover check and the stock summary/);
 assert.match(
-  pilotBuildProblems({ ...pilot, triggers: dev.triggers }, trial).join(),
-  /only the stock summary/,
+  pilotBuildProblems({ ...pilot, triggers: { crons: ['*/15 * * * *'] } }, trial).join(),
+  /Clover check and the stock summary/,
 );
 assert.match(
   pilotBuildProblems(
-    { ...summaryOnly, vars: { ...pilot.vars, PANTRACK_CLOVER_SYNC_ENABLED: 'enabled' } },
+    { ...withSummary, vars: { ...pilot.vars, PANTRACK_CLOVER_SYNC_ENABLED: 'disabled' } },
     trial,
   ).join(),
   /Settings/,
@@ -122,5 +129,5 @@ assert.equal(
 );
 
 console.log(
-  'PASS: the pilot release targets only pantrack-pilot, its custom domain and database, with no schedule by default and only the stock summary cron for a trial; Clover remains disabled; CI, migration and upload checks refuse anything else.',
+  'PASS: the pilot release targets only pantrack-pilot, its custom domain and database, with only the 10-minute Clover check (plus the stock summary on a trial) and sales import on for the café token; CI, migration and upload checks refuse anything else.',
 );

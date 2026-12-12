@@ -56,3 +56,14 @@ requests, and its message gave no wait time.
   or tool) is not known; Pantrack can't see other users of a token.
 - The pilot keeps the old behaviour until this is released with the owner's
   go-ahead.
+
+## Follow-up: early-waking timers (fixed with PR #149)
+
+After #148 merged, GitHub's Windows check failed: `requests spaced: 60, 83, 57,
+69, 80 ms`. Windows timers can wake about 15 ms early or late, and
+`cloverTurn` trusted one pause and a fixed schedule. It now checks the clock
+again after each pause (at most 5 pauses) and counts the next gap from when the
+request really starts. `tests/clover-rate-limit.mjs` adds a timer that wakes
+10 ms late, 25 ms early and on time in turn: the #148 code gave gaps of about
+45 ms, a clock-recheck-only fix gave about 61 ms (as on Windows: 63 ms), and
+the fix passed 5 runs in a row on this Mac.

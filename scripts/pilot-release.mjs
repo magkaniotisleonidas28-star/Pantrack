@@ -12,13 +12,17 @@ export const PILOT_DATABASE = {
 export const PILOT_VARS = {
   APP_ORIGIN: 'https://pilot.pantrack.app',
   PANTRACK_EXACT_INVENTORY_PREVIEW: 'enabled',
-  PANTRACK_CLOVER_SYNC_ENABLED: 'disabled',
+  // Sales import with the café's own token (decision 0018). Nothing is read
+  // until the owner chooses Start importing sales from now.
+  PANTRACK_CLOVER_SYNC_ENABLED: 'enabled',
   // One account per café with PINs (decision 0013, step S6).
   PANTRACK_CAFE_ACCOUNTS: 'enabled',
   CLOVER_ENVIRONMENT: 'production',
   // Photo waste with the owner's OpenAI key (secret OPENAI_WASTE_API_KEY).
   PANTRACK_WASTE_READER: 'openai',
 };
+/** The Worker's 10-minute Clover sales check (src/worker.ts). */
+export const CLOVER_CRON = '*/10 * * * *';
 /** CI jobs that must have passed for the exact commit. */
 export const REQUIRED_CHECKS = ['Checks (ubuntu-latest)', 'Checks (windows-latest)'];
 
@@ -50,12 +54,13 @@ export function pilotBuildProblems(config, { stockSummaryTrial = false } = {}) {
   if (!same(databases, [PILOT_DATABASE])) problems.push('Database is not only pantrack-pilot-db.');
   if (!same(config.routes ?? [], [{ pattern: PILOT_HOST, custom_domain: true }]))
     problems.push(`Address is not only the ${PILOT_HOST} custom domain.`);
-  const crons = stockSummaryTrial ? ['*/15 * * * *'] : [];
+  // The 10-minute Clover check (decision 0018), plus the stock summary on a trial.
+  const crons = stockSummaryTrial ? [CLOVER_CRON, '*/15 * * * *'] : [CLOVER_CRON];
   if (!same(config.triggers?.crons ?? null, crons))
     problems.push(
       stockSummaryTrial
-        ? 'The trial pilot must have only the stock summary schedule.'
-        : 'The pilot must have no schedule.',
+        ? 'The trial pilot must have only the Clover check and the stock summary schedule.'
+        : 'The pilot must have only the 10-minute Clover check.',
     );
   if (config.workers_dev !== false || config.preview_urls !== false)
     problems.push('workers.dev and preview addresses must be off.');

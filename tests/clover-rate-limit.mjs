@@ -120,6 +120,23 @@ await assert.rejects(
   /could not complete/,
 );
 
+// Timers that wake early or late (as Windows timers can) still leave the full gap.
+await new Promise((resolve) => setTimeout(resolve, CLOVER_REQUEST_GAP_MS + 5));
+replies = Array.from({ length: 8 }, () => ok());
+calls = [];
+let wakes = 0;
+// In turn: 10 ms late, 25 ms early, on time; as uneven as Windows timers can be.
+const early = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, [ms + 10, Math.max(0, ms - 25), ms][wakes++ % 3]));
+for (let i = 0; i < 8; i++)
+  await cloverJson('https://api.clover.test/v3/merchants/m/orders', {}, { sleep: early });
+const earlyGaps = calls.slice(1).map((c, i) => c.at - calls[i].at);
+assert.ok(
+  earlyGaps.every((gap) => gap >= CLOVER_REQUEST_GAP_MS - 2),
+  `uneven timers still spaced: ${earlyGaps.join(', ')} ms`,
+);
+await new Promise((resolve) => setTimeout(resolve, CLOVER_REQUEST_GAP_MS + 5));
+
 // Back-to-back requests in one Worker are spaced under Clover's per-second limit.
 replies = Array.from({ length: 6 }, () => ok());
 calls = [];

@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-12 for Clover "slow down" replies
+Updated: 2026-12-12 for Clover pilot sales import and Clover "slow down" replies
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,15 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Clover pilot sales import (P7) — 2026-12-12
+
+The owner asked for sales import on the pilot. Decided and built locally
+([decision 0018](decisions/0018-clover-pilot-sales-import.md)): live import only
+for the pilot café's own token; nothing is read until the owner chooses **Start
+importing sales from now**; the pilot checks Clover every 10 minutes. No
+migration. Local mocked-provider evidence only; not yet on the pilot
+([evidence](CLOVER_PILOT_IMPORT_LOCAL_EVIDENCE_20261212.md)).
 
 ## Clover "slow down" replies — 2026-12-12
 

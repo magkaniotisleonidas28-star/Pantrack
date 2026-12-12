@@ -1,7 +1,8 @@
 import { UserFacingError } from '@/lib/user-facing-error';
 import { env } from 'cloudflare:workers';
 import { database } from '@/db/raw';
-import { cloverConfig, cloverJson, withClover } from '@/lib/clover';
+import { cloverConfig, cloverJson, storedCloverAuth, withClover } from '@/lib/clover';
+import { cloverPilotConfig, pilotTokenAvailable } from '@/lib/clover-pilot-token';
 import {
   cloverSource,
   pausedCloverOrder,
@@ -63,13 +64,31 @@ const ORDER_DETAIL_ERRORS = new Set([
   'retained_fragment_too_large',
 ]);
 
+/**
+ * Sales import runs on Clover's sandbox, or on Clover's live system only where
+ * the pilot café's own token is set up (decision 0018). On the live system each
+ * run also checks the café and its token (`syncClover`), and nothing is read
+ * until the owner chooses a starting point (`startPilotImport`).
+ */
 export function cloverSyncEnabled() {
   const settings = env as unknown as {
     PANTRACK_CLOVER_SYNC_ENABLED?: string;
     CLOVER_ENVIRONMENT?: string;
   };
+  if (settings.PANTRACK_CLOVER_SYNC_ENABLED !== 'enabled') return false;
+  if (settings.CLOVER_ENVIRONMENT === 'sandbox') return true;
+  return settings.CLOVER_ENVIRONMENT === 'production' && cloverPilotConfig() !== null;
+}
+
+/** On the live system, only the pilot café connected with its own token imports. */
+export async function liveImportAllowed(
+  companyId: string,
+  connection: Parameters<typeof storedCloverAuth>[0],
+) {
   return (
-    settings.PANTRACK_CLOVER_SYNC_ENABLED === 'enabled' && settings.CLOVER_ENVIRONMENT === 'sandbox'
+    pilotTokenAvailable(companyId) &&
+    connection.merchant_id === cloverPilotConfig()?.merchantId &&
+    (await storedCloverAuth(connection)).kind === 'pilot_token'
   );
 }
 
@@ -127,8 +146,12 @@ export async function syncClover(companyId: string, budget: CloverSyncBudget = c
         connection.environment !== state.environment
       )
         throw new UserFacingError('Clover connection changed. Reconnect before syncing.');
-      const config = cloverConfig(),
-        source = cloverSource(companyId, state.environment, state.merchant_id),
+      const config = cloverConfig();
+      if (config.environment === 'production' && !(await liveImportAllowed(companyId, connection)))
+        throw new UserFacingError(
+          'Sales import from Clover’s live system is only for the pilot café’s own token.',
+        );
+      const source = cloverSource(companyId, state.environment, state.merchant_id),
         service = d1SalesService(db);
       const lower = Math.max(state.started_at, state.checkpoint - OVERLAP_MS),
         upper = Math.min(Date.now(), lower + 24 * 60 * 60 * 1000);

@@ -39,7 +39,9 @@
       "vars": {
         "APP_ORIGIN": "https://pilot.pantrack.app",
         "PANTRACK_EXACT_INVENTORY_PREVIEW": "enabled",
-        "PANTRACK_CLOVER_SYNC_ENABLED": "disabled",
+        // Sales import with the café's own token (decision 0018). Nothing is
+        // read until the owner chooses "Start importing sales from now".
+        "PANTRACK_CLOVER_SYNC_ENABLED": "enabled",
         "PANTRACK_CAFE_ACCOUNTS": "enabled",
         // Clover's live system, for the café's own token (decision 0014).
         "CLOVER_ENVIRONMENT": "production",
@@ -47,8 +49,9 @@
         // secret), as set on the pilot on 2026-12-11. Without the key it is off.
         "PANTRACK_WASTE_READER": "openai",
       },
-      // No automatic Clover check on the pilot until sales import is turned on.
-      "triggers": { "crons": [] },
+      // The 10-minute Clover sales check. A version upload doesn't change
+      // schedules: they are applied with `wrangler triggers deploy --env pilot`.
+      "triggers": { "crons": ["*/10 * * * *"] },
       "d1_databases": [
         {
           "binding": "DB",

@@ -50,7 +50,7 @@ const pilotEnv = () => ({
   APP_ORIGIN: 'https://test',
   CLOVER_ENVIRONMENT: 'production',
   VENDOR_ENCRYPTION_KEY: btoa('a'.repeat(32)),
-  // On, to prove a production connection still can't sync.
+  // On: connecting still sets no starting point; only Start does (decision 0018).
   PANTRACK_CLOVER_SYNC_ENABLED: 'enabled',
   CLOVER_PILOT_MERCHANT_TOKEN: TOKEN,
   CLOVER_PILOT_COMPANY_ID: 'pilot',
@@ -384,7 +384,8 @@ assert.equal(after.authKind, 'pilot_token');
 assert.equal(after.merchantId, MERCHANT);
 assert.equal(after.accessTokenExpiresAt, undefined);
 assert.equal(after.sync, null);
-assert.equal(after.syncEnabled, false, 'sales sync only runs on the sandbox');
+// Import is allowed for the pilot token (decision 0018), but nothing starts until the owner chooses.
+assert.equal(after.syncEnabled, true);
 noToken(after);
 
 // Existing Clover reads (the menu) use the café token, with no refresh.
@@ -504,9 +505,11 @@ clover = working;
 assert.equal((await post({ action: 'connectPilotToken' })).status, 200);
 assert.equal(count('clover_access_removals'), 0, 'a verified token clears the notice');
 
-// --- Sync stays off ---------------------------------------------------------
-assert.deepEqual(await scheduled.runScheduledCloverSync(), { skipped: 'sync_disabled', cafes: [] });
-await expectRefused(await post({ action: 'sync' }), /sales sync is disabled/);
+// --- No import without a starting point (decision 0018) ----------------------
+calls = [];
+assert.deepEqual(await scheduled.runScheduledCloverSync(), { cafes: [] });
+await expectRefused(await post({ action: 'sync' }), /disconnected or a sync is already running/);
+assert.equal(calls.length, 0);
 assert.deepEqual(stockSnapshot(), stockBefore);
 
 // --- Clover sign-in (OAuth) is unchanged and replaces the pilot token --------
