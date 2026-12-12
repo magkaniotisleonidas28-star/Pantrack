@@ -160,3 +160,18 @@
   --banner-bg: #1b3326;
   --banner-line: #2c4a39;
 }
+
+/* "Mark all others Not tracked": the button, a short hint, then its message. */
+.clover-mark-all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.clover-mark-all small {
+  color: var(--muted-foreground);
+}
+.clover-mark-all p {
+  flex-basis: 100%;
+  margin: 0;
+}
