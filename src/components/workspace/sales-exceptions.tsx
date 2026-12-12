@@ -18,6 +18,8 @@ import {
   saleResult,
   saleSource,
 } from '@/lib/sales-hold-labels';
+import type { MeasurementSystem } from '@/lib/unit-preferences';
+import { SaleDetails, saleTitle, type SaleDetail } from './sale-details';
 import './sales-review.css';
 
 export type SaleEvent = {
@@ -57,6 +59,8 @@ type Data = {
     resolved: boolean;
   }>;
   corrections: Correction[];
+  details?: Record<string, SaleDetail>;
+  measurementSystem?: MeasurementSystem;
 };
 type Line = { id: string; recipeId: string; quantity: number; modifiers: Record<string, number> };
 
@@ -86,20 +90,36 @@ const toMinor = (
   scope: { companyId: string; productId: string },
 ) => toCanonical(value.trim(), curatedUnit(UNIT[dimension] ?? 'each'), scope).minor;
 
-/** One sale in a list: where it came from, when, and its result. */
-export function SaleRow({ event, children }: { event: SaleEvent; children?: ReactNode }) {
-  const result = saleResult(event.state, event.lastReason);
+/** A sale's subtitle: when, its order or reference, and where it came from. */
+const saleLine = (event: SaleEvent, titled: boolean) => {
+  const source = saleSource(event);
+  if (!titled) return `${source.from} · ${when(event.occurredAt)}`;
+  return `${when(event.occurredAt)} · ${source.name}${source.from === 'Clover' ? '' : ` · ${source.from}`}`;
+};
+
+/** One sale in a list: what was in it, when, its result, and its details. */
+export function SaleRow({
+  event,
+  detail,
+  system,
+  children,
+}: {
+  event: SaleEvent;
+  detail?: SaleDetail;
+  system?: MeasurementSystem;
+  children?: ReactNode;
+}) {
+  const result = saleResult(event.state, event.lastReason),
+    title = saleTitle(detail);
   return (
     <li className="sale-row">
       <div>
-        <strong>{saleSource(event).name}</strong>
-        <small>
-          {saleSource(event).from} · {when(event.occurredAt)}
-          {(event.revision ?? 1) > 1 ? ' · changed in Clover' : ''}
-        </small>
+        <strong>{title ?? saleSource(event).name}</strong>
+        <small>{saleLine(event, !!title)}</small>
       </div>
       <StatusBadge tone={result.tone}>{result.text}</StatusBadge>
       {children}
+      <SaleDetails detail={detail} system={system} />
     </li>
   );
 }
@@ -283,7 +303,10 @@ export default function SalesExceptions({
     }
   }
 
-  const events = data?.events ?? [];
+  // A replaced copy never took stock; its newer copy is the sale.
+  const events = (data?.events ?? []).filter((e) => e.state !== 'superseded'),
+    details = data?.details ?? {},
+    system = data?.measurementSystem;
   const stalled = (e: SaleEvent) =>
     (e.state === 'processing' && !!e.leaseExpiresAt && Date.parse(e.leaseExpiresAt) <= now) ||
     (e.state === 'failed' && e.lastReason === 'interrupted');
@@ -330,10 +353,8 @@ export default function SalesExceptions({
               {attention.map((item) => (
                 <li key={item.eventKey} className="sales-attention-item">
                   <div className="sales-attention-text">
-                    <strong>{saleSource(item).name}</strong>
-                    <small>
-                      {saleSource(item).from} · {when(item.occurredAt)}
-                    </small>
+                    <strong>{saleTitle(details[item.eventKey]) ?? saleSource(item).name}</strong>
+                    <small>{saleLine(item, !!saleTitle(details[item.eventKey]))}</small>
                     <span className="sales-why">
                       {item.state === 'held'
                         ? holdReasonText(item.lastReason)
@@ -348,6 +369,7 @@ export default function SalesExceptions({
                           ? 'Check whether it was taken off stock.'
                           : 'Nothing was taken. Try again.'}
                     </span>
+                    <SaleDetails detail={details[item.eventKey]} system={system} />
                   </div>
                   <div className="sales-actions">
                     {stalled(item) && (
@@ -734,7 +756,12 @@ export default function SalesExceptions({
           <>
             <ul className="sales-list">
               {recent.map((item) => (
-                <SaleRow event={item} key={item.eventKey}>
+                <SaleRow
+                  event={item}
+                  detail={details[item.eventKey]}
+                  system={system}
+                  key={item.eventKey}
+                >
                   {canManage && item.state === 'applied' && (
                     <Button
                       size="sm"
@@ -750,7 +777,7 @@ export default function SalesExceptions({
                 </SaleRow>
               ))}
             </ul>
-            {events.length > 10 && (
+            {settled.length > 10 && (
               <Button variant="ghost" size="sm" onClick={() => setShowAll((all) => !all)}>
                 {showAll ? (
                   <>
@@ -758,7 +785,7 @@ export default function SalesExceptions({
                   </>
                 ) : (
                   <>
-                    <ChevronDown size={14} aria-hidden="true" /> Show all {events.length}
+                    <ChevronDown size={14} aria-hidden="true" /> Show all {settled.length}
                   </>
                 )}
               </Button>
@@ -777,7 +804,12 @@ export default function SalesExceptions({
           </p>
           <ul className="sales-list">
             {dismissed.map((item) => (
-              <SaleRow event={item} key={item.eventKey}>
+              <SaleRow
+                event={item}
+                detail={details[item.eventKey]}
+                system={system}
+                key={item.eventKey}
+              >
                 <Button
                   size="sm"
                   variant="outline"

@@ -62,6 +62,13 @@ const historyQuery = z.object({
   since: stamp.optional(),
 });
 
+const measurementSystem = (db: D1Database, companyId: string) =>
+  db
+    .prepare('SELECT measurement_system FROM company_preferences WHERE company_id=?')
+    .bind(companyId)
+    .first<{ measurement_system: string }>()
+    .then((row) => row?.measurement_system ?? DEFAULT_MEASUREMENT_SYSTEM);
+
 async function handleGET(req: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: 'Please sign in.' }, { status: 401 });
@@ -97,16 +104,13 @@ async function handleGET(req: Request) {
       return Response.json({ error: 'Invalid history request.' }, { status: 400 });
     const [page, preference] = await Promise.all([
       salesHistoryPage(db, companyId!, query.data),
-      db
-        .prepare('SELECT measurement_system FROM company_preferences WHERE company_id=?')
-        .bind(companyId)
-        .first<{ measurement_system: string }>(),
+      measurementSystem(db, companyId!),
     ]);
     return Response.json(
       {
         enabled: true,
         ...page,
-        measurementSystem: preference?.measurement_system ?? DEFAULT_MEASUREMENT_SYSTEM,
+        measurementSystem: preference,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );
@@ -123,7 +127,7 @@ async function handleGET(req: Request) {
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
-  const [events, conflicts, corrections] = await Promise.all([
+  const [events, conflicts, corrections, preference] = await Promise.all([
     d1SalesService(db).listStatus(companyId!, actor, 50),
     db
       .prepare(
@@ -141,6 +145,7 @@ async function handleGET(req: Request) {
         resolved: number;
       }>(),
     new D1SalesCorrectionService(db).list(companyId!, 50),
+    measurementSystem(db, companyId!),
   ]);
   const details = await saleDetails(
     db,
@@ -157,6 +162,7 @@ async function handleGET(req: Request) {
       enabled: true,
       events,
       details,
+      measurementSystem: preference,
       conflicts: conflicts.results.map((row) => ({
         conflictId: row.conflict_id,
         eventKey: row.canonical_event_key,

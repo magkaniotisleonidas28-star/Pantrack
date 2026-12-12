@@ -148,6 +148,40 @@
   cursor: pointer;
   font-weight: 600;
 }
+.sales-today {
+  margin: 0 0 8px;
+}
+.sale-details {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+.sale-details summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.sale-details ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sale-details li,
+.sale-details-option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.sale-details-option {
+  flex-basis: 100%;
+  padding-left: 16px;
+}
+.sale-details small {
+  color: var(--muted-foreground);
+}
+.sale-details p {
+  margin: 6px 0 0;
+}
 @media (max-width: 640px) {
   .sale-row {
     grid-template-columns: minmax(0, 1fr);
