@@ -20,6 +20,13 @@ import {
 
 /** How many recent paid orders the first pilot check reads (decision 0014). */
 export const PILOT_ORDER_CHECK_LIMIT = 5;
+/**
+ * How many of the newest payments are looked through for the orders they paid.
+ * On Clover's live system (pilot, 2026-12-11) the order list can't be filtered
+ * by payment state, and it shows every order as OPEN even when the order's own
+ * details say PAID. Successful payments name their orders reliably.
+ */
+export const PILOT_PAYMENT_SCAN_LIMIT = 20;
 
 const NOT_AVAILABLE = 'Connecting with a café’s Clover token isn’t available for this company.';
 
@@ -244,15 +251,22 @@ export async function checkRecentPilotOrders(companyId: string) {
     companyId,
     async (c, token) => {
       const base = api + '/v3/merchants/' + encodeURIComponent(c.merchant_id) + '/orders';
-      const list = new URL(base);
-      list.searchParams.set('filter', 'paymentState=PAID');
+      // The orders behind the newest successful payments, newest first. Each
+      // order's own details then say whether it is paid (see the limit above).
+      const list = new URL(
+        api + '/v3/merchants/' + encodeURIComponent(c.merchant_id) + '/payments',
+      );
       list.searchParams.set('orderBy', 'createdTime DESC');
-      list.searchParams.set('limit', String(PILOT_ORDER_CHECK_LIMIT));
-      const ids = page
-        .parse(await read(list.href, token))
-        .elements.map((entry) => nested(entry, 'id'))
-        .filter((id): id is string => typeof id === 'string' && ORDER_ID.test(id))
-        .slice(0, PILOT_ORDER_CHECK_LIMIT);
+      list.searchParams.set('limit', String(PILOT_PAYMENT_SCAN_LIMIT));
+      const ids = [
+        ...new Set(
+          page
+            .parse(await read(list.href, token))
+            .elements.filter((entry) => nested(entry, 'result') === 'SUCCESS')
+            .map((entry) => nested(nested(entry, 'order'), 'id'))
+            .filter((id): id is string => typeof id === 'string' && ORDER_ID.test(id)),
+        ),
+      ].slice(0, PILOT_ORDER_CHECK_LIMIT);
       const orders = [];
       for (const id of ids) {
         const detail = await read(

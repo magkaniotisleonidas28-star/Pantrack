@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-11 for the pilot's waste reader setting and Clover secrets
+Updated: 2026-12-11 for the pilot café's Clover order check
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,20 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Clover P6a on the pilot: connected; order check fixed — 2026-12-11
+
+The owner entered the four pilot secrets, and the pilot café's own Clover token
+**connected** on `pilot.pantrack.app`: it reads the right Clover account and can
+read orders, items and payments
+([pilot record](CLOVER_P6A_PILOT_TOKEN_SESSION_20261211.md)). **Check recent
+paid orders** failed: Clover's live system refuses a `paymentState` filter,
+and its order list shows every order as `OPEN` (only an order's own details say
+`PAID`). The check now starts from the newest successful payments and reads
+their orders' details, and the test's pretend Clover behaves like the live
+system. Sales sync already reads each order's details. No migration. Pilot evidence for connecting; the fix is local until it is
+released with the owner's go-ahead. Next: release, then compare 5 orders with
+the Clover dashboard. Sales import stays off.
 
 ## Pilot config: waste reader setting and Clover secrets — 2026-12-11
 
