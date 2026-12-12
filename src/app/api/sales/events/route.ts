@@ -4,6 +4,8 @@ import { companyAccess } from '@/lib/company-access';
 import { database } from '@/db/raw';
 import { d1SalesService, localUserActor } from '@/lib/d1-sales-runtime';
 import { D1SalesCorrectionService } from '@/lib/d1-sales-corrections';
+import { saleDetails, salesHistoryPage } from '@/lib/d1-sales-history';
+import { DEFAULT_MEASUREMENT_SYSTEM } from '@/lib/unit-preferences';
 import { exactInventoryPreviewEnabled } from '@/lib/exact-inventory-gate';
 import { SalesIngestionError } from '@/lib/sales-ingestion';
 import { z } from 'zod';
@@ -53,6 +55,13 @@ const mutation = z.discriminatedUnion('action', [
     .strict(),
 ]);
 
+const stamp = z.string().min(20).max(35);
+const historyQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  before: z.string().min(22).max(260).optional(),
+  since: stamp.optional(),
+});
+
 async function handleGET(req: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: 'Please sign in.' }, { status: 401 });
@@ -73,6 +82,32 @@ async function handleGET(req: Request) {
       history = await service.readHistory(companyId!, eventKey, actor, 50);
     return Response.json(
       { enabled: true, event, history },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+  if (url.searchParams.get('view') === 'history') {
+    if (member.role === 'employee')
+      return Response.json({ error: 'Owner or manager permission is required.' }, { status: 403 });
+    const query = historyQuery.safeParse({
+      limit: url.searchParams.get('limit') ?? undefined,
+      before: url.searchParams.get('before') ?? undefined,
+      since: url.searchParams.get('since') ?? undefined,
+    });
+    if (!query.success)
+      return Response.json({ error: 'Invalid history request.' }, { status: 400 });
+    const [page, preference] = await Promise.all([
+      salesHistoryPage(db, companyId!, query.data),
+      db
+        .prepare('SELECT measurement_system FROM company_preferences WHERE company_id=?')
+        .bind(companyId)
+        .first<{ measurement_system: string }>(),
+    ]);
+    return Response.json(
+      {
+        enabled: true,
+        ...page,
+        measurementSystem: preference?.measurement_system ?? DEFAULT_MEASUREMENT_SYSTEM,
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }
@@ -107,6 +142,11 @@ async function handleGET(req: Request) {
       }>(),
     new D1SalesCorrectionService(db).list(companyId!, 50),
   ]);
+  const details = await saleDetails(
+    db,
+    companyId!,
+    events.map((event) => event.eventKey),
+  );
   const safeCorrections = corrections.map((correction) => ({
     ...correction,
     requestedBy: undefined,
@@ -116,6 +156,7 @@ async function handleGET(req: Request) {
     {
       enabled: true,
       events,
+      details,
       conflicts: conflicts.results.map((row) => ({
         conflictId: row.conflict_id,
         eventKey: row.canonical_event_key,
