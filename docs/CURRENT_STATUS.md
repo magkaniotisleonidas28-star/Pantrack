@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-11 for stock loading within D1's query limit and What to buy moving into New order
+Updated: 2026-12-12 for Clover "slow down" replies
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,15 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Clover "slow down" replies — 2026-12-12
+
+On the pilot, **Check recent paid orders** kept showing "Clover is busy" (Clover's
+`429`). Clover allows each token 16 requests a second and 5 at once, and an
+early retry lengthens its wait. Pantrack now waits out a short wait once,
+spaces its requests 70 ms apart, and otherwise says how many seconds Clover
+asked for. No migration. Local evidence only; mocked Clover
+([evidence](CLOVER_RATE_LIMIT_LOCAL_EVIDENCE_20261212.md)).
 
 ## Stock loading and option saves within D1's query limit — 2026-12-11
 
