@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import SearchSelect from './search-select';
 import type { CloverOptionLinkView } from '@/lib/d1-clover-option-links';
 
 type Item = { id: string; name: string };
@@ -23,6 +24,8 @@ export default function CloverOptionLinks({
   const [setId, setSetId] = useState(''),
     [picked, setPicked] = useState<Record<string, string>>({});
   const set = optionSets.find((s) => s.id === setId);
+  const setOptions = optionSets.map((s) => ({ id: s.id, label: s.name }));
+  const modifierOptions = modifiers.map((m) => ({ id: m.id, label: m.name, detail: m.id }));
   return (
     <section style={{ marginTop: 20 }}>
       <h3>Link option-set choices</h3>
@@ -37,20 +40,16 @@ export default function CloverOptionLinks({
         <>
           <label>
             Option set
-            <select
+            <SearchSelect
+              options={setOptions}
               value={setId}
-              onChange={(e) => {
-                setSetId(e.target.value);
+              onChange={(id) => {
+                setSetId(id);
                 setPicked({});
               }}
-            >
-              <option value="">Choose option set</option>
-              {optionSets.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              placeholder="Search option sets"
+              empty="No option set matches."
+            />
           </label>
           {set && !modifiers.length && <p>Load Clover modifiers to choose their options.</p>}
           {set && (
@@ -87,17 +86,13 @@ export default function CloverOptionLinks({
                       <span>
                         <label>
                           <span className="sr-only">Clover option for {choice.name}</span>
-                          <select
+                          <SearchSelect
+                            options={modifierOptions}
                             value={picked[choice.id] ?? ''}
-                            onChange={(e) => setPicked({ ...picked, [choice.id]: e.target.value })}
-                          >
-                            <option value="">Choose Clover option</option>
-                            {modifiers.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(id) => setPicked({ ...picked, [choice.id]: id })}
+                            placeholder="Search Clover options"
+                            empty="No loaded Clover option matches. Load more modifiers if it isn’t here yet."
+                          />
                         </label>
                         <Button
                           type="button"
