@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-11 for What to buy moving into New order.
+Updated: 2026-12-12 for hiding archived items.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**Archived items are hidden (2026-12-12).** As you asked, archived items no
+longer fill the Items list. A **Show archived** button at the bottom brings
+them back when you want to look something up. They can't be deleted, because
+past sales and costs still point at them. You approved it in the preview
+([record](HIDE_ARCHIVED_ITEMS_LOCAL_EVIDENCE_20261212.md)).
 
 **What to buy is part of New order (2026-12-11).** The last of your four
 fixes. New order starts with a Suggested list: products that are out or
