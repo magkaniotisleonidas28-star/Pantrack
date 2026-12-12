@@ -43,6 +43,9 @@
         "PANTRACK_CAFE_ACCOUNTS": "enabled",
         // Clover's live system, for the café's own token (decision 0014).
         "CLOVER_ENVIRONMENT": "production",
+        // Photo waste reads with the owner's OpenAI key (the OPENAI_WASTE_API_KEY
+        // secret), as set on the pilot on 2026-12-11. Without the key it is off.
+        "PANTRACK_WASTE_READER": "openai",
       },
       // No automatic Clover check on the pilot until sales import is turned on.
       "triggers": { "crons": [] },
