@@ -9,7 +9,7 @@ migration.** The owner chose "items and the amounts taken" and approved the
 screens in a live local preview on 2026-12-12. Local evidence only, with a
 mocked Clover: nothing was deployed and the pilot was not touched. The owner
 asked to release this together with
-Mark all others Not tracked (pull request #151).
+[Mark all others Not tracked](CLOVER_MARK_ALL_NOT_TRACKED_LOCAL_EVIDENCE_20261212.md) (pull request #151).
 
 ## Why
 

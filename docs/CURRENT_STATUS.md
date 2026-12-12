@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-12 for a clearer Sales history
+Updated: 2026-12-12 for a clearer Sales history and marking all other Clover items Not tracked
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -20,6 +20,16 @@ history loads older sales. Owners and managers; Staff unchanged. No migration.
 The owner approved it in a local preview and asked to release it with Mark all
 others Not tracked. Local evidence only; mocked Clover
 ([evidence](SALES_HISTORY_DETAILS_LOCAL_EVIDENCE_20261212.md)).
+
+## Mark all other Clover items Not tracked — 2026-12-12
+
+On the pilot's first morning, 37 of 39 Clover orders paused only for menu items
+the café isn't testing. One button, **Mark all others Not tracked**, now marks
+every Clover item that isn't linked to a recipe (items only, never options),
+each logged and undoable. Owners and managers. No migration. The owner approved
+it in a local preview and asked to release it with the Sales history change.
+Local evidence only; mocked Clover
+([evidence](CLOVER_MARK_ALL_NOT_TRACKED_LOCAL_EVIDENCE_20261212.md)).
 
 ## Items list hides archived items — 2026-12-12
 

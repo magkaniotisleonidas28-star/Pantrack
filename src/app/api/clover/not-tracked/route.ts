@@ -3,6 +3,8 @@ import { getChatGPTUser } from '@/lib/chatgpt-auth';
 import { database } from '@/db/raw';
 import { cloverConnection } from '@/lib/clover';
 import { D1CloverNotTracked, unlinkedClover } from '@/lib/d1-clover-not-tracked';
+import { readCloverMenuItems } from '@/lib/clover-menu-items';
+import { userFacingMessage } from '@/lib/user-facing-error';
 import { z } from 'zod';
 
 /**
@@ -32,15 +34,24 @@ const cloverId = z
   .min(1)
   .max(200)
   .regex(/^[A-Za-z0-9_:.-]+$/);
-const body = z
-  .object({
-    companyId: z.string().min(1),
-    action: z.enum(['mark', 'unmark']),
-    kind: z.enum(['item', 'option']),
-    externalId: cloverId,
-    name: z.string().trim().min(1).max(200).optional(),
-  })
-  .strict();
+const body = z.union([
+  z
+    .object({
+      companyId: z.string().min(1),
+      action: z.enum(['mark', 'unmark']),
+      kind: z.enum(['item', 'option']),
+      externalId: cloverId,
+      name: z.string().trim().min(1).max(200).optional(),
+    })
+    .strict(),
+  // "Mark all others Not tracked": the server reads the Clover menu itself.
+  z
+    .object({
+      companyId: z.string().min(1),
+      action: z.enum(['countUnlinkedItems', 'markUnlinkedItems']),
+    })
+    .strict(),
+]);
 
 async function handlePOST(req: Request) {
   const user = await getChatGPTUser();
@@ -60,6 +71,8 @@ async function handlePOST(req: Request) {
       environment: row.environment,
       merchantId: row.merchant_id,
     };
+    // Only the bulk actions come without a single item or option.
+    if (!('kind' in input)) return await allUnlinkedItems(db, scope, input.action, user.email);
     if (input.action === 'mark' && input.kind === 'item') {
       const linked = await db
         .prepare(
@@ -91,6 +104,55 @@ async function handlePOST(req: Request) {
   } catch {
     return Response.json({ error: 'Could not save. Try again.' }, { status: 503 });
   }
+}
+
+/**
+ * Counts, or marks Not tracked, every item on the Clover menu that isn't linked
+ * to a recipe. Items only: options are never marked in bulk.
+ */
+async function allUnlinkedItems(
+  db: D1Database,
+  scope: { companyId: string; environment: string; merchantId: string },
+  action: 'countUnlinkedItems' | 'markUnlinkedItems',
+  actor: string,
+) {
+  let menu: { id: string; name: string }[];
+  try {
+    menu = await readCloverMenuItems(scope.companyId);
+  } catch (error) {
+    return Response.json(
+      { error: userFacingMessage(error, 'Couldn’t read your Clover menu. Nothing was marked.') },
+      { status: 400 },
+    );
+  }
+  if (action === 'markUnlinkedItems') {
+    const marked = await new D1CloverNotTracked(db).markItems(
+      scope,
+      menu.map((item) => ({ externalId: item.id, name: item.name })),
+      actor,
+    );
+    return Response.json({ ok: true, marked });
+  }
+  const ids = async (query: string) =>
+    new Set(
+      (
+        await db
+          .prepare(query)
+          .bind(scope.companyId, scope.environment, scope.merchantId)
+          .all<{ id: string }>()
+      ).results.map((row) => row.id),
+    );
+  const [linkedIds, markedIds] = await Promise.all([
+    ids(
+      'SELECT item_id AS id FROM clover_item_mappings WHERE company_id=? AND environment=? AND merchant_id=?',
+    ),
+    ids(
+      "SELECT external_id AS id FROM clover_not_tracked WHERE company_id=? AND environment=? AND merchant_id=? AND kind='item'",
+    ),
+  ]);
+  const linked = menu.filter((item) => linkedIds.has(item.id)).length,
+    alreadyMarked = menu.filter((item) => !linkedIds.has(item.id) && markedIds.has(item.id)).length;
+  return Response.json({ toMark: menu.length - linked - alreadyMarked, linked, alreadyMarked });
 }
 
 export const GET = withCompanyRoute('clover-not-tracked', handleGET);

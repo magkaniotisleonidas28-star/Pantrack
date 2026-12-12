@@ -218,6 +218,85 @@ async function notTrackedAction(
 }
 
 /**
+ * "Mark all others Not tracked": every Clover menu item not linked to a recipe.
+ * Items only; options stay as they are. Counts first, asks, then marks. Each
+ * mark can still be undone on its own.
+ */
+export function MarkAllNotTracked({
+  companyId,
+  onDone,
+}: {
+  companyId: string;
+  onDone: () => Promise<void> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function post(action: 'countUnlinkedItems' | 'markUnlinkedItems') {
+    const response = await fetch('/api/clover/not-tracked', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ companyId, action }),
+    });
+    const data = (await response.json()) as {
+      error?: string;
+      toMark?: number;
+      linked?: number;
+      marked?: number;
+    };
+    if (!response.ok) throw new Error(data.error || 'Could not save.');
+    return data;
+  }
+  async function run() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const counted = await post('countUnlinkedItems');
+      const toMark = counted.toMark ?? 0,
+        linked = counted.linked ?? 0;
+      if (!toMark) {
+        setNotice('Every other item is already Not tracked.');
+        return;
+      }
+      if (
+        !window.confirm(
+          `Mark ${plural(toMark, 'Clover item')} Not tracked? Your ${linked} linked ${linked === 1 ? 'item keeps' : 'items keep'} coming off stock.`,
+        )
+      )
+        return;
+      const done = await post('markUnlinkedItems');
+      setNotice(`Marked ${plural(done.marked ?? 0, 'item')} Not tracked.`);
+      await onDone();
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="clover-mark-all">
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
+        <EyeOff size={14} aria-hidden="true" />{' '}
+        {busy ? 'Reading your Clover menu…' : 'Mark all others Not tracked'}
+      </Button>
+      <small>Items not linked to a recipe. Options stay as they are.</small>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * The unlinked Clover items banner. Each item or option can be linked to a
  * recipe (owners) or marked Not tracked (owners and managers), and marks can
  * be undone. A note says when paused sales are ready to try again.
@@ -361,6 +440,7 @@ export function CloverUnlinkedBanner({
       )}
       {open && entries.length > 0 && summary && (
         <div className="clover-link-list">
+          <MarkAllNotTracked companyId={companyId} onDone={onChanged} />
           {namesState === 'loading' && <small role="status">Getting names from Clover…</small>}
           {namesState === 'failed' && (
             <small role="status">

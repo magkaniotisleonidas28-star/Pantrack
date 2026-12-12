@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-12 for a clearer Sales history.
+Updated: 2026-12-12 for a clearer Sales history and marking all other Clover items Not tracked.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -21,6 +21,12 @@ and **Details** shows what it took off stock. The top of Sales history counts
 today's sales, and copies Clover replaced no longer look like duplicates. You
 approved it in the preview and asked to release it with the Mark all button
 ([record](SALES_HISTORY_DETAILS_LOCAL_EVIDENCE_20261212.md)).
+
+**One button for the rest of the Clover menu (2026-12-12).** For your small
+test, **Mark all others Not tracked** marks every Clover item you haven't linked,
+so sales with them stop pausing. Options, like oat milk, are left for you to
+decide. You approved it in the preview and asked to release it with the clearer
+Sales history ([record](CLOVER_MARK_ALL_NOT_TRACKED_LOCAL_EVIDENCE_20261212.md)).
 
 **Archived items are hidden (2026-12-12).** As you asked, archived items no
 longer fill the Items list. A **Show archived** button at the bottom brings
