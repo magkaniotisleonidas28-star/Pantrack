@@ -90,14 +90,9 @@
   flex: 0 1 240px;
   min-width: 0;
 }
-.clover-link-choice select {
-  width: 100%;
+.clover-link-choice [data-slot='input-group'] {
   height: 34px;
-  padding: 0 8px;
-  border: 1px solid var(--input);
   border-radius: 8px;
-  background: var(--background);
-  font: inherit;
   font-size: 13px;
 }
 .clover-messages .error,

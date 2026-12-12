@@ -5,6 +5,7 @@ import { useClock } from '@/hooks/use-clock';
 import { useRequestScope } from '@/hooks/use-request-scope';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import SearchSelect from './search-select';
 import {
   cloverPill,
   plural,
@@ -405,20 +406,22 @@ export function CloverUnlinkedBanner({
                           {entry.kind === 'item' ? 'Recipe for ' : 'Recipe option for '}
                           {title}
                         </span>
-                        <select
+                        <SearchSelect
+                          options={choices.map((option) => ({ id: option.id, label: option.name }))}
                           value={choice[key] ?? ''}
                           disabled={busy}
-                          onChange={(event) => setChoice({ ...choice, [key]: event.target.value })}
-                        >
-                          <option value="">
-                            {entry.kind === 'item' ? 'Choose a recipe' : 'Choose a recipe option'}
-                          </option>
-                          {choices.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(id) => setChoice({ ...choice, [key]: id })}
+                          placeholder={
+                            entry.kind === 'item'
+                              ? 'Search for a recipe'
+                              : 'Search for a recipe option'
+                          }
+                          empty={
+                            entry.kind === 'item'
+                              ? 'No active recipe matches.'
+                              : 'No option on this recipe matches.'
+                          }
+                        />
                       </label>
                     ) : (
                       <small className="clover-link-choice">
