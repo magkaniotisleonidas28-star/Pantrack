@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-12 for Clover pilot sales import
+Updated: 2026-12-12 for Clover pilot sales import and Clover "slow down" replies
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -19,6 +19,15 @@ for the pilot café's own token; nothing is read until the owner chooses **Start
 importing sales from now**; the pilot checks Clover every 10 minutes. No
 migration. Local mocked-provider evidence only; not yet on the pilot
 ([evidence](CLOVER_PILOT_IMPORT_LOCAL_EVIDENCE_20261212.md)).
+
+## Clover "slow down" replies — 2026-12-12
+
+On the pilot, **Check recent paid orders** kept showing "Clover is busy" (Clover's
+`429`). Clover allows each token 16 requests a second and 5 at once, and an
+early retry lengthens its wait. Pantrack now waits out a short wait once,
+spaces its requests 70 ms apart, and otherwise says how many seconds Clover
+asked for. No migration. Local evidence only; mocked Clover
+([evidence](CLOVER_RATE_LIMIT_LOCAL_EVIDENCE_20261212.md)).
 
 ## Stock loading and option saves within D1's query limit — 2026-12-11
 
