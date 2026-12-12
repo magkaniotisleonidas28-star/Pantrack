@@ -38,30 +38,82 @@ const tokens = z.object({
 });
 
 export class CloverHttpError extends UserFacingError {
-  constructor(public readonly status: number) {
+  constructor(
+    public readonly status: number,
+    /** Seconds Clover asked us to wait (its `retry-after`), when it said. */
+    public readonly retryAfter: number | null = null,
+  ) {
     super(
       status === 401
         ? 'Clover authorization expired. Reconnect your account.'
         : status === 403
           ? 'Clover permissions are missing. Check the app permissions and reconnect.'
           : status === 429
-            ? 'Clover is busy. Wait a moment and try again.'
+            ? retryAfter
+              ? `Clover asked Pantrack to wait ${retryAfter} seconds. Try again after that.`
+              : 'Clover is busy. Wait a moment and try again.'
             : 'Clover could not complete this request. Try again.',
     );
   }
 }
+
+/**
+ * Clover's limits per token: 16 new requests a second and 5 at once
+ * (docs.clover.com, API usage and rate limits). Pantrack runs one Clover job per
+ * café at a time (withClover) and spaces its requests under 16 a second.
+ */
+export const CLOVER_REQUEST_GAP_MS = 70;
+/** A "slow down" reply is waited out and retried once if Clover asks for at most this. */
+export const CLOVER_RETRY_WAIT_LIMIT_SECONDS = 10;
+const CLOVER_DEFAULT_WAIT_SECONDS = 1;
+let nextCloverRequestAt = 0;
+
+/** Waits until this Worker's next Clover request may start. */
+async function cloverTurn(sleep: (ms: number) => Promise<void>) {
+  const now = Date.now(),
+    start = Math.max(now, nextCloverRequestAt);
+  nextCloverRequestAt = start + CLOVER_REQUEST_GAP_MS;
+  if (start > now) await sleep(start - now);
+}
+
+/** Clover's `retry-after` in whole seconds, or null when missing or not a number. */
+export function cloverRetryAfter(value: string | null) {
+  if (value === null || !/^\d{1,6}$/.test(value.trim())) return null;
+  return Number(value.trim());
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 // Workers rejects redirect:'error'; manual prevents token-bearing requests from following redirects.
-export async function cloverJson(url: string, init: RequestInit = {}) {
-  const r = await fetch(url, {
-    ...init,
-    redirect: 'manual',
-    headers: { 'User-Agent': 'Pantrack/1.0', ...init.headers },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!r.ok) throw new CloverHttpError(r.status);
-  const text = await r.text();
-  if (text.length > 2000000) throw new UserFacingError('Clover response is too large.');
-  return JSON.parse(text) as unknown;
+export async function cloverJson(
+  url: string,
+  init: RequestInit = {},
+  { sleep = wait }: { sleep?: (ms: number) => Promise<void> } = {},
+) {
+  for (let attempt = 0; ; attempt++) {
+    await cloverTurn(sleep);
+    const r = await fetch(url, {
+      ...init,
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Pantrack/1.0', ...init.headers },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (r.status === 429) {
+      const asked = cloverRetryAfter(r.headers.get('retry-after'));
+      // Retrying before Clover's wait is over makes the wait longer, so wait it
+      // out once, then report how long it asks for.
+      if (attempt === 0 && (asked ?? 0) <= CLOVER_RETRY_WAIT_LIMIT_SECONDS) {
+        await r.body?.cancel();
+        await sleep((asked || CLOVER_DEFAULT_WAIT_SECONDS) * 1000);
+        continue;
+      }
+      throw new CloverHttpError(429, asked);
+    }
+    if (!r.ok) throw new CloverHttpError(r.status);
+    const text = await r.text();
+    if (text.length > 2000000) throw new UserFacingError('Clover response is too large.');
+    return JSON.parse(text) as unknown;
+  }
 }
 
 export async function tokenExchange(body: object) {
