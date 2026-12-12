@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-12 for Clover pilot sales import and Clover "slow down" replies
+Updated: 2026-12-12 for hiding archived items, Clover pilot sales import and Clover "slow down" replies
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,15 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Items list hides archived items — 2026-12-12
+
+The owner asked to hide archived recipes. Deleting them would break past
+sales and costs, which point at the recipe versions. **Recipes → Items** now
+leaves archived items out by default, with a **Show archived (N)** button to
+see them again. Screen only; no migration. The owner approved it in a local
+preview. Local evidence only
+([evidence](HIDE_ARCHIVED_ITEMS_LOCAL_EVIDENCE_20261212.md)).
 
 ## Clover pilot sales import (P7) — 2026-12-12
 
