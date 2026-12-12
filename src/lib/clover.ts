@@ -72,12 +72,14 @@ let nextCloverRequestAt = 0;
 async function cloverTurn(sleep: (ms: number) => Promise<void>) {
   const start = Math.max(Date.now(), nextCloverRequestAt);
   nextCloverRequestAt = start + CLOVER_REQUEST_GAP_MS;
-  // Timers can wake a little early (Windows by ~15 ms): check the clock again.
+  // Timers can wake a little early or late (Windows by ~15 ms): check the clock
+  // again, and count the next gap from when this request really starts.
   for (let tries = 0; tries < 5; tries++) {
     const left = start - Date.now();
-    if (left <= 0) return;
+    if (left <= 0) break;
     await sleep(left);
   }
+  nextCloverRequestAt = Math.max(nextCloverRequestAt, Date.now() + CLOVER_REQUEST_GAP_MS);
 }
 
 /** Clover's `retry-after` in whole seconds, or null when missing or not a number. */

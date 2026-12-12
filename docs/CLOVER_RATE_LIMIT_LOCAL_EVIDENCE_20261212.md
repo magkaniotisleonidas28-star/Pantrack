@@ -60,8 +60,10 @@ requests, and its message gave no wait time.
 ## Follow-up: early-waking timers (fixed with PR #149)
 
 After #148 merged, GitHub's Windows check failed: `requests spaced: 60, 83, 57,
-69, 80 ms`. Windows timers can wake about 15 ms early, and `cloverTurn` trusted
-one pause. It now checks the clock again after each pause and tops up any
-shortfall (at most 5 pauses). `tests/clover-rate-limit.mjs` adds a timer that
-wakes 25 ms early every other time: the old code gave gaps of 45 ms and failed;
+69, 80 ms`. Windows timers can wake about 15 ms early or late, and
+`cloverTurn` trusted one pause and a fixed schedule. It now checks the clock
+again after each pause (at most 5 pauses) and counts the next gap from when the
+request really starts. `tests/clover-rate-limit.mjs` adds a timer that wakes
+10 ms late, 25 ms early and on time in turn: the #148 code gave gaps of about
+45 ms, a clock-recheck-only fix gave about 61 ms (as on Windows: 63 ms), and
 the fix passed 5 runs in a row on this Mac.
