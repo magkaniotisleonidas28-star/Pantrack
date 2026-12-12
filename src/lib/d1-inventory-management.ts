@@ -151,6 +151,31 @@ export class InventoryManagementError extends Error {
   }
 }
 
+type AmountRow = {
+  product_id: string;
+  entered_amount: string;
+  entered_unit_id: string;
+  dimension: UnitDimension;
+  quantity_minor: string;
+};
+
+/** Joins IDs into one map key; IDs never contain the NUL separator. */
+function versionKey(...ids: string[]) {
+  return ids.join('\u0000');
+}
+
+/** Groups rows by key, keeping each group in query order. */
+function groupRows<T>(rows: T[], key: (row: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const group = groups.get(k);
+    if (group) group.push(row);
+    else groups.set(k, [row]);
+  }
+  return groups;
+}
+
 function validId(value: string) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= 200;
 }
@@ -2706,20 +2731,23 @@ export class D1InventoryManagementService implements InventoryManagementService 
       )
       .bind(companyId)
       .all<{ recipe_id: string; version_id: string; groups_json: string }>();
+    // One read per table, grouped here: a query per version would pass D1's
+    // per-request query limit once a menu has a few dozen items and edits.
+    const ingredientRows = await this.db
+      .prepare(
+        'SELECT recipe_id,version_id,product_id,entered_amount,entered_unit_id,dimension,quantity_minor FROM recipe_version_ingredients WHERE company_id=? ORDER BY recipe_id,version_id,position',
+      )
+      .bind(companyId)
+      .all<AmountRow & { recipe_id: string; version_id: string }>();
+    const ingredientsByVersion = groupRows(ingredientRows.results, (i) =>
+      versionKey(i.recipe_id, i.version_id),
+    );
+    const choicesByVersion = new Map(
+      choiceRows.results.map((c) => [versionKey(c.recipe_id, c.version_id), c.groups_json]),
+    );
     const recipeViews: RecipeVersionView[] = [];
     for (const row of recipes.results) {
-      const ingredients = await this.db
-        .prepare(
-          'SELECT product_id,entered_amount,entered_unit_id,dimension,quantity_minor FROM recipe_version_ingredients WHERE company_id=? AND recipe_id=? AND version_id=? ORDER BY position',
-        )
-        .bind(companyId, row.recipe_id, row.id)
-        .all<{
-          product_id: string;
-          entered_amount: string;
-          entered_unit_id: string;
-          dimension: UnitDimension;
-          quantity_minor: string;
-        }>();
+      const ingredients = ingredientsByVersion.get(versionKey(row.recipe_id, row.id)) ?? [];
       recipeViews.push({
         recipeId: row.recipe_id,
         versionId: row.id,
@@ -2728,11 +2756,8 @@ export class D1InventoryManagementService implements InventoryManagementService 
         name: row.name,
         activeFrom: row.active_from,
         activeTo: row.active_to,
-        choices: JSON.parse(
-          choiceRows.results.find((c) => c.recipe_id === row.recipe_id && c.version_id === row.id)
-            ?.groups_json ?? '[]',
-        ),
-        ingredients: ingredients.results.map((i) => ({
+        choices: JSON.parse(choicesByVersion.get(versionKey(row.recipe_id, row.id)) ?? '[]'),
+        ingredients: ingredients.map((i) => ({
           productId: i.product_id,
           amount: i.entered_amount,
           unitId: i.entered_unit_id,
@@ -2758,26 +2783,23 @@ export class D1InventoryManagementService implements InventoryManagementService 
         group_id: string;
         percent: number;
       }>();
+    const deltaRows = await this.db
+      .prepare(
+        'SELECT recipe_id,modifier_id,version_id,product_id,entered_amount,entered_unit_id,dimension,quantity_minor FROM recipe_modifier_deltas WHERE company_id=? ORDER BY recipe_id,modifier_id,version_id,position',
+      )
+      .bind(companyId)
+      .all<AmountRow & { recipe_id: string; modifier_id: string; version_id: string }>();
+    const deltasByVersion = groupRows(deltaRows.results, (d) =>
+      versionKey(d.recipe_id, d.modifier_id, d.version_id),
+    );
+    const extrasByVersion = new Map(
+      extras.results.map((e) => [versionKey(e.recipe_id, e.modifier_id, e.version_id), e]),
+    );
     const modifierViews: ModifierVersionView[] = [];
     for (const row of modifiers.results) {
-      const extra = extras.results.find(
-        (e) =>
-          e.recipe_id === row.recipe_id &&
-          e.modifier_id === row.modifier_id &&
-          e.version_id === row.id,
-      );
-      const deltas = await this.db
-        .prepare(
-          'SELECT product_id,entered_amount,entered_unit_id,dimension,quantity_minor FROM recipe_modifier_deltas WHERE company_id=? AND recipe_id=? AND modifier_id=? AND version_id=? ORDER BY position',
-        )
-        .bind(companyId, row.recipe_id, row.modifier_id, row.id)
-        .all<{
-          product_id: string;
-          entered_amount: string;
-          entered_unit_id: string;
-          dimension: UnitDimension;
-          quantity_minor: string;
-        }>();
+      const key = versionKey(row.recipe_id, row.modifier_id, row.id);
+      const extra = extrasByVersion.get(key);
+      const deltas = deltasByVersion.get(key) ?? [];
       modifierViews.push({
         recipeId: row.recipe_id,
         modifierId: row.modifier_id,
@@ -2787,7 +2809,7 @@ export class D1InventoryManagementService implements InventoryManagementService 
         name: row.name,
         activeFrom: row.active_from,
         activeTo: row.active_to,
-        deltas: deltas.results.map((i) => ({
+        deltas: deltas.map((i) => ({
           productId: i.product_id,
           amount: i.entered_amount,
           unitId: i.entered_unit_id,

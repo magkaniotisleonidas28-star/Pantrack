@@ -116,6 +116,23 @@ async function applyItem(companyId: string, recipeId: string) {
   return result.status === 'failed' ? (result.message ?? 'Could not update this item.') : null;
 }
 
+/** Updates the items a save left pending, one request each, and returns every outcome. */
+async function finishPending(companyId: string, applied: OptionApplyResult[]) {
+  const done: OptionApplyResult[] = [];
+  for (const a of applied) {
+    if (a.status !== 'pending') done.push(a);
+    else {
+      const message = await applyItem(companyId, a.recipeId);
+      done.push(
+        message
+          ? { recipeId: a.recipeId, status: 'failed', message }
+          : { recipeId: a.recipeId, status: 'applied' },
+      );
+    }
+  }
+  return done;
+}
+
 /** Shared option sets: list, create and edit. Saving republishes every attached item. */
 export default function OptionSetsManager({
   companyId,
@@ -212,7 +229,10 @@ export default function OptionSetsManager({
     try {
       const outcome = await sendSaveRequest('/api/inventory', body, fetch, !!pending);
       if (outcome.kind === 'saved') {
-        const applied = (outcome.result as { applied?: OptionApplyResult[] }).applied ?? [];
+        const applied = await finishPending(
+          companyId,
+          (outcome.result as { applied?: OptionApplyResult[] }).applied ?? [],
+        );
         const failed = applied.filter((a) => a.status === 'failed');
         const changed = applied.filter((a) => a.status === 'applied').length;
         setPending(null);
@@ -270,7 +290,10 @@ export default function OptionSetsManager({
       });
       if (outcome.kind !== 'saved') setError(outcome.message);
       else {
-        const applied = (outcome.result as { applied?: OptionApplyResult[] }).applied ?? [];
+        const applied = await finishPending(
+          companyId,
+          (outcome.result as { applied?: OptionApplyResult[] }).applied ?? [],
+        );
         const failed = applied.filter((a) => a.status === 'failed');
         if (failed.length)
           setError(
