@@ -6,7 +6,9 @@ import { useRequestScope } from '@/hooks/use-request-scope';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { InventoryManagementView } from '@/lib/inventory-management-contract';
+import type { MeasurementSystem } from '@/lib/unit-preferences';
 import SalesExceptions, { SaleRow, type SaleEvent } from './sales-exceptions';
+import type { SaleDetail } from './sale-details';
 import {
   CloverStatusPill,
   CloverUnlinkedBanner,
@@ -18,6 +20,13 @@ import { salesSections, type SalesSection } from './workspace-navigation';
 type Recipe = { id: string; name: string };
 type SalesImport = { reference: string; created: string };
 type SalesEvent = SaleEvent;
+type HistoryPage = {
+  sales: Array<SalesEvent & { detail?: SaleDetail }>;
+  nextBefore: string | null;
+  today: { sales: number; taken: number; notTracked: number; paused: number } | null;
+  measurementSystem?: MeasurementSystem;
+};
+const saleCount = (n: number) => `${n} ${n === 1 ? 'sale' : 'sales'}`;
 
 const upcoming = [
   {
@@ -72,6 +81,8 @@ export default function SalesPanel({
     [imports, setImports] = useState<SalesImport[]>([]),
     [exact, setExact] = useState<InventoryManagementView | null>(null),
     [events, setEvents] = useState<SalesEvent[]>([]),
+    [history, setHistory] = useState<HistoryPage | null>(null),
+    [loadingMore, setLoadingMore] = useState(false),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -106,17 +117,67 @@ export default function SalesPanel({
     },
     [companyId],
   );
+  // Owners and managers see what each sale held; Staff keep the short list.
+  const detailed = role === 'owner' || role === 'manager';
+  const historyPage = useCallback(
+    async (before?: string) => {
+      const query = new URLSearchParams({ companyId, view: 'history' });
+      if (before) query.set('before', before);
+      else {
+        const midnight = new Date();
+        midnight.setHours(0, 0, 0, 0);
+        query.set('since', midnight.toISOString());
+      }
+      const r = await fetch('/api/sales/events?' + query.toString());
+      const d = (await r.json()) as HistoryPage & { error?: string };
+      if (!r.ok) throw new Error(d.error || 'Request failed');
+      return d;
+    },
+    [companyId],
+  );
+  const showMore = async () => {
+    if (!history?.nextBefore || loadingMore) return;
+    const current = beginRequest();
+    setLoadingMore(true);
+    try {
+      const next = await historyPage(history.nextBefore);
+      if (!current()) return;
+      setHistory((page) =>
+        page
+          ? {
+              ...page,
+              sales: [
+                ...page.sales,
+                ...next.sales.filter(
+                  (sale) => !page.sales.some((s) => s.eventKey === sale.eventKey),
+                ),
+              ],
+              nextBefore: next.nextBefore,
+            }
+          : page,
+      );
+    } catch (e) {
+      if (current()) setError((e as Error).message);
+    } finally {
+      if (current()) setLoadingMore(false);
+    }
+  };
   const load = useCallback(() => {
     const current = beginRequest();
     return Promise.all([call('sales'), call('inventory')])
       .then(async ([s, i]) => {
         const exactView = i.exactEnabled === true ? (i.exact ?? null) : null;
-        const history = exactView && section === 'history' ? await call('sales/events') : null;
+        const wantsHistory = exactView && section === 'history';
+        const [list, page] = await Promise.all([
+          wantsHistory && !detailed ? call('sales/events') : null,
+          wantsHistory && detailed ? historyPage() : null,
+        ]);
         if (!current()) return;
         setRecipes(s.recipes || []);
         setImports(s.imports || []);
         setExact(exactView);
-        setEvents(history?.events || []);
+        setEvents(list?.events || []);
+        setHistory(page);
       })
       .catch((e) => {
         if (current()) setError((e as Error).message);
@@ -124,7 +185,7 @@ export default function SalesPanel({
       .finally(() => {
         if (current()) setLoading(false);
       });
-  }, [call, beginRequest, section]);
+  }, [call, beginRequest, section, detailed, historyPage]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -306,7 +367,43 @@ export default function SalesPanel({
       )}
       {!loading && section === 'history' && (
         <div className="catalog-card">
-          {exact ? (
+          {exact && history ? (
+            <>
+              {history.today && (
+                <p className="sales-today">
+                  <strong>Today:</strong> {saleCount(history.today.sales)} · {history.today.taken}{' '}
+                  taken off stock ·{' '}
+                  {history.today.notTracked > 0 &&
+                    `${history.today.notTracked} Not tracked only · `}
+                  {history.today.paused} paused
+                </p>
+              )}
+              {history.sales.length ? (
+                <ul className="sales-list">
+                  {history.sales.map((event) => (
+                    <SaleRow
+                      event={event}
+                      detail={event.detail}
+                      system={history.measurementSystem}
+                      key={event.eventKey}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p>No sales recorded yet.</p>
+              )}
+              {history.nextBefore && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={loadingMore}
+                  onClick={() => void showMore()}
+                >
+                  {loadingMore ? 'Loading…' : 'Show more'}
+                </Button>
+              )}
+            </>
+          ) : exact ? (
             events.length ? (
               <ul className="sales-list">
                 {events.map((event) => (

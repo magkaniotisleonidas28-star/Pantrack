@@ -41,7 +41,28 @@ const fixture = {
     event('done0order1', 'applied', { lastReason: 'inventory_applied', revision: 2 }),
     event('gift0order1', 'applied', { lastReason: 'not_tracked_noop' }),
     event('gone0order1', 'dismissed', { lastReason: 'conflict_dismissed' }),
+    event('old0order1', 'superseded', { lastReason: 'newer_revision' }),
   ],
+  details: {
+    done0order1: {
+      items: [
+        {
+          name: 'Latte',
+          quantity: '2',
+          status: 'taken',
+          options: [{ name: 'Oat milk', status: 'taken' }],
+        },
+      ],
+      used: [{ productId: 'milk', name: 'Whole milk', dimension: 'volume', minor: '250000000' }],
+      unreadable: false,
+    },
+    held0order1: {
+      items: [{ name: 'Clover item ZZZ', quantity: '1', status: 'waiting', options: [] }],
+      used: [],
+      unreadable: false,
+    },
+  },
+  measurementSystem: 'metric',
   conflicts: [
     {
       conflictId: 'c1',
@@ -96,7 +117,30 @@ try {
         sent.push(JSON.parse(route.request().postData()));
         return route.fulfill({ json: { ok: true } });
       }
-      return route.fulfill({ json: fixture });
+      const query = new URL(route.request().url()).searchParams;
+      if (query.get('view') !== 'history') return route.fulfill({ json: fixture });
+      // Sales history: one page, then one older sale behind Show more.
+      if (query.get('before'))
+        return route.fulfill({
+          json: {
+            enabled: true,
+            sales: [event('more0order1', 'applied', { lastReason: 'inventory_applied' })],
+            nextBefore: null,
+            today: null,
+            measurementSystem: 'metric',
+          },
+        });
+      return route.fulfill({
+        json: {
+          enabled: true,
+          sales: fixture.events
+            .filter((e) => e.state !== 'superseded')
+            .map((e) => ({ ...e, detail: fixture.details[e.eventKey] })),
+          nextBefore: 'cursor|1',
+          today: { sales: 6, taken: 1, notTracked: 1, paused: 3 },
+          measurementSystem: 'metric',
+        },
+      });
     });
   await fake(page);
   await page.goto(origin + '/sales', { waitUntil: 'networkidle' });
@@ -128,10 +172,20 @@ try {
   await attention.getByText('Whole milk').waitFor();
   assert.equal(await attention.locator('.sales-correction input').inputValue(), '250');
   await attention.getByText('Suggested 250 mL').waitFor();
-  // Recent sales in words: taken off stock, changed in Clover, Not tracked only, dismissed.
+  // Recent sales in words: taken off stock, Not tracked only, dismissed.
   const recent = page.locator('.sales-list').first();
-  await recent.getByText('Taken off stock', { exact: true }).waitFor();
-  await recent.getByText(/changed in Clover/).waitFor();
+  await recent.locator('.status-badge').getByText('Taken off stock', { exact: true }).waitFor();
+  // Sales are named by what was sold; a replaced copy is not listed.
+  await recent.locator('strong').getByText('2 × Latte', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/changed in Clover|Replaced by a newer/).count(), 0);
+  assert.equal(await recent.getByText('OLD0ORDER1').count(), 0, 'replaced copy hidden');
+  const done = recent.locator('.sale-row', { hasText: '2 × Latte' });
+  await done.getByText('Details', { exact: true }).click();
+  await done.getByText('Oat milk').waitFor();
+  await done.getByText(/Took off stock:/).waitFor();
+  await done.getByText(/Whole milk 250 mL/).waitFor();
+  await card('HELD0ORDER1').getByText('Clover item ZZZ').first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /Show all/ }).count(), 0, 'nothing more');
   await recent.getByText('Nothing to take: only Not tracked items').waitFor();
   await recent.getByText('Dismissed: nothing taken').waitFor();
   // Sales waiting above aren't repeated under Recent sales.
@@ -203,11 +257,16 @@ try {
   await page.getByText('Dismissed sales (1)').click();
   await page.getByRole('button', { name: 'Take off stock' }).waitFor();
 
-  // Sales history uses the same plain rows.
+  // Sales history: today's counts, the same plain rows, and older sales behind Show more.
   await page.goto(origin + '/sales/history', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1, name: 'Sales history' }).waitFor();
   await page.getByText('Paused: An item isn’t linked to a recipe').waitFor();
+  await page.getByText('6 sales · 1 taken off stock · 1 Not tracked only · 3 paused').waitFor();
+  await page.locator('strong').getByText('2 × Latte', { exact: true }).waitFor();
   await shot('3-sales-history');
+  await page.getByRole('button', { name: 'Show more' }).click();
+  await page.getByText('Clover order MORE0ORDER1').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Show more' }).count(), 0, 'all loaded');
 
   // On a phone nothing sticks out sideways.
   const phone = await open(390, 844);

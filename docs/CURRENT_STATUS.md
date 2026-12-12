@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-12 for marking all other Clover items Not tracked
+Updated: 2026-12-12 for a clearer Sales history and marking all other Clover items Not tracked
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,16 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## Clearer Sales history — 2026-12-12
+
+Sales are now named by their items, with Details showing each item's result and
+what the sale took off stock, plus today's counts (taken off stock, Not tracked
+only, paused). Replaced Clover copies are hidden, Show all works and Sales
+history loads older sales. Owners and managers; Staff unchanged. No migration.
+The owner approved it in a local preview and asked to release it with Mark all
+others Not tracked. Local evidence only; mocked Clover
+([evidence](SALES_HISTORY_DETAILS_LOCAL_EVIDENCE_20261212.md)).
 
 ## Mark all other Clover items Not tracked — 2026-12-12
 
