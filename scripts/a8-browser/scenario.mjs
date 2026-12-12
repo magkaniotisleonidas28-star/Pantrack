@@ -233,9 +233,10 @@ export async function runA8Scenario({ origin, appRoot, evidenceRoot, executableP
       await page.goto(
         origin + '/signin-with-chatgpt?return_to=' + encodeURIComponent('/?company=' + companyId),
       );
-      // The purchasing plan is "What to buy", under Buying in the side menu (2026-12-07).
+      // What to buy became the Suggested list on New order (2026-12-10); Clover review is at
+      // the foot of that page.
       const sections = page.getByRole('navigation', { name: 'Workspace sections' }).first();
-      await sections.getByRole('button', { name: 'What to buy', exact: true }).click();
+      await sections.getByRole('button', { name: 'New order', exact: true }).click();
     }
     await openPlan();
     await page.locator('summary').filter({ hasText: 'Clover review' }).click();

@@ -10,6 +10,7 @@ import SpendingLimitsPanel from './spending-limits';
 import WeeklySchedules from './weekly-schedules';
 import InventoryPanel from './inventory-panel';
 import ProductCatalog from './product-catalog';
+import A8ReviewPreview from './a8-review-preview';
 import {useSupplierNames} from './supplier-field';
 import ProductForm from './product-form';
 import WasteCostNote from './waste-cost-note';
@@ -94,7 +95,8 @@ const navigation:Array<{value:string;label:string;icon:typeof Package;group:stri
   {value:'sales',label:'Sales',icon:Receipt,group:'Today'},
   ...(wasteEnabled?[{value:'waste',label:'Waste',icon:Trash2,group:'Today'}]:[]),
   {value:'order',label:'New order',icon:ShoppingBag,group:'Buying'},
-  {value:'what-to-buy',label:'What to buy',icon:ClipboardList,group:'Buying'},
+  // What to buy is now the Suggested list on New order (2026-12-10); the older stock mode keeps it.
+  ...(inventoryMode==='exact'?[]:[{value:'what-to-buy',label:'What to buy',icon:ClipboardList,group:'Buying'}]),
   {value:'history',label:'Order history',icon:History,group:'Buying'},
   ...(invoicesReady?[{value:'invoices',label:'Invoices',icon:FileText,group:'Buying'}]:[]),
   ...(poEnabled?[{value:'purchasing',label:'Purchase-order drafts',icon:ShoppingBag,group:'Buying'}]:[]),
@@ -119,7 +121,8 @@ const activeLabel=[navigation.find(item=>item.value===navTab)?.label,subsections
 const addressOpened=useRef(false);
 useEffect(()=>{const place={page:selectedTab,section:placeSection};
   if(!addressOpened.current){addressOpened.current=true;if(location.pathname!==workspacePath(place))history.replaceState(null,'',workspacePath(place)+location.search);}
-  else if(location.pathname!==workspacePath(place))history.pushState(null,'',workspaceHref(place,location.search));
+  // An old What to buy address is replaced by New order, so Back doesn't return to it.
+  else if(location.pathname!==workspacePath(place)){if(place.page==='order'&&location.pathname===workspacePath({page:'inventory',section:'plan'}))history.replaceState(null,'',workspaceHref(place,location.search));else history.pushState(null,'',workspaceHref(place,location.search));}
 },[selectedTab,placeSection]);
 useEffect(()=>{document.title=(activeLabel||'Pantrack')+(activeLabel?' | Pantrack':'');},[activeLabel]);
 useEffect(()=>{
@@ -142,6 +145,11 @@ const loadData=useCallback(()=>{const current=beginRequest();return request(comp
 function load(){setLoading(true);setError('');return loadData();}
 useEffect(()=>{void loadData();},[loadData]);
 function quantity(id:string,n:number){if(!Number.isInteger(n)||n<0||n>999)return;setQty(q=>({...q,[id]:n}));key.current='';}
+// Adding suggestions sets several amounts at once; each stays within an order line's limits.
+function quantities(next:Record<string,number>){setQty(Object.fromEntries(Object.entries(next).filter(([,n])=>Number.isInteger(n)&&n>=0&&n<=999)));key.current='';}
+// An old What to buy address or bookmark opens New order, where the suggestions now are
+// (adjusted while rendering, as React allows for a component's own state).
+if(inventoryMode==='exact'&&tab==='inventory'&&inventorySection==='plan'){setInventorySection('stock');setTab('order');}
 useEffect(()=>{const context=(document as any).modelContext;if(!context?.registerTool)return;const abort=new AbortController();Promise.resolve(context.registerTool({name:'stage_order_quantities',description:'Set quantities in the current draft for review. Does not save or send an order.',inputSchema:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{id:{type:'string'},quantity:{type:'integer',minimum:0,maximum:999}},required:['id','quantity'],additionalProperties:false}}},required:['items'],additionalProperties:false},annotations:{readOnlyHint:false},execute:(input:any)=>{if(!Array.isArray(input?.items)||input.items.some((i:any)=>!products.some(p=>p.id===i.id)||!Number.isInteger(i.quantity)||i.quantity<0||i.quantity>999))throw new Error('Invalid product or quantity');setQty(q=>({...q,...Object.fromEntries(input.items.map((i:any)=>[i.id,i.quantity]))}));key.current='';setTab('order');return {staged:input.items.length,sent:false};}},{signal:abort.signal})).catch(()=>{});return ()=>abort.abort();},[products]);
 const items=products.filter(p=>qty[p.id]>0).map(p=>({...p,quantity:qty[p.id]})),total=items.reduce((s,p)=>s+p.price*p.quantity,0),groups=[...new Set(items.map(p=>p.supplier))];
 const orderable=products.filter(p=>p.priceKnown!==false&&!!p.supplier&&!!p.sku),categories=orderCategories(orderable);
@@ -203,7 +211,7 @@ return <div className="app sidebar-workspace look-mercury" data-workspace-theme=
 {tab==='home'&&<HomePanel companyId={companyId} companyName={companyName} email={email} role={role} alerts={stockAlerts} products={products} orders={orders} draftCount={items.length} refreshKey={inventoryRefresh} invoicesToCheck={invoicesReady?invoicesToCheck:0} onStockChanged={()=>setInventoryRefresh(n=>n+1)} onNavigate={value=>{setTab(value);if(value==='inventory')setInventorySection('stock');}}/>}
 {tab==='order'&&<section className="order-section"><div className="page-heading"><div><h1>Create a new order</h1></div><div className="step-label"><span>1</span> Select products <i>—</i> 2 Review</div></div>
 <div className="order-layout"><section className="product-panel"><div className="catalog-tools"><div className="search"><Search size={18}/><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, suppliers, or SKUs" aria-label="Search products"/></div><div className="filters">{categories.map(c=><button className={category===c?'active':''} key={c} onClick={()=>setCategory(c)}>{c}</button>)}<button className={inOrderOnly?'active':''} aria-pressed={inOrderOnly} onClick={()=>setInOrderOnly(v=>!v)}>In my order ({items.length})</button></div></div>
-{loading?<div className="loading">{[1,2,3,4].map(i=><Skeleton key={i} className="h-16 w-full mb-4"/>)}</div>:<OrderProductList companyId={companyId} products={shown} totalCount={orderable.length} qty={qty} onQuantity={quantity} searching={!!search.trim()}/>}{!loading&&shown.length===0&&<div className="empty">{inOrderOnly&&!items.length?'Nothing in your order yet.':'No matching products. Try another search.'}</div>}<div className="table-foot">{shown.length} products <span>USD · prices are estimates</span></div></section>
+{loading?<div className="loading">{[1,2,3,4].map(i=><Skeleton key={i} className="h-16 w-full mb-4"/>)}</div>:<OrderProductList companyId={companyId} products={shown} totalCount={orderable.length} qty={qty} onQuantity={quantity} onQuantities={quantities} orderable={orderable} searching={!!search.trim()}/>}{!loading&&shown.length===0&&<div className="empty">{inOrderOnly&&!items.length?'Nothing in your order yet.':'No matching products. Try another search.'}</div>}<div className="table-foot">{shown.length} products <span>USD · prices are estimates</span></div>{inventoryMode==='exact'&&(role==='owner'||role==='manager')&&<details className="inventory-review-details"><summary>Clover review</summary><A8ReviewPreview companyId={companyId} products={products}/></details>}</section>
 <aside className="basket"><div className="between"><h2>Your order</h2><ShoppingBag size={21}/></div><p>{items.length} products across {groups.length} suppliers</p><div className="basket-lines">{groups.length?groups.map(s=><div key={s} className="basket-supplier"><div className="between"><strong>{s}</strong><span>{money(items.filter(p=>p.supplier===s).reduce((a,p)=>a+p.quantity*p.price,0))}</span></div><small>{items.filter(p=>p.supplier===s).length} products</small></div>):<div className="basket-empty"><ShoppingBag size={34}/><strong>Make room for next week.</strong><span>Add quantities to start your order.</span></div>}</div><div className="between total" ref={orderTotalRef}><span>Estimated subtotal</span><strong>{money(total)}</strong></div><small>Tax and delivery calculated by each supplier.</small><Button className="review-button" disabled={!items.length||loading} onClick={openReview}>Review order <ArrowRight size={17}/></Button><div className="basket-note"><Check size={16}/> You review every order before saving.</div></aside></div>
 {tab==='order'&&showOrderDock&&<div className="order-total-dock" aria-label="Order total"><div><span>Estimated subtotal</span><strong>{money(total)}</strong></div><Button disabled={!items.length||loading} onClick={openReview}>Review order <ArrowRight size={16}/></Button></div>}
 </section>}

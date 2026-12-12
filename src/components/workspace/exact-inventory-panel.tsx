@@ -8,9 +8,7 @@ import {InventoryLayout,StockSearch} from './inventory-layout';
 import {DEFAULT_MEASUREMENT_SYSTEM,formatEveryday,friendlyContainers,type MeasurementSystem} from '@/lib/unit-preferences';
 import {sendSaveRequest} from '@/lib/waste-client';
 import type {InventoryManagementView} from '@/lib/inventory-management-contract';
-import {recommendation,type InventoryRecord} from '@/lib/inventory';
 import type {Product} from '@/lib/pantry';
-import A8ReviewPreview from './a8-review-preview';
 import StockEntry from './stock-entry';
 import StockUsagePanel from './stock-usage-panel';
 import {RunOutReviews} from './run-out';
@@ -27,17 +25,12 @@ import OptionSetsManager from './recipe-option-sets';
 import type {OptionSetsView} from '@/lib/recipe-option-sets-contract';
 import type {RecipeVersionView} from '@/lib/inventory-management-contract';
 
-const formatPlanningValue=(value:number)=>{
-  const fixed=value.toFixed(3);
-  return fixed==='-0.000'?'0':fixed.replace(/\.?0+$/,'');
-};
-
 /** Products and Stock are one page (2026-12-07): the catalog's actions come from the workspace. */
 export type CatalogActions={removedProducts:Product[];onAdd:()=>void;onEdit:(product:Product)=>void;onRemove:(product:Product)=>Promise<void>;onRestore:(product:Product)=>Promise<void>;onRemoveSamples:()=>Promise<void>;onSave?:(product:Product)=>Promise<void>};
-export default function ExactInventoryPanel({companyId,products,role,view,optionSets,legacyRecords,now,hasDraft,onStage,loading,onReload,onCatalogReload,section,onSectionChange,focusProductId,focusStep,onFocusHandled,onDirtyChange,catalog}:{
+export default function ExactInventoryPanel({companyId,products,role,view,optionSets,now,loading,onReload,onCatalogReload,section,onSectionChange,focusProductId,focusStep,onFocusHandled,onDirtyChange,catalog}:{
   catalog?:CatalogActions;focusStep?:string;
-  section:InventorySection;onSectionChange:(section:InventorySection)=>void;focusProductId?:string;onFocusHandled:()=>void;companyId:string;products:Product[];role:string;view:InventoryManagementView;optionSets:OptionSetsView;legacyRecords:InventoryRecord[];now:number;hasDraft:boolean;
-  onStage:(quantities:Record<string,number>)=>void;loading:boolean;onReload:()=>Promise<void>;onCatalogReload:()=>Promise<void>;onDirtyChange:(dirty:boolean)=>void;
+  section:InventorySection;onSectionChange:(section:InventorySection)=>void;focusProductId?:string;onFocusHandled:()=>void;companyId:string;products:Product[];role:string;view:InventoryManagementView;optionSets:OptionSetsView;now:number;
+  loading:boolean;onReload:()=>Promise<void>;onCatalogReload:()=>Promise<void>;onDirtyChange:(dirty:boolean)=>void;
 }){
   const canManage=role==='owner'||role==='manager';
   const [recipeView,setRecipeView]=useState<'recipes'|'sets'|'create'>('recipes');
@@ -84,8 +77,7 @@ export default function ExactInventoryPanel({companyId,products,role,view,option
   const product=(id:string)=>products.find(value=>value.id===id);
   const legacyProducts=view.legacyReview.products.filter(item=>item.changedSinceBackfill||item.needsOpeningCount);
   const legacyRecipes=view.legacyReview.recipes.filter(item=>item.changedSinceBackfill||item.needsReviewedVersion);
-  const plans=legacyRecords.map(value=>({record:value,plan:recommendation(value,now)}));
-  const suggested=plans.filter(value=>value.plan.packs>0);
+  // The purchasing plan is the Suggested list on New order (2026-12-10).
   return <InventoryLayout section={section} onSectionChange={onSectionChange} loading={loading} onRefresh={()=>{setError('');void onReload().catch(e=>setError((e as Error).message));}}>
     {!canManage&&<div className="notice">Use the Waste page to record waste. An owner or manager records counts, unit changes, and recipe versions.</div>}
     {error&&<div role="alert" className="error">{error}</div>}
@@ -107,7 +99,6 @@ export default function ExactInventoryPanel({companyId,products,role,view,option
       <section id="inventory-recipes-view" aria-label="Item list" hidden={section!=='recipes'||recipeView!=='recipes'}><RecipeList companyId={companyId} view={view} products={products} optionSets={optionSets} canManage={canManage} loading={loading} onReload={onReload} onDirtyChange={()=>{}} onEdit={version=>{if(builderDirty.current){setError('Finish your current item edit first.');return;}setEditingRecipe(version);setBuilderKey(key=>key+1);setRecipeView('create');}}/></section>
       <section id="inventory-option-sets" aria-label="Option sets" hidden={section!=='recipes'||recipeView!=='sets'}><OptionSetsManager companyId={companyId} view={view} products={products} optionSets={optionSets} canManage={canManage} loading={loading} onReload={onReload} onDirtyChange={setsDirtyChange}/></section>
       {canManage&&<section id="inventory-recipe-builder" aria-label="Add item" hidden={section!=='recipes'||recipeView!=='create'}><RecipeBuilder key={builderKey} companyId={companyId} view={view} products={products} editing={editingRecipe} onReload={onReload} onDirtyChange={builderDirtyChange} onSaved={()=>{setEditingRecipe(null);setBuilderKey(key=>key+1);setRecipeView('recipes');}}/></section>}
-      {section==='plan'&&<section><div className="inventory-section-heading"><div><h2>Purchasing suggestions</h2><p>Based on your planning settings. Nothing is sent.</p></div><Button disabled={!suggested.length||hasDraft||loading} onClick={()=>onStage(Object.fromEntries(suggested.map(value=>[value.record.productId,value.plan.packs])))}>Review suggested order</Button></div><div className="catalog-grid">{plans.map(({record:legacy,plan})=>{const exactRecord=record(legacy.productId);return <article className="catalog-card" key={legacy.productId}><span className="sample-tag">{plan.reason}</span><h2>{product(legacy.productId)?.name||legacy.productId}</h2><p>{plan.packs>0?`Suggest ${plan.packs} purchase pack${plan.packs===1?'':'s'}`:'No automatic suggestion'}</p>{exactRecord&&<p>Exact position: {formatEveryday(exactRecord.onHand,system)} on hand + {formatEveryday(exactRecord.incoming,system)} incoming</p>}{plan.planningHeld?<div className="pack-detail" role="alert">A manager needs to confirm this product’s settings first.</div>:<div className="pack-detail">{plan.needsCheck&&<small>Count it first to rely on this.</small>}<details className="more-info"><summary>How it’s worked out</summary>{plan.fixedTarget?'Manager target':'Reorder point'}: {formatPlanningValue(plan.trigger)} {legacy.settings.unit}<small>Target {formatPlanningValue(plan.target)} · on hand + incoming {formatPlanningValue(legacy.onHand+legacy.incoming)}</small><small>Shortfall {formatPlanningValue(plan.shortfall)} · {legacy.settings.unitsPerPack} {legacy.settings.unit} per purchase pack</small><small>Before limits: {plan.wantedPacks} pack(s).</small>{plan.capacityPacks!==null&&<small>Capacity allows at most {plan.capacityPacks} pack(s) with current stock and incoming.</small>}{plan.shelfPacks!==null&&<small>Shelf life allows at most {plan.shelfPacks} pack(s) at the reviewed daily use.</small>}{plan.limited&&<small>Reduced by the limits above.</small>}</details></div>}</article>;})}</div>{!plans.length&&<p className="empty">Set up stock and planning settings to see purchasing suggestions.</p>}{canManage&&<details className="inventory-review-details"><summary>Clover review</summary><A8ReviewPreview companyId={companyId} products={products}/></details>}</section>}
       <section hidden={section!=='usage'}><StockUsagePanel companyId={companyId} products={products} records={view.records} system={system} canManage={canManage} active={section==='usage'} reloadKey={view.records.map(r=>r.productId+':'+r.version).join(',')+'|'+view.reconciliations.length}/></section>
       {section==='activity'&&<section><div className="inventory-section-heading"><div><h2>Physical-count history</h2><p>Review opening counts, later counts, and recorded differences.</p></div></div><div className="inventory-table"><Table><TableHeader><TableRow><TableHead>Effective time</TableHead><TableHead>Product</TableHead><TableHead>Measured</TableHead><TableHead>Variance</TableHead><TableHead>Recorded by</TableHead>{canManage&&<TableHead><span className="sr-only">Undo</span></TableHead>}</TableRow></TableHeader><TableBody>{view.reconciliations.map(item=><TableRow key={item.id}><TableCell>{new Date(item.effectiveAt).toLocaleString()}</TableCell><TableCell>{product(item.productId)?.name||item.productId}</TableCell><TableCell>{formatEveryday(item.measured,system)}</TableCell><TableCell>{item.opening?'Opening count':item.variance?formatEveryday(item.variance,system):'—'}</TableCell><TableCell>{item.actor}<small>{item.note}</small>{item.review?.flagged&&item.review.status==='open'&&<small>Saved after “Are you sure?”</small>}</TableCell>{canManage&&<TableCell>{item.review?.status==='undone'?<StatusBadge tone="neutral">Undone</StatusBadge>:item.canUndo?<CountUndoButton companyId={companyId} countId={item.id} label={'the count of '+(product(item.productId)?.name||'this product')} onDone={()=>void onReload()}/>:null}</TableCell>}</TableRow>)}</TableBody></Table>{!view.reconciliations.length&&<p className="empty">No physical counts recorded yet.</p>}</div></section>}
     </>

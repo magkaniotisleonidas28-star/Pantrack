@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { money, type Product } from '@/lib/pantry';
+import type { InventoryRecord } from '@/lib/inventory';
 import type { ManagedInventoryRecord } from '@/lib/inventory-management-contract';
 import { STOCK_STATE_LABEL, stockState, type StockState } from '@/lib/stock-status';
 import {
@@ -11,6 +13,12 @@ import {
   type MeasurementSystem,
 } from '@/lib/unit-preferences';
 import { groupOrderProducts } from './order-product-groups';
+import {
+  levelSuggestions,
+  orderSuggestions,
+  suggestedAmount,
+  withSuggestions,
+} from './order-suggestions-model';
 import { useLevelTargets } from './use-level-targets';
 import './order-product-list.css';
 
@@ -28,13 +36,15 @@ function readOpen(companyId: string): Record<string, boolean> {
 
 /**
  * What's on the shelf for each product, so ordering shows what's needed (2026-12-07). Uses
- * the same status rule as Stock and Home; empty when exact stock isn't on.
+ * the same status rule as Stock and Home; empty when exact stock isn't on. Also returns the
+ * purchasing plan's stock records, for the suggestions (2026-12-10).
  */
 function useStockOnHand(companyId: string) {
   const [stock, setStock] = useState<{
     records: ManagedInventoryRecord[];
     system: MeasurementSystem;
   }>({ records: [], system: DEFAULT_MEASUREMENT_SYSTEM });
+  const [planning, setPlanning] = useState<InventoryRecord[]>([]);
   const [now] = useState(() => Date.now());
   useEffect(() => {
     let live = true;
@@ -42,6 +52,7 @@ function useStockOnHand(companyId: string) {
       .then(async (response) =>
         response.ok
           ? ((await response.json()) as {
+              records?: InventoryRecord[];
               exact?: {
                 records: ManagedInventoryRecord[];
                 measurementSystem?: MeasurementSystem;
@@ -51,6 +62,7 @@ function useStockOnHand(companyId: string) {
       )
       .then(
         (body) => {
+          if (live && body?.records) setPlanning(body.records);
           if (live && body?.exact)
             setStock({
               records: body.exact.records,
@@ -67,7 +79,7 @@ function useStockOnHand(companyId: string) {
     companyId,
     stock.records.map((r) => r.productId + ':' + r.version).join(','),
   );
-  return (productId: string): { state: StockState; amount: string } | null => {
+  const onHand = (productId: string): { state: StockState; amount: string } | null => {
     const record = stock.records.find((r) => r.productId === productId);
     if (!record) return null;
     return {
@@ -77,6 +89,7 @@ function useStockOnHand(companyId: string) {
         : formatEveryday(record.onHand, stock.system),
     };
   };
+  return { onHand, planning, exact: stock.records, targets, now };
 }
 
 /** The order page's products, grouped by supplier into lists that open and close. */
@@ -86,6 +99,8 @@ export default function OrderProductList({
   totalCount,
   qty,
   onQuantity,
+  onQuantities,
+  orderable,
   searching,
 }: {
   companyId: string;
@@ -93,12 +108,24 @@ export default function OrderProductList({
   totalCount: number;
   qty: Record<string, number>;
   onQuantity: (id: string, n: number) => void;
+  /** Sets the whole order at once ("Add all"). */
+  onQuantities: (next: Record<string, number>) => void;
+  /** Every product that can be ordered, for the suggestions. */
+  orderable: Product[];
   searching: boolean;
 }) {
   // Only rendered after the products load in the browser, so storage is available here.
   const [open, setOpen] = useState<Record<string, boolean>>(() => readOpen(companyId));
   const groups = useMemo(() => groupOrderProducts(products, qty), [products, qty]);
-  const onHand = useStockOnHand(companyId);
+  const { onHand, planning, exact, targets, now } = useStockOnHand(companyId);
+  const suggestions = useMemo(
+    () =>
+      exact.length
+        ? levelSuggestions(exact, targets, orderable, now)
+        : orderSuggestions(planning, orderable, now),
+    [exact, targets, planning, orderable, now],
+  );
+  const toAdd = suggestions.filter((s) => (qty[s.productId] ?? 0) < s.packs);
   const defaultOpen = totalCount <= MANY_PRODUCTS;
   const isOpen = (supplier: string) => searching || (open[supplier] ?? defaultOpen);
 
@@ -117,6 +144,62 @@ export default function OrderProductList({
 
   return (
     <div className="order-groups">
+      {suggestions.length > 0 && !searching && (
+        <section className="order-group order-suggested" aria-labelledby="order-suggested-title">
+          <div className="order-group-header order-suggested-header">
+            <span className="order-group-name">
+              <span id="order-suggested-title">Suggested</span>
+              <small>From your stock levels. Change any amount below.</small>
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!toAdd.length}
+              onClick={() => onQuantities(withSuggestions(qty, toAdd))}
+            >
+              {toAdd.length ? `Add all (${toAdd.length})` : 'All added'}
+            </Button>
+          </div>
+          <ul className="order-group-rows">
+            {suggestions.map((s) => {
+              const stock = onHand(s.productId),
+                added = (qty[s.productId] ?? 0) >= s.packs;
+              return (
+                <li key={s.productId} data-selected={added}>
+                  <div className="order-row-product">
+                    <strong>{s.name}</strong>
+                    <small>{s.supplier}</small>
+                    {stock && (
+                      <span className="order-row-stock" data-state={stock.state}>
+                        {STOCK_STATE_LABEL[stock.state]} · {stock.amount} on hand
+                      </span>
+                    )}
+                    {s.limited && <small>Less, to fit storage or shelf life</small>}
+                  </div>
+                  <div className="order-row-price">
+                    {suggestedAmount(s)}
+                    <small>suggested</small>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={added}
+                    aria-label={
+                      added
+                        ? `${s.name} is in your order`
+                        : `Add ${suggestedAmount(s)} of ${s.name}`
+                    }
+                    onClick={() => onQuantities(withSuggestions(qty, [s]))}
+                  >
+                    {added ? 'Added' : 'Add'}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {groups.length > 1 && !searching && (
         <div className="order-groups-tools">
           <button type="button" onClick={() => setAll(!allOpen)}>
