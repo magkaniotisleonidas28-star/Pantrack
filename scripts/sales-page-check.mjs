@@ -137,7 +137,7 @@ try {
             .filter((e) => e.state !== 'superseded')
             .map((e) => ({ ...e, detail: fixture.details[e.eventKey] })),
           nextBefore: 'cursor|1',
-          today: { sales: 6, taken: 2, paused: 3 },
+          today: { sales: 6, taken: 1, notTracked: 1, paused: 3 },
           measurementSystem: 'metric',
         },
       });
@@ -261,7 +261,7 @@ try {
   await page.goto(origin + '/sales/history', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1, name: 'Sales history' }).waitFor();
   await page.getByText('Paused: An item isn’t linked to a recipe').waitFor();
-  await page.getByText('6 sales · 2 taken off stock · 3 paused').waitFor();
+  await page.getByText('6 sales · 1 taken off stock · 1 Not tracked only · 3 paused').waitFor();
   await page.locator('strong').getByText('2 × Latte', { exact: true }).waitFor();
   await shot('3-sales-history');
   await page.getByRole('button', { name: 'Show more' }).click();

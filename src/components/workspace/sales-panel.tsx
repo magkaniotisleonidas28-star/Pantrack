@@ -23,7 +23,7 @@ type SalesEvent = SaleEvent;
 type HistoryPage = {
   sales: Array<SalesEvent & { detail?: SaleDetail }>;
   nextBefore: string | null;
-  today: { sales: number; taken: number; paused: number } | null;
+  today: { sales: number; taken: number; notTracked: number; paused: number } | null;
   measurementSystem?: MeasurementSystem;
 };
 const saleCount = (n: number) => `${n} ${n === 1 ? 'sale' : 'sales'}`;
@@ -372,7 +372,10 @@ export default function SalesPanel({
               {history.today && (
                 <p className="sales-today">
                   <strong>Today:</strong> {saleCount(history.today.sales)} · {history.today.taken}{' '}
-                  taken off stock · {history.today.paused} paused
+                  taken off stock ·{' '}
+                  {history.today.notTracked > 0 &&
+                    `${history.today.notTracked} Not tracked only · `}
+                  {history.today.paused} paused
                 </p>
               )}
               {history.sales.length ? (

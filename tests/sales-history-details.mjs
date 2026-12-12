@@ -230,12 +230,14 @@ sell('mixed', line('m1', 'LATTE', 'TOGO'), line('m2', 'GIFT'));
 sell('mystery', line('y1', 'MYSTERY'));
 sell('latte-gift', line('g1', 'LATTE'), line('g2', 'GIFT'));
 sell('custom', { id: 'c1', modifications: { elements: [] } });
+sell('gift-only', line('o1', 'GIFT'));
 await syncClover('a');
 assert.equal(state('latte-only'), 'applied:inventory_applied');
 assert.equal(state('mixed'), 'held:unknown_modifier');
 assert.equal(state('mystery'), 'held:unknown_item');
 assert.equal(state('latte-gift'), 'applied:inventory_applied');
 assert.equal(state('custom'), 'held:clover_custom_amount');
+assert.equal(state('gift-only'), 'applied:not_tracked_noop');
 // Clover sends the mixed order again, changed: the older copy is replaced.
 orders.find((o) => o.id === 'mixed').modifiedTime += 30_000;
 await syncClover('a');
@@ -262,10 +264,10 @@ assert.equal(cups(), '6', 'four cups came off stock');
 
 // --- One page: names, statuses and amounts --------------------------------------------
 const page = plain(await salesHistoryPage(globalThis.testDB, 'a', { limit: 50, since: cutoff }));
-assert.equal(page.sales.length, 6, 'each order once; the replaced copy is not listed');
+assert.equal(page.sales.length, 7, 'each order once; the replaced copy is not listed');
 assert.ok(page.sales.every((sale) => sale.state !== 'superseded'));
 assert.equal(page.nextBefore, null);
-assert.deepEqual(page.today, { sales: 6, taken: 3, paused: 3 });
+assert.deepEqual(page.today, { sales: 7, taken: 3, notTracked: 1, paused: 3 });
 assert.deepEqual(find(page.sales, 'latte-only').detail, {
   items: [{ name: 'Latte', quantity: '1', status: 'taken', options: [] }],
   used: [{ productId: 'cup', name: '12 oz cups', dimension: 'count', minor: '1' }],
@@ -309,19 +311,19 @@ const later = plain(
     since: new Date(now + 60_000).toISOString(),
   }),
 );
-assert.deepEqual(later.today, { sales: 0, taken: 0, paused: 0 });
+assert.deepEqual(later.today, { sales: 0, taken: 0, notTracked: 0, paused: 0 });
 assert.equal(plain(await salesHistoryPage(globalThis.testDB, 'a', { limit: 50 })).today, null);
-const first = plain(await salesHistoryPage(globalThis.testDB, 'a', { limit: 3 }));
-assert.equal(first.sales.length, 3);
+const first = plain(await salesHistoryPage(globalThis.testDB, 'a', { limit: 4 }));
+assert.equal(first.sales.length, 4);
 assert.ok(first.nextBefore, 'more to load');
 const second = plain(
-  await salesHistoryPage(globalThis.testDB, 'a', { limit: 3, before: first.nextBefore }),
+  await salesHistoryPage(globalThis.testDB, 'a', { limit: 4, before: first.nextBefore }),
 );
 assert.equal(second.sales.length, 3);
 assert.equal(second.nextBefore, null);
 assert.equal(
   new Set([...first.sales, ...second.sales].map((sale) => sale.eventKey)).size,
-  6,
+  7,
   'every sale once across pages',
 );
 assert.deepEqual(
@@ -344,8 +346,8 @@ assert.equal((await get('companyId=a&view=history')).status, 403, 'another café
 as('manager');
 const history = await get('companyId=a&view=history&since=' + encodeURIComponent(cutoff));
 assert.equal(history.status, 200);
-assert.equal(history.body.sales.length, 6);
-assert.deepEqual(history.body.today, { sales: 6, taken: 3, paused: 3 });
+assert.equal(history.body.sales.length, 7);
+assert.deepEqual(history.body.today, { sales: 7, taken: 3, notTracked: 1, paused: 3 });
 assert.equal(history.body.measurementSystem, 'us');
 assert.equal(find(history.body.sales, 'latte-only').detail.items[0].status, 'taken');
 const paged = await get('companyId=a&view=history&limit=3');
@@ -386,7 +388,7 @@ assert.deepEqual(
   ['held', 'applied'],
   'the change is paused; the sale already taken stays',
 );
-assert.deepEqual(after.today, { sales: 6, taken: 3, paused: 3 });
+assert.deepEqual(after.today, { sales: 7, taken: 3, notTracked: 1, paused: 3 });
 
 // A product without a name is never blank.
 sql.prepare("UPDATE products SET data='{}' WHERE owner='a' AND id='cup'").run();

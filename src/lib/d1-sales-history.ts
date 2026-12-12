@@ -21,7 +21,7 @@ export type SaleDetail = {
 export type SalesHistoryPage = {
   sales: (SalesStatusSummary & { detail: SaleDetail })[];
   nextBefore: string | null;
-  today: { sales: number; taken: number; paused: number } | null;
+  today: { sales: number; taken: number; notTracked: number; paused: number } | null;
 };
 
 type EventRow = {
@@ -96,22 +96,29 @@ export async function saleDetails(
   return buildDetails(db, companyId, rows.results);
 }
 
-/** Each order once: taken if any copy came off stock, else paused if held or failed. */
+/**
+ * Each order once: taken if any copy took stock; Not tracked only if a copy was
+ * applied with nothing to take; otherwise paused if held or failed.
+ */
 async function todayCounts(db: D1Database, companyId: string, since: string) {
   const row = await db
     .prepare(
-      `SELECT COUNT(*) AS sales,COALESCE(SUM(t),0) AS taken,COALESCE(SUM(p AND NOT t),0) AS paused FROM (
-        SELECT MAX(s.state='applied') AS t,MAX(s.state IN ('held','failed')) AS p
+      `SELECT COUNT(*) AS sales,COALESCE(SUM(t),0) AS taken,COALESCE(SUM(n AND NOT t),0) AS not_tracked,
+        COALESCE(SUM(p AND NOT t AND NOT n),0) AS paused FROM (
+        SELECT MAX(s.state='applied' AND COALESCE(s.last_reason,'')<>'not_tracked_noop') AS t,
+          MAX(s.state='applied' AND s.last_reason='not_tracked_noop') AS n,
+          MAX(s.state IN ('held','failed')) AS p
         FROM sales_events e JOIN sales_event_states s ON s.company_id=e.company_id AND s.event_key=e.event_key
         LEFT JOIN sales_event_occurrence_confirmations c ON c.company_id=e.company_id AND c.event_key=e.event_key
         WHERE e.company_id=? AND s.state<>'superseded' AND COALESCE(c.occurred_at,e.occurred_at)>=?
         GROUP BY e.provider,e.external_order_id)`,
     )
     .bind(companyId, since)
-    .first<{ sales: number; taken: number; paused: number }>();
+    .first<{ sales: number; taken: number; not_tracked: number; paused: number }>();
   return {
     sales: Number(row?.sales ?? 0),
     taken: Number(row?.taken ?? 0),
+    notTracked: Number(row?.not_tracked ?? 0),
     paused: Number(row?.paused ?? 0),
   };
 }
