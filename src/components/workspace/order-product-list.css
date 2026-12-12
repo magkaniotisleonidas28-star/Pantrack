@@ -207,3 +207,30 @@
 .sidebar-workspace[data-workspace-theme='dark'] .order-row-stock[data-state='out'] {
   color: #f08a7e;
 }
+
+/* Suggested: the purchasing plan above the supplier lists (2026-12-10). */
+.order-suggested-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 36px;
+}
+.order-suggested .order-group-rows li {
+  grid-template-columns: minmax(0, 1fr) 110px 90px;
+}
+.order-suggested .order-group-rows [data-slot='button'] {
+  justify-self: end;
+  min-width: 72px;
+}
+@media (max-width: 650px) {
+  .order-suggested-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-left: 0;
+  }
+  .order-suggested .order-group-rows li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-left: 0;
+  }
+  .order-suggested .order-group-rows [data-slot='button'] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

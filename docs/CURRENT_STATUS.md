@@ -1,6 +1,6 @@
 # Pantrack current status
 
-Updated: 2026-12-11 for the pilot café's Clover order check
+Updated: 2026-12-11 for What to buy moving into New order and the pilot café's Clover order check
 
 This is the authoritative progress summary for Pantrack. It separates
 work that has passed evidence checks from prototype features and future work.
@@ -10,6 +10,18 @@ October 24 that the hosted app still contains test data.
 
 For the short milestone and A/B/C checklists, use the
 [plain-language progress guide](PROJECT_PROGRESS_PLAIN_LANGUAGE.md).
+
+## What to buy on New order — 2026-12-11
+
+The last of the owner's four fixes, approved in a live local preview. New
+order shows Suggested above the supplier lists: each orderable product that is
+Out or Running low, with what's on hand, an amount that refills it to its
+saved level (less what's on the way), Add and Add all. What to buy leaves the
+menu; its old address opens New order, and Clover review sits at the foot of
+New order. No migration and no server change. Checked with focused tests,
+Playwright browser checks and the full local checks
+([evidence](ORDER_SUGGESTIONS_LOCAL_EVIDENCE_20261211.md)). Local evidence
+only. All four fixes are now done.
 
 ## Clover P6a on the pilot: connected; order check fixed — 2026-12-11
 

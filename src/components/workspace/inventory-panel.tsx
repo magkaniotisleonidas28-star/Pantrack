@@ -37,7 +37,7 @@ useEffect(()=>{const id=setInterval(()=>setClock(Date.now()),60000);return()=>cl
 useEffect(()=>{if(!loading)onModeChange(exactEnabled&&exact?'exact':'legacy');},[loading,exactEnabled,exact,onModeChange]);
 const availableSections=exactEnabled&&exact?exactInventorySections:legacyInventorySections;
 const section=availableSections.some(item=>item.id===requestedSection)?requestedSection:'stock';
-if(exactEnabled&&exact)return <ExactInventoryPanel catalog={catalog} focusStep={focusStep} onFocusHandled={onFocusHandled} focusProductId={focusProductId} section={section} onSectionChange={onSectionChange} companyId={companyId} products={products} role={role} view={exact} optionSets={optionSets} legacyRecords={records} now={clock} hasDraft={hasDraft} onStage={onStage} loading={loading} onReload={()=>load(true)} onCatalogReload={onCatalogReload} onDirtyChange={onDirtyChange}/>;
+if(exactEnabled&&exact)return <ExactInventoryPanel catalog={catalog} focusStep={focusStep} onFocusHandled={onFocusHandled} focusProductId={focusProductId} section={section} onSectionChange={onSectionChange} companyId={companyId} products={products} role={role} view={exact} optionSets={optionSets} now={clock} loading={loading} onReload={()=>load(true)} onCatalogReload={onCatalogReload} onDirtyChange={onDirtyChange}/>;
 const lookup=(id:string)=>products.find(p=>p.id===id);
 const plans=records.map(r=>({r,plan:recommendation(r,clock)})),suggested=plans.filter(x=>x.plan.packs>0),exceptions=plans.filter(x=>x.plan.needsCheck||x.plan.expired||x.plan.limited);
 const shownProducts=products.filter(p=>[p.name,p.supplier,p.sku].join(' ').toLowerCase().includes(stockSearch.trim().toLowerCase())).filter(p=>!onlyChecks||exceptions.some(x=>x.r.productId===p.id));
