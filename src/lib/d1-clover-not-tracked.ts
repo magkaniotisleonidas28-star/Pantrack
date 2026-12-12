@@ -120,6 +120,61 @@ export class D1CloverNotTracked {
     return Number(inserted?.meta?.changes ?? 0) === 1;
   }
 
+  /**
+   * Marks many Clover items Not tracked in two statements, however many there
+   * are ("Mark all others Not tracked"). Items linked to a recipe, checked in
+   * the same statement, and items already marked are skipped. Each new mark is
+   * logged once with who and when. Returns how many were marked.
+   */
+  async markItems(
+    scope: CloverScope,
+    items: { externalId: string; name: string | null }[],
+    actor: string,
+  ) {
+    const unique = [...new Map(items.map((item) => [item.externalId, item])).values()];
+    if (!unique.length) return 0;
+    const at = this.now();
+    const list = JSON.stringify(
+      unique.map((item) => ({ id: item.externalId, name: item.name, change: this.id() })),
+    );
+    const { companyId, environment, merchantId } = scope;
+    const [inserted] = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO clover_not_tracked(company_id,environment,merchant_id,kind,external_id,name,marked_by,marked_at)
+          SELECT ?,?,?,'item',json_extract(j.value,'$.id'),json_extract(j.value,'$.name'),?,? FROM json_each(?) j
+          WHERE NOT EXISTS(SELECT 1 FROM clover_item_mappings m WHERE m.company_id=? AND m.environment=? AND m.merchant_id=?
+            AND m.item_id=json_extract(j.value,'$.id'))
+          ON CONFLICT DO NOTHING`,
+        )
+        .bind(
+          companyId,
+          environment,
+          merchantId,
+          actor,
+          at,
+          list,
+          companyId,
+          environment,
+          merchantId,
+        ),
+      // Logs only the rows this call added: they carry this call's time and actor,
+      // and an earlier mark logged at the same moment is not logged again.
+      this.db
+        .prepare(
+          `INSERT INTO clover_not_tracked_changes(company_id,change_id,environment,merchant_id,kind,external_id,action,actor,at)
+          SELECT n.company_id,json_extract(j.value,'$.change'),n.environment,n.merchant_id,'item',n.external_id,'mark',?,?
+          FROM json_each(?) j JOIN clover_not_tracked n ON n.company_id=? AND n.environment=? AND n.merchant_id=?
+            AND n.kind='item' AND n.external_id=json_extract(j.value,'$.id')
+          WHERE n.marked_at=? AND n.marked_by=? AND NOT EXISTS(SELECT 1 FROM clover_not_tracked_changes c
+            WHERE c.company_id=n.company_id AND c.environment=n.environment AND c.merchant_id=n.merchant_id
+              AND c.kind='item' AND c.external_id=n.external_id AND c.action='mark' AND c.at=?)`,
+        )
+        .bind(actor, at, list, companyId, environment, merchantId, at, actor, at),
+    ]);
+    return Number(inserted?.meta?.changes ?? 0);
+  }
+
   /** True when something changed. */
   async unmark(
     scope: CloverScope,
