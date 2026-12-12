@@ -1,6 +1,6 @@
 # Pantrack progress and milestone checklist
 
-Updated: 2026-12-12 for hiding archived items.
+Updated: 2026-12-12 for marking all other Clover items Not tracked.
 
 **New look (2026-11-23):** you chose the Mercury-style design from the
 preview, and it is built in four steps:
@@ -15,6 +15,12 @@ preview, and it is built in four steps:
 4. **One Suppliers page:** the two supplier pages are joined into one, with a
    list, a card and tabs
    ([record](UI_SUPPLIERS_PAGE_LOCAL_EVIDENCE_20261123.md)).
+
+**One button for the rest of the Clover menu (2026-12-12).** For your small
+test, **Mark all others Not tracked** marks every Clover item you haven't linked,
+so sales with them stop pausing. Options, like oat milk, are left for you to
+decide. You approved it in the preview and asked to release it with the clearer
+Sales history ([record](CLOVER_MARK_ALL_NOT_TRACKED_LOCAL_EVIDENCE_20261212.md)).
 
 **Archived items are hidden (2026-12-12).** As you asked, archived items no
 longer fill the Items list. A **Show archived** button at the bottom brings
